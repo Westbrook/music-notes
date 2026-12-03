@@ -267,11 +267,15 @@ export class AuthorWorkspace {
           if (!result.reason) this.session.setSelection(result.state);
         }
       },
-      completed: (kind, pitch) => {
+      completed: (kind, pitch, direction) => {
         this.rangeStart = ''; this.rangeEnd = '';
         if (kind !== 'insert') this.inspectionSelectionId = this.session.selectionId ?? null;
         this.syncPanels(false); this.drawSelection();
-        if (kind === 'insert') { if (pitch !== undefined) this.setValue('event-pitch', pitch); this.rememberEntry(); }
+        if (kind === 'insert') {
+          if (pitch !== undefined) this.setValue('event-pitch', pitch);
+          if (direction !== undefined) this.setValue('event-direction', direction);
+          this.rememberEntry();
+        }
         this.syncEntryVisibility();
         this.el('score-editor').focus({ preventScroll: true });
       },
@@ -786,7 +790,8 @@ export class AuthorWorkspace {
     this.rangeStart = ''; this.rangeEnd = ''; this.entryMode = true; this.rememberEntry();
     this.syncPanels(false);
     const pointerEntry = !this.checked('event-measure-rest') && (this.value('event-kind') === 'rest'
-      || this.value('event-kind') === 'note' && (this.location().staff.notation ?? 'pitched') === 'pitched');
+      || this.value('event-kind') === 'note' && (this.location().staff.notation ?? 'pitched') === 'pitched'
+      || this.value('event-kind') === 'road' && (this.location().staff.notation ?? 'pitched') === 'three-roads');
     this.status(`${pointerEntry ? 'Click the staff or press Enter to write.' : 'Press Enter or choose Insert here to write.'} ${resume ? 'Resumed' : 'Writing at'} ${this.entryLocationLabel(this.cursor)}.`, true);
     this.revealAfterRender = true; this.requestRender(); this.el('score-editor').focus({ preventScroll: true });
   }
@@ -798,7 +803,14 @@ export class AuthorWorkspace {
       this.el('score-editor').focus({ preventScroll: true });
       return;
     }
-    this.startEntry(!!this.bookmark);
+    const mark = this.bookmark;
+    const valid = this.validBookmark();
+    const sameDestination = valid
+      ? valid.partId === this.partId && valid.cursor.staffId === this.cursor.staffId
+      : false;
+    // Resume a valid bookmark on the same part and staff; if the musician
+    // moved to another part or staff, start writing there instead of snapping back.
+    this.startEntry(!!mark && (!valid || sameDestination));
   }
   private chooseEntryKind(rest: boolean): void {
     const notation = this.location().staff.notation ?? 'pitched';
@@ -808,7 +820,8 @@ export class AuthorWorkspace {
     this.syncEntryVisibility(); this.invalidateOffers();
     this.status(rest ? 'Rest ready. Click the staff or press Enter to write it.'
       : notation === 'pitched' ? 'Note ready. Click the staff, type A–G or press Enter to write it.'
-        : `${notation === 'rhythm' ? 'Rhythm note' : '3 roads note'} ready. Press Enter to write it.`, true);
+        : notation === 'three-roads' ? '3 roads note ready. Click the staff or press Enter to write it.'
+          : 'Rhythm note ready. Press Enter to write it.', true);
   }
   private prepareEntryDrag(): void {
     if (!this.entryMode) this.activateWriting();
@@ -818,7 +831,7 @@ export class AuthorWorkspace {
     const handle = this.el<HTMLButtonElement>('drag-entry');
     if (handle.disabled) {
       this.entryDragArmed = false; this.syncEntryVisibility();
-      throw new Error('Drag placement supports a single pitched note or an ordinary rest. Use Insert here for this entry.');
+      throw new Error('Drag placement supports a single pitched note, a 3 roads note, or an ordinary rest. Use Insert here for this entry.');
     }
     handle.focus({ preventScroll: true });
   }
@@ -1427,13 +1440,14 @@ export class AuthorWorkspace {
     entryKind.choiceStates = { note: entryKind.value === 'note' ? 'true' : 'false', rest: entryKind.value === 'rest' ? 'true' : 'false' };
     const handle = this.el<HTMLButtonElement>('drag-entry');
     const ordinaryRest = kind === 'rest' && !measureRest;
-    const supportsPlacement = pitchedStaff && kind === 'note' || ordinaryRest;
+    const supportsPlacement = pitchedStaff && kind === 'note' || notation === 'three-roads' && kind === 'road' || ordinaryRest;
     handle.hidden = !this.entryMode || !this.entryDragArmed;
     let validPitch = false;
     try { parsePitch(this.value('event-pitch')); validPitch = true; } catch { /* The native field remains editable. */ }
     handle.disabled = !supportsPlacement || kind === 'note' && !validPitch || this.mode !== 'write' || this.session.signals.pendingSource.get() !== null;
     handle.setAttribute('aria-label', ordinaryRest ? 'Drag the configured rest to the staff' : 'Drag the configured note to the staff');
-    handle.title = ordinaryRest ? 'Drag a rest to its musical position; height does not change the rest' : 'Drag a note to the staff';
+    handle.title = ordinaryRest ? 'Drag a rest to its musical position; height does not change the rest'
+      : notation === 'three-roads' && kind === 'road' ? 'Drag a 3 roads note to Higher, Same, or Lower on the staff' : 'Drag a note to the staff';
     setControlLabel(handle, ordinaryRest ? 'Drag rest' : 'Drag note');
     this.el('drag-entry-value').textContent = supportsPlacement ? recipe : 'Use Insert here for this entry';
     this.el('insert-event').hidden = this.entryMode && this.entryDragArmed;
@@ -1444,8 +1458,8 @@ export class AuthorWorkspace {
     setControlLabel(this.el('prepare-entry-drag'), ordinaryRest ? 'Prepare rest drag' : 'Prepare note drag');
     this.el('entry-drag-help').textContent = supportsPlacement
       ? 'Prepare the handle, then drag it to a staff. The written value stays unchanged. Escape or Done returns to ordinary writing.'
-      : measureRest ? 'A full-measure rest follows the meter. Use Insert here; dragging is reserved for ordinary rests and single pitched notes.'
-        : 'Use Insert here or Enter for this entry. Dragging supports ordinary rests and single pitched notes.';
+      : measureRest ? 'A full-measure rest follows the meter. Use Insert here; dragging is reserved for ordinary rests, single pitched notes, and 3 roads notes.'
+        : 'Use Insert here or Enter for this entry. Dragging supports ordinary rests, single pitched notes, and 3 roads notes.';
     const event = location.event;
     const pitchDraggable = pitchedStaff && event?.kind === 'note' && event.pitches.length === 1 && event.tie === 'none'
       && this.isSingleEventSelection(event.id) && !this.selectMore && !this.currentMarking();
@@ -2072,6 +2086,9 @@ export class AuthorWorkspace {
     this.execute(pointer ? { ...offer.command, type: 'append-and-insert' }
       : { ...offer.command, type: 'continue-piece', confirmation: 'final-to-single' });
     if (offer.pointer && offer.command.value.kind === 'note') this.setValue('event-pitch', offer.command.value.pitch);
+    if (offer.pointer && offer.command.value.kind === 'road' && offer.command.value.pitchDirection) {
+      this.setValue('event-direction', offer.command.value.pitchDirection);
+    }
     this.finishInsertion();
   }
   private insert(_keyboard = false): void {

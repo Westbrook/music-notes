@@ -1,10 +1,10 @@
 import { add, equals, pitchPosition, rational } from '../model/index.js';
-import type { Clef, Measure, MusicEvent, Pitch, Rational, Score, Staff, Step, Voice } from '../model/types.js';
+import type { Clef, Measure, MusicEvent, Pitch, PitchDirection, Rational, Score, Staff, Step, Voice } from '../model/types.js';
 import type { EventGeometry, InsertionAnchor, MeasureGeometry, SystemGeometry } from '../engraving/render.js';
 import type { Cursor } from './types.js';
 
 export type PointerPosition = 'before' | 'after' | 'replace';
-export type PointerEntryKind = 'note' | 'rest';
+export type PointerEntryKind = 'note' | 'rest' | 'road';
 type StaffLines = Pick<MeasureGeometry, 'topLine' | 'bottomLine' | 'notation'>;
 
 const STEPS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -21,6 +21,40 @@ function halfSpace(geometry: StaffLines): number {
     throw new RangeError('Pitch placement requires measured, ordered staff lines with positive spacing.');
   }
   return value;
+}
+
+function roadSpan(geometry: StaffLines): { top: number; middle: number; bottom: number } {
+  if (geometry.notation !== 'three-roads') {
+    throw new RangeError('3 roads placement requires a 3 roads staff.');
+  }
+  const span = geometry.bottomLine - geometry.topLine;
+  if (!Number.isFinite(geometry.topLine) || !Number.isFinite(geometry.bottomLine)
+    || !Number.isFinite(span) || span <= 0) {
+    throw new RangeError('3 roads placement requires measured, ordered outer staff lines with positive spacing.');
+  }
+  return { top: geometry.topLine, middle: (geometry.topLine + geometry.bottomLine) / 2, bottom: geometry.bottomLine };
+}
+
+/**
+ * Snap a pointer y position on a three-roads staff to the closest of the three
+ * relative-pitch roads: top (higher), middle (same), or bottom (lower). Halfway
+ * points choose the higher road. Never invents or returns an absolute pitch.
+ */
+export function roadDirectionAtStaffY(y: number, geometry: StaffLines): PitchDirection {
+  if (!Number.isFinite(y)) throw new RangeError('The pointer must have a finite staff position.');
+  const { top, middle, bottom } = roadSpan(geometry);
+  if (y <= (top + middle) / 2) return 'higher';
+  if (y <= (middle + bottom) / 2) return 'same';
+  return 'lower';
+}
+
+/** Intrinsic SVG y for a three-roads direction on its measured top/middle/bottom lines. */
+export function staffRoadY(direction: PitchDirection, geometry: StaffLines): number {
+  const { top, middle, bottom } = roadSpan(geometry);
+  if (direction === 'higher') return top;
+  if (direction === 'same') return middle;
+  if (direction === 'lower') return bottom;
+  throw new RangeError('3 roads direction must be higher, same, or lower.');
 }
 
 /**
@@ -57,12 +91,15 @@ function usableLane(system: SystemGeometry, geometry: MeasureGeometry, x: number
   const notation = geometry.notation ?? 'pitched';
   const singleLine = notation === 'rhythm';
   const restLane = entryKind === 'rest' && ['pitched', 'rhythm', 'three-roads'].includes(notation);
+  const roadLane = entryKind === 'road' && notation === 'three-roads';
   return geometry.system === system.index && Number.isSafeInteger(geometry.measureIndex)
     && geometry.measureIndex >= system.start && geometry.measureIndex < system.end
     && [geometry.topLine, geometry.bottomLine, geometry.noteStartX, geometry.noteEndX].every(Number.isFinite)
     && (restLane ? singleLine
       ? geometry.bottomLine === geometry.topLine && Number.isFinite(geometry.staffSpace) && geometry.staffSpace! > 0
-      : geometry.bottomLine > geometry.topLine : notation === 'pitched' && geometry.bottomLine > geometry.topLine)
+      : geometry.bottomLine > geometry.topLine
+      : roadLane ? geometry.bottomLine > geometry.topLine
+        : entryKind === 'note' && notation === 'pitched' && geometry.bottomLine > geometry.topLine)
     && geometry.noteEndX > geometry.noteStartX
     && x >= geometry.noteStartX && x <= geometry.noteEndX;
 }
@@ -75,9 +112,10 @@ function usableLane(system: SystemGeometry, geometry: MeasureGeometry, x: number
  * Rest entry also admits pitchless staves. A rhythm staff uses its measured
  * staffSpace for a one-space core and two-space reach; coincident line bounds
  * are never divided to invent a pitch or an unmeasured interaction area.
+ * Three-roads entry admits only three-roads staves using their full outer span.
  */
 export function findMeasureLane(system: SystemGeometry, x: number, y: number, entryKind: PointerEntryKind = 'note'): MeasureGeometry | undefined {
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !['note', 'rest'].includes(entryKind)) return undefined;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !['note', 'rest', 'road'].includes(entryKind)) return undefined;
   const candidates = system.measures.filter(geometry => usableLane(system, geometry, x, entryKind));
   const onStaff = candidates.filter(geometry => {
     const margin = geometry.notation === 'rhythm' ? Math.min(MAX_LEDGER_MARGIN, geometry.staffSpace!) : 0;
@@ -192,7 +230,8 @@ export function insertionTarget(options: InsertionTargetOptions): PointerInserti
   const measure = staff?.measures[geometry.measureIndex];
   if (!staff || !measure || measure.id !== geometry.sourceId) return undefined;
   const notation = staff.notation ?? 'pitched';
-  if ((entryKind === 'note' && notation !== 'pitched') || !['pitched', 'rhythm', 'three-roads'].includes(notation)
+  if ((entryKind === 'note' && notation !== 'pitched') || (entryKind === 'road' && notation !== 'three-roads')
+    || !['pitched', 'rhythm', 'three-roads'].includes(notation)
     || (geometry.notation !== undefined && geometry.notation !== notation)) return undefined;
   const voice = measure.voices[voiceIndex];
   if (!voice) return undefined;

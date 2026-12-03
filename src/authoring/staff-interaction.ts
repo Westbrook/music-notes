@@ -1,14 +1,14 @@
 import type { LayoutGeometry, MusicSurface } from '../components/music-surface.js';
 import { readScore } from '../dom/index.js';
 import { formatRational, parsePitch, pitchText } from '../model/index.js';
-import type { Measure, MusicEvent, Pitch, Score, Staff, Voice } from '../model/types.js';
+import type { Measure, MusicEvent, Pitch, PitchDirection, Score, Staff, Voice } from '../model/types.js';
 import type { EventGeometry, MeasureGeometry, SystemGeometry } from '../engraving/render.js';
-import { createPitchPreview, createRestPreview } from '../engraving/pointer-preview.js';
+import { createPitchPreview, createRestPreview, createRoadPreview } from '../engraving/pointer-preview.js';
 import type { RestPreview } from '../engraving/pointer-preview.js';
 import { applyCommand } from './commands.js';
 import type { EditorSession } from './editor.js';
 import { PointerController } from './pointer-controller.js';
-import { insertionTarget, pitchAtStaffY, staffPitchY } from './pointer-targets.js';
+import { insertionTarget, pitchAtStaffY, roadDirectionAtStaffY, staffPitchY, staffRoadY } from './pointer-targets.js';
 import { copySourceContext, getSourceHtml } from './project.js';
 import type { AuthorCommand, Cursor, EventInput, ViewMode } from './types.js';
 import { AuthorTextSelection, classifyAuthorInput, hasInputModifier, isNativeSecondaryClick, selectionModifier } from './input-ownership.js';
@@ -54,8 +54,8 @@ interface InteractionOptions {
   /** A released, exactly targeted insertion failed without changing accepted music.
    * Return true when the application has presented a separate recovery action. */
   rejected?: (command: Extract<AuthorCommand, { type: 'insert-event' }>, error: unknown) => boolean | void;
-  /** A rest has no pitch. Undefined must leave the dormant pitch recipe alone. */
-  completed: (kind: 'insert' | 'pitch', pitch: string | undefined) => void;
+  /** A rest or road event has no pitch. Undefined must leave the dormant pitch recipe alone. */
+  completed: (kind: 'insert' | 'pitch', pitch: string | undefined, direction?: PitchDirection) => void;
   error: (error: unknown) => void;
   /** Present the same live text without making transient previews into persistent errors. */
   feedback?: (value: PointerFeedback) => void;
@@ -120,7 +120,7 @@ interface CandidateFields {
   invalid?: string;
   rejection?: unknown;
 }
-type Candidate = CandidateFields & ({ entryKind: 'note'; pitch: Pitch } | { entryKind: 'rest' });
+type Candidate = CandidateFields & ({ entryKind: 'note'; pitch: Pitch } | { entryKind: 'rest' } | { entryKind: 'road'; direction: PitchDirection });
 
 const NS = 'http://www.w3.org/2000/svg';
 const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error);
@@ -156,8 +156,11 @@ function hasRectangularClip(element: HTMLElement): boolean {
 const describeEvent = (event: MusicEvent): string => event.kind === 'rest' ? event.measureRest ? 'full-measure rest' : 'rest'
   : event.kind === 'slash' ? 'improvisation slash' : event.kind === 'rhythm' ? 'rhythm note'
     : event.kind === 'road' ? `${event.pitchDirection} road event` : event.pitches.map(pitchText).join(' + ');
+const roadDirectionName = (direction: PitchDirection): string => direction === 'higher' ? 'Higher' : direction === 'lower' ? 'Lower' : 'Same';
 const candidateName = (candidate: Candidate): string => candidate.entryKind === 'rest'
-  ? `${candidate.value.duration} rest` : pitchText(candidate.pitch);
+  ? `${candidate.value.duration} rest`
+  : candidate.entryKind === 'road' ? `${roadDirectionName(candidate.direction)} 3 roads ${candidate.value.duration}`
+    : pitchText(candidate.pitch);
 
 /**
  * Author-only interaction over disposable renderer geometry. A pointer never writes
@@ -280,10 +283,9 @@ export class StaffInteraction {
         gesture.entry = { ...this.options.readEntry() };
         if (gesture.entry.kind === 'rest' && gesture.entry.measureRest) {
           gesture.blocked ??= 'Use Insert here in an empty voice, or explicitly Replace a sole eligible event, to write a full-measure rest. Staff gestures place ordinary written rest values.';
-        } else if (gesture.entry.kind !== 'note' && gesture.entry.kind !== 'rest') gesture.blocked ??= gesture.entry.kind === 'rhythm'
+        } else if (gesture.entry.kind !== 'note' && gesture.entry.kind !== 'rest' && gesture.entry.kind !== 'road') gesture.blocked ??= gesture.entry.kind === 'rhythm'
           ? 'Rhythm notes have no vertical pitch position. Select a rhythm staff and use Insert to add the written duration.'
-          : gesture.entry.kind === 'road' ? '3 roads events use Higher, Same, or Lower instructions, not fixed pitch positions. Choose a direction and use Insert.'
-            : 'Staff entry adds single notes and written rests. Use Insert for chords or improvisation slashes.';
+          : 'Staff entry adds single notes, 3 roads notes, and written rests. Use Insert for chords or improvisation slashes.';
         else if (gesture.entry.kind === 'note') parsePitch(gesture.entry.pitch, undefined, gesture.entry.accidentalDisplay);
       } catch (error) { gesture.blocked ??= messageOf(error); }
     }
@@ -563,15 +565,19 @@ export class StaffInteraction {
   }
   private insertCandidate(gesture: Gesture, event: PointerEvent): Candidate | undefined {
     const entry = gesture.entry!;
-    if (entry.kind !== 'note' && entry.kind !== 'rest') return undefined;
+    if (entry.kind !== 'note' && entry.kind !== 'rest' && entry.kind !== 'road') return undefined;
     for (const frame of gesture.frames) {
       const point = this.framePoint(frame, event); if (!point) continue;
       const pitchlessLane = entry.kind === 'note' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'pitched')
         && point.x >= lane.noteStartX && point.x <= lane.noteEndX
         && point.y >= lane.topLine - 20 && point.y <= lane.bottomLine + 20);
       if (pitchlessLane) throw new Error(gesture.score.staves.find(staff => staff.id === pitchlessLane.staffId)?.notation === 'three-roads'
-        ? 'A 3 roads music staff has no fixed pitch positions. Choose Higher, Same, or Lower and use Insert.'
+        ? 'A 3 roads music staff has no fixed pitch positions. Choose a 3 roads note tool or switch to this staff to click Higher, Same, or Lower.'
         : 'A single-line rhythm staff has no pitch positions. Choose Rhythm note and use Insert for its written duration.');
+      const nonRoadLane = entry.kind === 'road' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'three-roads')
+        && point.x >= lane.noteStartX && point.x <= lane.noteEndX
+        && point.y >= lane.topLine - 20 && point.y <= lane.bottomLine + 20);
+      if (nonRoadLane) throw new Error('3 roads notes (Higher, Same, or Lower) belong on a 3 roads music staff. Select this staff or switch to its note tool to write here.');
       const options = { system: frame.system, score: gesture.score, x: point.x, y: point.y,
         voiceIndex: gesture.state.voiceIndex, position: gesture.state.position, entryKind: entry.kind, projectedVoiceIds: gesture.projectedVoiceIds };
       const target = insertionTarget(options);
@@ -595,6 +601,14 @@ export class StaffInteraction {
         command: { type: 'insert-event', ...(this.options.flowingEntry ? { flow: true } : {}), cursor: target.cursor, position: target.position, value: { ...entry } },
         label: `${entry.duration} rest${suffix}`, chip: `${entry.duration} rest${attack} · ${chipSuffix}`,
       };
+      if (entry.kind === 'road') {
+        const direction = roadDirectionAtStaffY(point.y, target.geometry);
+        return {
+          ...base, entryKind: 'road', direction, y: staffRoadY(direction, target.geometry),
+          command: { type: 'insert-event', ...(this.options.flowingEntry ? { flow: true } : {}), cursor: target.cursor, position: target.position, value: { ...entry, kind: 'road', pitchDirection: direction } },
+          label: `${roadDirectionName(direction)}, ${entry.duration}${suffix}`, chip: `${roadDirectionName(direction)}${attack} · ${chipSuffix}`,
+        };
+      }
       if ((target.staff.notation ?? 'pitched') !== 'pitched') throw new Error('This staff has no fixed pitch positions. Use its direction or rhythm controls and Insert.');
       const pitch = pitchAtStaffY(point.y, target.measure, target.geometry, parsePitch(entry.pitch, undefined, entry.accidentalDisplay));
       return { ...base, entryKind: 'note', pitch, y: staffPitchY(pitch, target.measure.clef, target.geometry),
@@ -624,12 +638,15 @@ export class StaffInteraction {
   }
 
   private draw(candidate: Candidate, labelText: string, frames: readonly Frame[]): void {
-    const key = JSON.stringify([candidate.entryKind, candidate.entryKind === 'note' ? candidate.pitch : undefined,
+    const key = JSON.stringify([candidate.entryKind,
+      candidate.entryKind === 'note' ? candidate.pitch : candidate.entryKind === 'road' ? candidate.direction : undefined,
       candidate.value.duration, candidate.value.dots, candidate.value.stem, candidate.measure.clef, candidate.notation]);
     let preview = this.ghostCache.get(key);
     if (!preview) {
       if (candidate.entryKind === 'rest') {
         preview = createRestPreview({ duration: candidate.value.duration, dots: candidate.value.dots, clef: candidate.measure.clef, notation: candidate.notation });
+      } else if (candidate.entryKind === 'road') {
+        preview = createRoadPreview({ direction: candidate.direction, duration: candidate.value.duration, dots: candidate.value.dots, stem: candidate.value.stem });
       } else {
         const note = createPitchPreview({ pitch: candidate.pitch, duration: candidate.value.duration, dots: candidate.value.dots, stem: candidate.value.stem, clef: candidate.measure.clef });
         preview = { svg: note.svg, anchorX: note.headX, anchorY: note.headY };
@@ -724,7 +741,8 @@ export class StaffInteraction {
     try {
       const revision = this.options.session.revision;
       this.options.commit(candidate.command);
-      this.options.completed(gesture.kind, candidate.entryKind === 'note' ? pitchText(candidate.pitch) : undefined);
+      if (candidate.entryKind === 'road') this.options.completed(gesture.kind, undefined, candidate.direction);
+      else this.options.completed(gesture.kind, candidate.entryKind === 'note' ? pitchText(candidate.pitch) : undefined);
       this.announce(this.options.session.revision === revision ? `${candidateName(candidate)} is unchanged. No edit or undo step was added.`
         : `${gesture.kind === 'insert' ? 'Placed' : 'Set pitch to'} ${candidateName(candidate)}. ${gesture.kind === 'pitch' ? 'Rhythm is unchanged. ' : ''}Undo returns to the previous music.`, 'selection');
     } catch (error) {

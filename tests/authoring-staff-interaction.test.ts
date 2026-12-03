@@ -5,13 +5,13 @@ import { StaffInteraction } from '../src/authoring/staff-interaction.js';
 import type { PointerSelection } from '../src/authoring/staff-interaction.js';
 import type { EventInput } from '../src/authoring/types.js';
 import type { LayoutGeometry, MusicSurface } from '../src/components/music-surface.js';
-import { createPitchPreview, createRestPreview } from '../src/engraving/pointer-preview.js';
+import { createPitchPreview, createRestPreview, createRoadPreview } from '../src/engraving/pointer-preview.js';
 import type { SystemGeometry } from '../src/engraving/render.js';
 import { add, rational, toNumber } from '../src/model/index.js';
 import type { Score, Staff } from '../src/model/types.js';
 import { readScore } from '../src/dom/index.js';
 
-vi.mock('../src/engraving/pointer-preview.js', () => ({ createPitchPreview: vi.fn(), createRestPreview: vi.fn() }));
+vi.mock('../src/engraving/pointer-preview.js', () => ({ createPitchPreview: vi.fn(), createRestPreview: vi.fn(), createRoadPreview: vi.fn() }));
 
 type Options = ConstructorParameters<typeof StaffInteraction>[0];
 type ExpectedFeedback = { message: string; kind: 'selection' | 'gesture' | 'notice' | 'info' };
@@ -159,6 +159,11 @@ beforeEach(() => {
     const svg = document.createElementNS(NS, 'svg');
     Object.defineProperty(svg, 'viewBox', { configurable: true, value: { baseVal: { x: 0, y: 0, width: 16, height: 32 } } });
     return { svg, anchorX: 8, anchorY: 16 };
+  });
+  vi.mocked(createRoadPreview).mockImplementation(() => {
+    const svg = document.createElementNS(NS, 'svg');
+    Object.defineProperty(svg, 'viewBox', { configurable: true, value: { baseVal: { x: 0, y: 0, width: 18, height: 36 } } });
+    return { svg, anchorX: 9, anchorY: 18 };
   });
 });
 afterEach(() => {
@@ -1265,5 +1270,38 @@ describe('typed pointer feedback for bounded score controls', () => {
     expect(f.feedback.mock.lastCall?.[0].kind).toBe('notice');
     expect(f.feedback.mock.lastCall?.[0].message.trim().length).toBeGreaterThan(0);
     expect(f.status.textContent?.trim().length).toBeGreaterThan(0);
+  });
+
+  it('clicks to enter Higher, Same, and Lower notes on a three-roads staff by vertical proximity', () => {
+    const roadSource = '<music-staff id="roads" label="Roads" notation="three-roads" meter="4/4"><music-measure id="bar"><music-rest id="r1" measure></music-rest></music-measure></music-staff>';
+    const f = fixture(roadSource);
+    f.entry.kind = 'road'; f.entry.pitchDirection = 'same'; f.entry.duration = 'quarter'; f.entry.dots = 0;
+    const syncLayout = () => f.setLayout({ ...f.layout(), revision: f.layout().revision + 1, systems: [geometry(f.session)] });
+    // Staff topLine=140 (higher), middle=160 (same), bottomLine=180 (lower).
+    tap(f, { clientX: 185, clientY: 142 });
+    expect(f.commit).toHaveBeenCalledTimes(1);
+    expect(f.session.score.staves[0].measures[0].voices[0].events).toMatchObject([
+      { kind: 'road', pitchDirection: 'higher', duration: 'quarter', pitches: [] },
+    ]);
+    expect(f.completed).toHaveBeenLastCalledWith('insert', undefined, 'higher');
+    expect(createRoadPreview).toHaveBeenCalledWith(expect.objectContaining({ direction: 'higher', duration: 'quarter' }));
+
+    syncLayout();
+    tap(f, { clientX: 250, clientY: 160 });
+    expect(f.session.score.staves[0].measures[0].voices[0].events).toMatchObject([
+      { kind: 'road', pitchDirection: 'higher' },
+      { kind: 'road', pitchDirection: 'same' },
+    ]);
+    expect(f.completed).toHaveBeenLastCalledWith('insert', undefined, 'same');
+
+    syncLayout();
+    tap(f, { clientX: 310, clientY: 179 });
+    expect(f.session.score.staves[0].measures[0].voices[0].events).toMatchObject([
+      { kind: 'road', pitchDirection: 'higher' },
+      { kind: 'road', pitchDirection: 'same' },
+      { kind: 'road', pitchDirection: 'lower' },
+    ]);
+    expect(f.completed).toHaveBeenLastCalledWith('insert', undefined, 'lower');
+    expect(f.session.source.querySelector('[pitch], [pitches], music-note')).toBeNull();
   });
 });
