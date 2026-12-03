@@ -302,9 +302,19 @@ describe('continuation rejection and recovery', () => {
     expect(editor.canUndo).toBe(false);
   });
 
-  it.each([false, true])('does not escape a terminal tuplet by omitting eventId (%s)', eventless => {
+  it.each([false, true])('continues into a new measure after a complete terminal tuplet (eventless=%s)', eventless => {
     const html = staff(bar('<music-tuplet id="triplet" actual="3" normal="2">' + note('a', 'pitch="C4" duration="half"')
       + note('b', 'pitch="D4" duration="half"') + note('tail', 'pitch="E4" duration="half"') + '</music-tuplet>'));
+    const editor = session(html);
+    const target = eventless ? { staffId: 'staff', measureId: 'bar', voiceIndex: 0 } : cursor();
+    editor.execute(continuation({ cursor: target }));
+    expect(editor.score.staves[0].measures).toHaveLength(2);
+    expect(editor.score.staves[0].measures[1].voices[0].events[0].tupletIds).toEqual([]);
+  });
+
+  it.each([false, true])('does not escape an incomplete terminal tuplet by omitting eventId (%s)', eventless => {
+    const html = staff(bar('<music-tuplet id="triplet" actual="3" normal="2">' + note('a', 'pitch="C4" duration="half"')
+      + note('tail', 'pitch="D4" duration="half"') + '</music-tuplet>', 'incomplete'));
     const editor = session(html);
     const before = editor.project;
     const target = eventless ? { staffId: 'staff', measureId: 'bar', voiceIndex: 0 } : cursor();

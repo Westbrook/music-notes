@@ -203,40 +203,43 @@ describe('tuplet and tie boundaries', () => {
   const terminalTuplet = () => score(bar(note('a', 'half')
     + `<music-tuplet id="t" actual="3" normal="2">${note('b', 'quarter')}${note('c', 'quarter')}${note('n', 'quarter')}</music-tuplet>`));
 
-  it.each([true, false])('blocks a terminal tuplet with a selected-event cursor: %s', selected => {
+  it.each([true, false])('allows a complete terminal tuplet with a selected-event cursor: %s', selected => {
     const root = terminalTuplet();
     expect(readScore(root).diagnostics.filter(item => item.severity === 'error')).toEqual([]);
-    blocked(analyze(root, {
+    expect(analyze(root, {
       cursor: { staffId: 'staff', measureId: 'm', voiceIndex: 0, ...(selected ? { eventId: 'n' } : {}) },
-    }), /ends inside a tuplet/);
+    }).eligible).toBe(true);
+  });
+
+  it('blocks an incomplete terminal tuplet', () => {
+    const root = score(bar(note('a', 'half')
+      + `<music-tuplet id="t" actual="3" normal="2">${note('b', 'quarter')}${note('n', 'quarter')}</music-tuplet>`, 'incomplete'));
+    blocked(analyze(root, { cursor: { staffId: 'staff', measureId: 'm', voiceIndex: 0, eventId: 'n' } }), /tuplet/);
   });
 
   it('blocks a terminal legacy triplet even without a selected event', () => {
     const root = score(bar(note('a', 'half') + note('b', 'quarter', 'triplet="start"')
       + note('c', 'quarter') + note('n', 'quarter', 'triplet="end"')));
     expect(readScore(root).diagnostics.filter(item => item.severity === 'error')).toEqual([]);
-    blocked(analyze(root, { cursor: { staffId: 'staff', measureId: 'm', voiceIndex: 0 } }), /ends inside a tuplet/);
+    blocked(analyze(root, { cursor: { staffId: 'staff', measureId: 'm', voiceIndex: 0 } }), /tuplet/);
   });
 
-  it('blocks an event inside nested terminal tuplets', () => {
+  it('allows complete nested terminal tuplets and respects final barline', () => {
     const inner = ['i1', 'i2', 'i3', 'i4', 'n'].map(id => note(id, 'eighth')).join('');
     const root = score(bar(note('before', 'half')
       + `<music-tuplet id="outer" actual="3" normal="2">${note('a', 'quarter')}`
       + `<music-tuplet id="inner" actual="5" normal="4">${inner}</music-tuplet></music-tuplet>`));
     expect(readScore(root).diagnostics.filter(item => item.severity === 'error')).toEqual([]);
-    blocked(analyze(root), /ends inside a tuplet/);
+    expect(analyze(root).eligible).toBe(true);
+    const ending = terminalTuplet();
+    ending.querySelector('#m')!.setAttribute('end-bar', 'final');
+    expect(analyze(ending)).toMatchObject({ eligible: false, ending: true });
   });
 
   it('allows an earlier closed tuplet followed by an ordinary terminal event', () => {
     const root = score(bar(`<music-tuplet id="t" actual="3" normal="2">${note('a', 'eighth')}${note('b', 'eighth')}${note('c', 'eighth')}</music-tuplet>`
       + note('n', 'half', 'dots="1"')));
     expect(analyze(root).eligible).toBe(true);
-  });
-
-  it('does not convert a terminal tuplet into an ending-only decision', () => {
-    const root = terminalTuplet();
-    root.querySelector('#m')!.setAttribute('end-bar', 'final');
-    blocked(analyze(root), /tuplet/);
   });
 
   it('allows a completed incoming tie but not insertion through its outgoing start', () => {

@@ -175,8 +175,9 @@ export function analyzeContinuation(source: Element, input: ContinuationInput): 
     if (input.position !== 'after') return blocked('Choose Insert after at the end of the voice to continue into a new measure.');
     const last = voice.events.at(-1)!;
     if (selected && selected.id !== last.id) return blocked('Select the last event in this voice before continuing into a new measure.');
-    if (last.tupletIds.length) {
-      return blocked('This voice ends inside a tuplet. Use Add measure explicitly; continuation does not leave or carry a tuplet across a barline.');
+    const incompleteTuplets = new Set(parsed.diagnostics.filter(d => d.code === 'tuplet-span').map(d => d.sourceId));
+    if (last.tupletIds.some(id => incompleteTuplets.has(id) || parsed.sources.get(id)?.localName !== 'music-tuplet')) {
+      return blocked('This voice ends inside an incomplete or legacy tuplet. Use Add measure explicitly; continuation does not leave or carry an unfinished tuplet across a barline.');
     }
     if (last.tie === 'start' || last.tie === 'continue') {
       return blocked('Finish or clear the outgoing tie chain before adding a measure at this boundary.');
