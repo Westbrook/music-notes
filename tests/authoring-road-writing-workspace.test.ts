@@ -292,4 +292,86 @@ describe('multi-part and multi-staff three-roads writing cursor', () => {
     expect((await press('Enter')).defaultPrevented).toBe(true);
     expect(app!.session.score.staves[2].measures[0].voices[0].events).toMatchObject([{ kind: 'road', pitchDirection: 'same' }]);
   });
+
+  it('switches from Select back to Write after wrapping a tuplet in an implicit voice without opening Location', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1180 });
+    const implicitRoadBar = `<music-staff id="roads" label="3 roads" notation="three-roads" meter="4/4">
+  <music-measure id="road-bar" incomplete></music-measure>
+</music-staff>`;
+    const stored = new Map<string, string>();
+    const recovery = new RecoveryStore({ key: `road-tuplet-${++sequence}`, writerId: 'road-tuplet-test',
+      storage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => { stored.set(key, value); },
+        removeItem: key => { stored.delete(key); } },
+      locks: { request: async (_name, action) => action() },
+    });
+    app = new AuthorWorkspace({ project: createProject(implicitRoadBar, 'Tuplet write resume'), recovery });
+
+    await click('toggle-entry'); writing();
+    await click('entry-value-trigger'); await chooseValue('event-duration', 'eighth'); await chooseValue('event-dots', '0'); await click('close-entry-value');
+    await click('toggle-entry');
+    for (let i = 0; i < 3; i++) expect((await press('Enter')).defaultPrevented).toBe(true);
+    const written = app!.session.score.staves[0].measures[0].voices[0].events;
+    expect(written).toHaveLength(3);
+
+    await click('select-mode');
+    for (const [index, event] of written.entries()) {
+      el('score-host').dispatchEvent(new CustomEvent('notation-select', { bubbles: true, composed: true, detail: {
+        sourceId: event.id, sourceElement: app!.session.source.querySelector(`[id="${event.id}"]`),
+        shiftKey: index > 0, ctrlKey: false, metaKey: false, altKey: false, clickCount: 1, pointerType: 'mouse',
+      } }));
+      await flush();
+    }
+    await click('edit-selected-event');
+    await click('wrap-tuplet');
+    expect(app!.session.score.staves[0].measures[0].voices[0].tuplets).toHaveLength(1);
+
+    await click('toggle-entry');
+    writing();
+    expect(el('location-panel').hidden).toBe(true);
+    expect(el('entry-mode-reason').hidden).toBe(true);
+    expect(app!.session.cursor).toEqual({ staffId: 'roads', measureId: 'road-bar', voiceIndex: 0, eventId: written[2].id });
+
+    // Next note after a complete tuplet must be inserted OUTSIDE the tuplet.
+    await click('entry-value-trigger'); await chooseValue('event-duration', 'quarter'); await chooseValue('event-dots', '0'); await click('close-entry-value');
+    await click('toggle-entry');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    const afterTuplet = app!.session.score.staves[0].measures[0].voices[0].events;
+    expect(afterTuplet).toHaveLength(4);
+    expect(afterTuplet[3].tupletIds).toEqual([]);
+    expect(afterTuplet[3].onset).toEqual(rational(1, 4));
+
+    // Fill the remainder of bar 1 with a quarter note + a complete 3:2 quarter triplet (total = 1/4 + 1/4 + 1/4 + 1/4 = 1? Wait: 1/4 + 1/4 + 2/4 = 1!).
+    // Write 1 quarter (onset 1/4 -> 1/2), then 3 eighths wrapped in a triplet? Let's write 1 quarter (total 3/4) + 2 eighths (total 4/4), wrap 2 eighths as 3:2, add 3rd eighth inside -> bar 1 full ending in a complete tuplet!
+    expect((await press('Enter')).defaultPrevented).toBe(true); // beat 3 (quarter, total 3/4)
+    await click('entry-value-trigger'); await chooseValue('event-duration', 'eighth'); await click('close-entry-value');
+    await click('toggle-entry');
+    expect((await press('Enter')).defaultPrevented).toBe(true); // beat 4 eighth 1
+    expect((await press('Enter')).defaultPrevented).toBe(true); // beat 4 eighth 2
+    const bar1Events = app!.session.score.staves[0].measures[0].voices[0].events;
+    expect(bar1Events).toHaveLength(7);
+
+    // Wrap the last 2 eighths into an incomplete 3:2 triplet, then add the 3rd eighth inside to complete both the triplet and bar 1.
+    await click('select-mode');
+    for (const [index, event] of bar1Events.slice(-2).entries()) {
+      el('score-host').dispatchEvent(new CustomEvent('notation-select', { bubbles: true, composed: true, detail: {
+        sourceId: event.id, sourceElement: app!.session.source.querySelector(`[id="${event.id}"]`),
+        shiftKey: index === 1, ctrlKey: false, metaKey: false, altKey: false, clickCount: 1, pointerType: 'mouse',
+      } }));
+      await flush();
+    }
+    await click('wrap-tuplet');
+    await click('toggle-entry'); writing();
+    expect((await press('Enter')).defaultPrevented).toBe(true); // 3rd eighth completes the 3:2 triplet and fills bar 1 (4/4)
+    const completedBar1 = app!.session.score.staves[0].measures[0];
+    expect(completedBar1.voices[0].events).toHaveLength(8);
+    expect(completedBar1.voices[0].events[7].tupletIds).toHaveLength(1);
+    expect(app!.session.score.staves[0].measures).toHaveLength(1);
+
+    // Adding the next note must recognize bar 1 as full and flow to bar 2 outside the tuplet!
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[0].measures).toHaveLength(2);
+    const bar2Events = app!.session.score.staves[0].measures[1].voices[0].events;
+    expect(bar2Events).toHaveLength(1);
+    expect(bar2Events[0]).toMatchObject({ kind: 'road', duration: 'eighth', onset: rational(0), tupletIds: [] });
+  });
 });

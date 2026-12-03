@@ -70,7 +70,7 @@ export interface WorkspaceOptions {
   contextualHud?: boolean;
 }
 type Insertion = Extract<AuthorCommand, { type: 'insert-event' }>;
-interface EntryBookmark { documentId: string; cursor: Cursor; voiceId: string; partId: string }
+interface EntryBookmark { documentId: string; cursor: Cursor; voiceId?: string; partId: string }
 interface ContinuationOffer { documentId: string; revision: number; selectionId: string | undefined; selectionFingerprint: string; command: Insertion; recipe: string; pointer: boolean }
 interface ActiveMarking { documentId: string; partId: string; revision: number; eventId: string; marking: EventMarking }
 interface MarkingRecovery { documentId: string; revision: number; partId: string; eventId: string; markingId: string; message: string }
@@ -717,11 +717,22 @@ export class AuthorWorkspace {
     const editor = this.controls.get('note-editor');
     if (editor && typeof editor.hidePopover === 'function' && editor.matches(':popover-open')) editor.hidePopover();
   }
+  private authoredVoiceId(measureId: string, voiceIndex: number, voiceId: string): string | undefined {
+    const measure = [...this.session.source.querySelectorAll('music-measure')].find(element => element.id === measureId);
+    if (!measure) return undefined;
+    const voices = [...measure.children].filter(child => child.localName === 'music-voice');
+    return voices[voiceIndex]?.id === voiceId ? voiceId : undefined;
+  }
   private rememberEntry(cursor = this.cursor, partId = this.partId): void {
     const staff = this.session.signals.score.get().staves.find(item => item.id === cursor.staffId);
     const voice = staff?.measures.find(item => item.id === cursor.measureId)?.voices[cursor.voiceIndex];
     if (!voice || cursor.eventId !== undefined && !voice.events.some(event => event.id === cursor.eventId)) return;
-    this.bookmark = { documentId: this.session.signals.project.get().id, cursor: { ...cursor }, voiceId: voice.id, partId };
+    this.bookmark = {
+      documentId: this.session.signals.project.get().id,
+      cursor: { ...cursor },
+      voiceId: this.authoredVoiceId(cursor.measureId, cursor.voiceIndex, voice.id),
+      partId,
+    };
   }
   private parkEntry(): void {
     if (this.entryMode) this.rememberEntry();
@@ -734,7 +745,8 @@ export class AuthorWorkspace {
     const staff = this.session.signals.score.get().staves.find(item => item.id === mark.cursor.staffId);
     const measure = staff?.measures.find(item => item.id === mark.cursor.measureId);
     const voice = measure?.voices[mark.cursor.voiceIndex];
-    if (voice?.id !== mark.voiceId || (mark.cursor.eventId && !voice.events.some(item => item.id === mark.cursor.eventId))) return undefined;
+    if (!voice || (mark.voiceId !== undefined && voice.id !== mark.voiceId)
+      || (mark.cursor.eventId && !voice.events.some(item => item.id === mark.cursor.eventId))) return undefined;
     if (mark.partId !== 'score' && !this.session.project.parts.some(part => part.id === mark.partId && part.staffIds.includes(mark.cursor.staffId))) return undefined;
     return mark;
   }
@@ -1741,7 +1753,16 @@ export class AuthorWorkspace {
       if (await this.confirmAction('Remove a measure', `Remove bar ${this.location(id).measure.number} from every staff, including hidden parts? One Undo restores the measure and its music.`, 'Remove measure')) this.execute({ type: 'remove-measure', measureId: id });
     });
     this.on('staff-notation', 'change', () => this.syncStaffNotation());
-    this.on('apply-staff', 'click', () => this.applyInspector('staff', draft => this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation: this.value('staff-notation') as StaffNotation })));
+    this.on('apply-staff', 'click', () => this.applyInspector('staff', draft => {
+      const notation = this.value('staff-notation') as StaffNotation;
+      this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation });
+      if (this.entryMode && this.cursor.staffId === draft.targetId && !entryKinds[notation].includes(this.value('event-kind'))) {
+        this.setValue('event-kind', defaultEntryKind[notation]);
+        this.check('event-rhythmic', false);
+        if (notation === 'three-roads') this.setValue('event-direction', 'same');
+        this.syncEntryVisibility();
+      }
+    }));
     this.on('add-staff', 'click', () => this.applyInspector('staff', () => {
       const notation = this.value('staff-notation') as StaffNotation;
       this.execute({ type: 'add-staff', label: this.value('staff-label').trim() || 'New staff',

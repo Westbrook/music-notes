@@ -546,8 +546,14 @@ class EditContext {
 
 function insertEvent(context: EditContext, command: Extract<AuthorCommand, { type: 'insert-event' }>): EditResult {
   const { location, voice, container } = context.voice(command.cursor.measureId, command.cursor.voiceIndex);
-  const insideTuplet = voice.events.find(event => event.id === command.cursor.eventId)?.tupletIds.length;
-  if (command.flow && !insideTuplet && !command.value.measureRest && (command.position !== 'replace' || voice.events.length === 1 && voice.events[0].measureRest)) {
+  const selectedIndex = command.cursor.eventId ? voice.events.findIndex(event => event.id === command.cursor.eventId) : -1;
+  const selectedEvent = selectedIndex >= 0 ? voice.events[selectedIndex] : undefined;
+  const incompleteTuplets = new Set(context.initial.diagnostics.filter(d => d.code === 'tuplet-span').map(d => d.sourceId));
+  const neighbor = selectedEvent && command.position !== 'replace'
+    ? voice.events[selectedIndex + (command.position === 'after' ? 1 : -1)] : undefined;
+  const staysInTuplet = !!selectedEvent?.tupletIds.some(id =>
+    neighbor?.tupletIds.includes(id) || incompleteTuplets.has(id) || context.initial.sources.get(id)?.localName !== 'music-tuplet');
+  if (command.flow && !staysInTuplet && !command.value.measureRest && (command.position !== 'replace' || voice.events.length === 1 && voice.events[0].measureRest)) {
     return pasteMusic(context, command);
   }
   requireCondition(location.staff.id === command.cursor.staffId, 'The insertion cursor must belong to the selected staff and measure.');
@@ -575,7 +581,12 @@ function insertEvent(context: EditContext, command: Extract<AuthorCommand, { typ
   writeEvent(event, command.value);
   writeEventAttack(event, command.value.attack, tag => context.create(tag));
   if (selected) {
-    const anchor = context.node(selected.event.id);
+    let anchor = context.node(selected.event.id);
+    while (anchor.parentElement?.localName === 'music-tuplet') {
+      const tupletId = anchor.parentElement.id;
+      if (neighbor?.tupletIds.includes(tupletId) || incompleteTuplets.has(tupletId)) break;
+      anchor = anchor.parentElement;
+    }
     if (command.position === 'before') anchor.before(event);
     else anchor.after(event);
   } else container.append(event);
