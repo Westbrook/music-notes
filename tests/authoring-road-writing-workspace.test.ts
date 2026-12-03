@@ -206,3 +206,90 @@ describe('ROAD-CONTEXTUAL direct writing retains relative musical semantics', ()
     }
   });
 });
+
+describe('multi-part and multi-staff three-roads writing cursor', () => {
+  const multiPartRoads = `<music-system id="trio">
+  <music-staff id="part-1" label="Voice 1" notation="three-roads" meter="4/4">
+    <music-measure id="p1-m1" incomplete><music-voice id="p1-v1"></music-voice></music-measure>
+  </music-staff>
+  <music-staff id="part-2" label="Voice 2" notation="three-roads" meter="4/4">
+    <music-measure id="p2-m1"><music-rest id="p2-r1" measure></music-rest></music-measure>
+  </music-staff>
+  <music-staff id="part-3" label="Voice 3" notation="three-roads" meter="4/4">
+    <music-measure id="p3-m1"><music-rest id="p3-r1" measure></music-rest></music-measure>
+  </music-staff>
+</music-system>`;
+
+  function mountMultiPart(): void {
+    const stored = new Map<string, string>();
+    const recovery = new RecoveryStore({ key: `road-multipart-${++sequence}`, writerId: 'road-multipart-test',
+      storage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => { stored.set(key, value); },
+        removeItem: key => { stored.delete(key); } },
+      locks: { request: async (_name, action) => action() },
+    });
+    const project = createProject(multiPartRoads, 'Three-roads trio');
+    app = new AuthorWorkspace({ project, recovery });
+  }
+
+  it('writes into second and third parts when switching parts via part-select and pressing Write notes', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1180 });
+    mountMultiPart();
+    const parts = app!.session.project.parts;
+    expect(parts.map(part => part.staffIds)).toEqual([['part-1'], ['part-2'], ['part-3']]);
+
+    await click('toggle-entry'); writing();
+    expect(app!.session.cursor?.staffId).toBe('part-1');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[0].measures[0].voices[0].events).toHaveLength(1);
+
+    // Switch to Part 2, then press Write notes: must write in Part 2, not snap back to Part 1.
+    await click('location-trigger');
+    await chooseValue('part-select', parts[1].id);
+    await click('close-location');
+    await click('toggle-entry'); writing();
+    expect(el<HTMLSelectElement>('part-select').value).toBe(parts[1].id);
+    expect(app!.session.cursor?.staffId).toBe('part-2');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[1].measures[0].voices[0].events).toMatchObject([{ kind: 'road', pitchDirection: 'same' }]);
+
+    // Switch to Part 3, then press Write notes: must write in Part 3.
+    await click('location-trigger');
+    await chooseValue('part-select', parts[2].id);
+    await click('close-location');
+    await click('toggle-entry'); writing();
+    expect(el<HTMLSelectElement>('part-select').value).toBe(parts[2].id);
+    expect(app!.session.cursor?.staffId).toBe('part-3');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[2].measures[0].voices[0].events).toMatchObject([{ kind: 'road', pitchDirection: 'same' }]);
+  });
+
+  it('writes into second and third staves in Full score after selecting them via click or staff-select', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1180 });
+    mountMultiPart();
+
+    await click('toggle-entry'); writing();
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[0].measures[0].voices[0].events).toHaveLength(1);
+
+    // Select Staff 2's rest in Select mode, then press Write notes.
+    await click('select-mode');
+    el('score-host').dispatchEvent(new CustomEvent('notation-select', { bubbles: true, composed: true, detail: {
+      sourceId: 'p2-r1', sourceElement: app!.session.source.querySelector('#p2-r1'),
+      shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, clickCount: 1, pointerType: 'mouse',
+    } }));
+    await flush();
+    await click('toggle-entry'); writing();
+    expect(app!.session.cursor?.staffId).toBe('part-2');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[1].measures[0].voices[0].events).toMatchObject([{ kind: 'road', pitchDirection: 'same' }]);
+
+    // Choose Staff 3 via Location -> staff-select, then press Write notes.
+    await click('location-trigger');
+    await chooseValue('staff-select', 'part-3');
+    await click('close-location');
+    await click('toggle-entry'); writing();
+    expect(app!.session.cursor?.staffId).toBe('part-3');
+    expect((await press('Enter')).defaultPrevented).toBe(true);
+    expect(app!.session.score.staves[2].measures[0].voices[0].events).toMatchObject([{ kind: 'road', pitchDirection: 'same' }]);
+  });
+});

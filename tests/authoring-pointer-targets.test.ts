@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { add, durationTime, parseMeter, parsePitch, pitchText, rational, toNumber } from '../src/model/index.js';
 import type { Clef, Duration, Measure, MusicEvent, Rational, Score, Staff, Voice } from '../src/model/types.js';
 import type { EventGeometry, InsertionAnchor, MeasureGeometry, SystemGeometry } from '../src/engraving/render.js';
-import { findMeasureLane, insertionTarget, pitchAtStaffY, staffPitchY } from '../src/authoring/pointer-targets.js';
+import { findMeasureLane, insertionTarget, pitchAtStaffY, roadDirectionAtStaffY, staffPitchY, staffRoadY } from '../src/authoring/pointer-targets.js';
 
 const lines = { topLine: 40, bottomLine: 80 };
 function event(id: string, onset: Rational, duration: Duration = 'quarter', extra: Partial<MusicEvent> = {}): MusicEvent {
@@ -464,5 +464,51 @@ describe('ordinary rest boundaries on every notation staff', () => {
     expect(insertionTarget({ ...options, voiceIndex: 1 })).toMatchObject({ cursor: { voiceIndex: 1, eventId: 'r2' }, position: 'replace' });
     expect(insertionTarget({ ...options, voiceIndex: 2 })).toBeUndefined();
     expect(insertionTarget({ ...options, voiceIndex: 1, system: { ...options.system, events: options.system.events.filter(event => event.sourceId === 'r1') } })).toBeUndefined();
+  });
+
+  describe('three-roads pointer placement', () => {
+    const roadLines = { topLine: 40, bottomLine: 80, notation: 'three-roads' as const };
+
+    it('snaps vertical staff proximity to higher, same, or lower without inventing pitches', () => {
+      expect(roadDirectionAtStaffY(20, roadLines)).toBe('higher');
+      expect(roadDirectionAtStaffY(40, roadLines)).toBe('higher');
+      expect(roadDirectionAtStaffY(50, roadLines)).toBe('higher'); // halfway favors higher
+      expect(roadDirectionAtStaffY(50.1, roadLines)).toBe('same');
+      expect(roadDirectionAtStaffY(60, roadLines)).toBe('same');
+      expect(roadDirectionAtStaffY(70, roadLines)).toBe('same'); // halfway favors higher (same)
+      expect(roadDirectionAtStaffY(70.1, roadLines)).toBe('lower');
+      expect(roadDirectionAtStaffY(80, roadLines)).toBe('lower');
+      expect(roadDirectionAtStaffY(100, roadLines)).toBe('lower');
+      expect(staffRoadY('higher', roadLines)).toBe(40);
+      expect(staffRoadY('same', roadLines)).toBe(60);
+      expect(staffRoadY('lower', roadLines)).toBe(80);
+    });
+
+    it('rejects non-three-roads staves and invalid spans for road direction mapping', () => {
+      for (const notation of [undefined, 'pitched', 'rhythm'] as const) {
+        expect(() => roadDirectionAtStaffY(60, { topLine: 40, bottomLine: 80, notation })).toThrow(/3 roads/);
+        expect(() => staffRoadY('same', { topLine: 40, bottomLine: 80, notation })).toThrow(/3 roads/);
+      }
+      expect(() => roadDirectionAtStaffY(NaN, roadLines)).toThrow(/finite/);
+      expect(() => roadDirectionAtStaffY(60, { topLine: 80, bottomLine: 40, notation: 'three-roads' })).toThrow(/spacing/);
+      expect(() => roadDirectionAtStaffY(60, { topLine: 60, bottomLine: 60, notation: 'three-roads' })).toThrow(/spacing/);
+    });
+
+    it('resolves road insertion targets on three-roads staves (including empty voices and full-measure rests) and refuses pitched/rhythm staves', () => {
+      const emptyRoad = restOptions('three-roads', [voice('empty', [])]);
+      const projectedVoiceIds = new Map([['empty', 'projection-voice-0-0-0']]);
+      expect(insertionTarget({ ...emptyRoad, entryKind: 'road', position: 'after', y: 42, projectedVoiceIds })).toMatchObject({
+        cursor: { staffId: 'staff', measureId: 'rest-bar', voiceIndex: 0 }, position: 'after', onset: rational(0), starterRest: false,
+      });
+      const fullRestRoad = restOptions('three-roads', [voice('rest', [event('r', rational(0), 'whole', { kind: 'rest', pitches: [], measureRest: true })])]);
+      expect(insertionTarget({ ...fullRestRoad, entryKind: 'road', y: 78 })).toMatchObject({
+        cursor: { staffId: 'staff', measureId: 'rest-bar', voiceIndex: 0, eventId: 'r' }, position: 'replace', onset: rational(0), starterRest: true,
+      });
+      for (const notation of ['pitched', 'rhythm'] as const) {
+        const other = restOptions(notation);
+        expect(findMeasureLane(other.system, 145, 60, 'road')).toBeUndefined();
+        expect(insertionTarget({ ...other, entryKind: 'road' })).toBeUndefined();
+      }
+    });
   });
 });

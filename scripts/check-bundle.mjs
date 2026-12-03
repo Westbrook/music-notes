@@ -18,7 +18,9 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // Workbook's explicit shared-token CSS and safe-area layout add about 0.5 kB.
 // Touch collection controls and exact shorter-meter reflow reuse existing modules;
 // no new dependency or workbook import. Author measures about 641.6 kB gzip.
-const budgets = { 'index.html': 51_000, 'author.html': 642_000 };
+// Three-roads click-to-enter previews and multi-part/staff writing cursor targeting
+// add about 0.7 kB gzip; Author measures about 642.3 kB gzip.
+const budgets = { 'index.html': 51_000, 'author.html': 643_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;
