@@ -185,5 +185,19 @@ describe('Three Roads Listen realization lifecycle', () => {
     useMock!.click();
     await settle();
     expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(false);
+
+    // More button opens the Three Roads playback settings side panel and Hide closes it.
+    const trigger = roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-settings-trigger')!;
+    const panel = roadControls.shadowRoot!.querySelector<HTMLElement>('#road-settings-panel')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.dataset.open).toBe('false');
+    trigger.click();
+    await roadControls.updateComplete;
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.dataset.open).toBe('true');
+    roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-settings-close')!.click();
+    await roadControls.updateComplete;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.dataset.open).toBe('false');
   });
 });
