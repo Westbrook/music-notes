@@ -14,7 +14,7 @@ export function musicPalette(): TemplateResult {
         <div id="entry-toolbar" class="entry-toolbar" aria-label="New notes">
           <section id="write-tools" class="entry-tools" aria-label="New-note recipe">
             <div class="entry-quick-tools" data-toggle-group-row aria-label="Quick choices for new notes">
-              <music-toggle-button-group id="entry-kind" label="Note or rest" .options=${[{ value: 'note', label: 'Note', icon: bravuraNoteQuarterUp }, { value: 'rest', label: 'Rest', icon: bravuraRestQuarter }]} .buttonIds=${{ note: 'entry-choose-note', rest: 'entry-choose-rest' }} value="note" overflow-at="2"></music-toggle-button-group>
+              <music-toggle-button-group id="entry-kind" label="Note or rest" .options=${[{ value: 'note', label: 'Note', icon: bravuraNoteQuarterUp }, { value: 'rest', label: 'Rest', icon: bravuraRestQuarter }]} .buttonIds=${{ note: 'entry-choose-note', rest: 'entry-choose-rest' }} value="note" overflow-at="2" min-visible="2"></music-toggle-button-group>
               <music-toggle-button-group id="entry-accidentals" label="Accidentals" .options=${ENTRY_ACCIDENTAL_OPTIONS} value="0" overflow-at="3" aria-describedby="event-alteration-status"></music-toggle-button-group>
               <music-toggle-button-group id="entry-duration" label="Duration" .options=${ENTRY_DURATION_OPTIONS} value="quarter" overflow-at="4"></music-toggle-button-group>
               <music-toggle-button-group id="entry-dots" label="Dots" .options=${ENTRY_DOTS_OPTIONS} value="0" overflow-at="1" toggle-off-value="0"></music-toggle-button-group>
@@ -39,11 +39,11 @@ export function musicPalette(): TemplateResult {
           <div id="selection-controls-dock" class="selection-controls-dock">
             <div id="selection-controls" class="selection-controls" role="toolbar" aria-label="Selected music" aria-describedby="selection-controls-context" data-selection-placement="dock" data-selection-state="none" data-has-error="false">
               <div id="selection-quick-tools" class="selection-quick-tools" data-toggle-group-row aria-label="Quick choices for selected notes">
-                <music-toggle-button-group id="selection-kind" label="Note or rest" overflow-at="2"></music-toggle-button-group>
+                <music-toggle-button-group id="selection-kind" label="Note or rest" overflow-at="2" min-visible="2"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-accidentals" label="Accidentals" .buttonIds=${{ '-1': 'selection-flat', '0': 'selection-natural', '1': 'selection-sharp' }} overflow-at="3"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-quick-duration" label="Duration" overflow-at="4"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-quick-dots" label="Dots" overflow-at="1" toggle-off-value="0"></music-toggle-button-group>
-                <music-toggle-button-group id="selection-quick-attack" label="Attack" overflow-at="2" aria-describedby="selection-attack-help"></music-toggle-button-group>
+                <music-toggle-button-group id="selection-quick-attack" label="Attack" overflow-at="2" toggle-off-value="none" aria-describedby="selection-attack-help"></music-toggle-button-group>
               </div>
               <p id="selection-attack-help" class="visually-hidden">Toggle each articulation or ornament independently. A mixed choice applies it to all selected events; None clears attacks and ornaments.</p>
               <div id="selection-actions" class="selection-actions">

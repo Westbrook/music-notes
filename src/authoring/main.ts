@@ -1445,7 +1445,7 @@ export class AuthorWorkspace {
       : `${nominal ? 'Nominal span' : 'Written value'} for new ${kind === 'rest' ? 'rests' : 'notes'}: ${durationName}, ${dots} dots`);
     const entryKind = this.el<MusicToggleButtonGroup>('entry-kind');
     entryKind.options = [
-      { value: 'note', label: notation === 'three-roads' ? '3 roads note' : notation === 'rhythm' ? 'Rhythm note' : 'Note', icon: notation === 'three-roads' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
+      { value: 'note', label: 'Note', title: notation === 'three-roads' ? '3 roads note' : notation === 'rhythm' ? 'Rhythm note' : 'Note', icon: notation === 'three-roads' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
       { value: 'rest', label: 'Rest', icon: bravuraRestQuarter },
     ];
     entryKind.value = kind === defaultEntryKind[notation] ? 'note' : kind === 'rest' && !measureRest ? 'rest' : '';
