@@ -32,6 +32,7 @@ const ownedFeatures = 'music-workspace-frame, music-panel-frame, music-view-swit
 export function authorShellTemplate(mode: ViewMode = 'write'): TemplateResult {
   return html`
     ${workspaceHeader(mode)}
+    <music-update-banner class="nonprinting"></music-update-banner>
     <main class="author-workspace">
       <music-workspace-frame id="author-workbench" class="author-workbench" .mode=${mode} tools-presentation="closed">
         ${scoreFrame()}
