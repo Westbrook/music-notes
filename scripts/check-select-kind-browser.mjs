@@ -19,7 +19,7 @@ try {
   };
   await load('<music-staff id="staff"><music-measure id="bar" incomplete><music-note id="a" pitch="F#4" duration="quarter"></music-note><music-rest id="b" duration="eighth" dots="1"><music-articulation id="fermata" type="fermata"></music-articulation></music-rest><music-note id="c" pitch="A4" duration="eighth"></music-note></music-measure></music-staff>');
   const group = page.locator('#selection-kind');
-  const choice = value => group.locator(`.controls > button[value="${value}"]`);
+  const choice = value => group.locator(`.controls > en-toggle-button[data-value="${value}"], .controls > button[value="${value}"]`);
   const choose = async value => {
     if (await choice(value).isVisible()) await choice(value).click();
     else await group.locator('select').selectOption(value);
@@ -41,7 +41,7 @@ try {
   await page.locator('#undo').click(); await ready();
   assert.equal(await html(), before);
   await glyph('b').click();
-  await choice('note').focus(); await page.keyboard.press('Enter'); await ready();
+  await choice('note').locator('button').focus(); await page.keyboard.press('Enter'); await ready();
   assert.equal(await source.locator('music-note#b').getAttribute('pitch'), 'B4');
   assert.equal(await source.locator('#b').getAttribute('dots'), '1');
   assert.equal(await source.locator('#b #fermata').count(), 1);

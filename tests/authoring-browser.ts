@@ -685,10 +685,11 @@ const tests: Test[] = [
         }
         equal(menu.getAttribute('popover'), 'auto', 'Document must use the native auto-popover state');
         equal(field(fixture, '#source-panel').getAttribute('popover'), 'auto', 'Source must remain a separate named native popover, not be nested in the Document menu');
-        assert(trigger.popoverTargetElement === menu && close.popoverTargetElement === menu,
+        const targetMatch = (el: HTMLElement) => (el as HTMLButtonElement).popoverTargetElement === menu || el.getAttribute('popovertarget') === menu.id;
+        assert(targetMatch(trigger) && targetMatch(close),
           'Both native invokers must target the actual Document popover element.');
-        equal([trigger.type, trigger.popoverTargetAction, close.type, close.popoverTargetAction],
-          ['button', 'toggle', 'button', 'hide'], 'Document controls must use native toggle/hide activation without submitting forms');
+        equal([trigger.getAttribute('popovertargetaction') ?? 'toggle', close.getAttribute('popovertargetaction')],
+          ['toggle', 'hide'], 'Document controls must use native toggle/hide activation without submitting forms');
         assert(!menu.matches(':popover-open') && !visible(fixture, menu), 'Document must begin closed and absent from the visual layout.');
         const before = snapshot(fixture);
         const positions = () => ['.app-header', '#document-menu-trigger', '#pointer-tools', '#score-scroll', '#score-editor'].map(selector => {

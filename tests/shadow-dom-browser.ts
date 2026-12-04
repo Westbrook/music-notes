@@ -283,8 +283,9 @@ const tests: Test[] = [
       const { body } = fixture('Independent view switch', 'Buttons emit a transition request; the fixture deliberately accepts the state separately.');
       const host = element('div'), root = host.attachShadow({ mode: 'open' });
       const switcher = element('music-view-switch'); root.append(switcher); body.append(host); switcher.mount();
-      const read = switcher.shadowRoot!.querySelector<HTMLButtonElement>('#view-read')!;
-      const pressed = () => [...switcher.shadowRoot!.querySelectorAll('button[aria-pressed="true"]')].map(button => button.textContent?.trim());
+      const read = switcher.shadowRoot!.querySelector<HTMLElement>('#view-read')!;
+      const pressed = () => [...switcher.shadowRoot!.querySelectorAll('en-button[aria-pressed="true"], button[aria-pressed="true"]')].map(button => button.textContent?.trim());
+      const isFocused = (control: HTMLElement) => activeElement(document) === control || activeElement(document) === control.shadowRoot?.querySelector('button');
       assert(switcher.shadowRoot!.querySelector('nav')?.getAttribute('aria-label') === 'Workspace view', 'The local view navigation must keep its accessible name.');
       const requests: ViewMode[] = []; let composed = false; let eventPath: EventTarget[] = [];
       body.addEventListener('view-request', event => { requests.push(event.detail.mode); composed = event.composed; eventPath = event.composedPath(); });
@@ -294,7 +295,7 @@ const tests: Test[] = [
       equal(pressed(), ['Write'], 'A request must not mutate the owner’s accepted mode.');
       switcher.mode = 'read'; await settled(switcher);
       equal(pressed(), ['Read'], 'Publishing the accepted mode must update aria-pressed.');
-      assert(switcher.shadowRoot!.querySelector('#view-read') === read && activeElement(document) === read, 'The actual focused native button must survive the state update.');
+      assert(switcher.shadowRoot!.querySelector('#view-read') === read && isFocused(read), 'The actual focused native button must survive the state update.');
       assert(document.activeElement === host && root.activeElement === switcher, 'Native focus must retarget through each shadow host.');
       return 'Native button activation emits one composed request. Accepted-state rendering preserves button identity, local naming, aria-pressed and the deepest focused button.';
     },
@@ -309,7 +310,8 @@ const tests: Test[] = [
       const first = note('nav-a'), second = note('nav-b', 'D4');
       renderEventNavigator(navigator, navigatorState([first, second]), fallback);
       const navigatorRoot = navigator.shadowRoot!;
-      const button = (sourceId: string) => [...navigatorRoot.querySelectorAll<HTMLButtonElement>('button')].find(item => item.dataset.sourceId === sourceId)!;
+      const button = (sourceId: string) => [...navigatorRoot.querySelectorAll<HTMLElement>('en-button, button')].find(item => item.dataset.sourceId === sourceId)!;
+      const isFocused = (control: HTMLElement) => activeElement(document) === control || activeElement(document) === control.shadowRoot?.querySelector('button');
       const a = button(first.id), b = button(second.id); const intents: NavigateRequestDetail[] = []; let composed = false;
       body.addEventListener('navigate-request', event => { intents.push(event.detail); composed = event.composed; });
       const gesture = new MouseEvent('click', { bubbles: true, composed: true, shiftKey: true, metaKey: true, ctrlKey: true, altKey: true });
@@ -320,7 +322,7 @@ const tests: Test[] = [
       b.focus();
       const accepted = { ...navigatorState([second, first]), selectedIds: [second.id] };
       navigator.renderState(accepted, fallback);
-      assert(button(first.id) === a && button(second.id) === b && activeElement(document) === b, 'Keyed reorder must preserve both buttons and deepest focus.');
+      assert(button(first.id) === a && button(second.id) === b && isFocused(b), 'Keyed reorder must preserve both buttons and deepest focus.');
       const countBefore = navigatorRoot.querySelectorAll('*').length;
       const started = performance.now();
       for (let index = 0; index < 60; index++) navigator.renderState({
@@ -328,9 +330,9 @@ const tests: Test[] = [
       }, fallback);
       metrics.navigatorUpdateMs = Number((performance.now() - started).toFixed(2)); metrics.navigatorUpdates = 60;
       metrics.navigatorNodesBefore = countBefore; metrics.navigatorNodesAfter = navigatorRoot.querySelectorAll('*').length;
-      assert(navigator.shadowRoot === navigatorRoot && button(second.id) === b && activeElement(document) === b, 'Repeated updates must retain the same root and focused node.');
+      assert(navigator.shadowRoot === navigatorRoot && button(second.id) === b && isFocused(b), 'Repeated updates must retain the same root and focused node.');
       navigator.renderState(navigatorState([first]), fallback);
-      assert(activeElement(document) === a, 'Removing the focused event must move focus to a surviving native event button.');
+      assert(isFocused(a), 'Removing the focused event must move focus to a surviving native event button.');
       navigator.renderState(navigatorState([]), fallback);
       assert(activeElement(document) === fallback, 'Removing the last focused event must use the supplied score fallback.');
       navigator.renderState(accepted, fallback); assert(activeElement(document) === fallback, 'A later update must not steal unrelated focus.');

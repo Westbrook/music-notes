@@ -18,7 +18,7 @@ try {
     await page.setViewportSize(viewport);
     for (const mode of ['read', 'pages']) {
       // Native keyboard activation also covers the existing crowded 320px header.
-      await page.locator(`#view-${mode}`).press('Enter');
+      await page.locator(`#view-${mode} button`).press('Enter');
       await page.waitForSelector('body[data-render-state="ready"]');
       if (mode === 'pages') await page.locator('#page-host .score-page').first().waitFor();
       const dock = page.locator(`#${mode}-tools`);
@@ -34,7 +34,7 @@ try {
       bounds.push({ mode, viewport, dock: d });
       await page.screenshot({ path: `${output}/${mode}-${viewport.width}.png` });
       if (mode === 'read') {
-        const controls = await page.locator('.read-navigation > button, #read-measure').evaluateAll(els => els.map(el => {
+        const controls = await page.locator('.read-navigation > en-button, .read-navigation > button, #read-measure').evaluateAll(els => els.map(el => {
           const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
         }));
         for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {

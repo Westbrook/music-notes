@@ -176,7 +176,7 @@ async function popup(fixture: Fixture, trigger: string, panel: string, open: boo
   if (element.matches(':popover-open') === open) return;
   if (open) click(fixture, trigger);
   else {
-    const hide = element.querySelector<HTMLButtonElement>(`button[popovertarget="${element.id}"][popovertargetaction="hide"]`);
+    const hide = element.querySelector<HTMLElement>(`[popovertarget="${element.id}"][popovertargetaction="hide"]`);
     if (hide?.id) click(fixture, `#${hide.id}`); else click(fixture, trigger);
   }
   await waitFor(fixture, () => element.matches(':popover-open') === open, `${open ? 'Open' : 'Close'} ${panel} through its native invoker`); await frames(fixture);
@@ -439,16 +439,18 @@ function sharedGroupDesign(fixture: Fixture): Record<string, unknown> {
   });
   const quickGroups = [...field(fixture, '#write-tools').querySelectorAll('music-toggle-button-group')].map(host => {
     const group = host.shadowRoot?.querySelector('.controls');
-    const control = group?.querySelector(':scope > button, :scope > .overflow-wrap > select');
+    const control = group?.querySelector(':scope > en-toggle-button, :scope > button, :scope > .overflow-wrap > select');
     assert(group && control, `${host.id}: render a direct choice or native overflow control.`);
     const content = control.matches('select')
-      ? [...group.querySelectorAll('.overflow > button, .overflow-face')].find(element => visible(fixture, element)) : control;
-    const label = content?.querySelector('.control-label'); const icon = content?.querySelector('svg');
+      ? [...group.querySelectorAll('.overflow > button, .overflow-face')].find(element => visible(fixture, element))
+      : control.localName === 'en-toggle-button' ? control.shadowRoot?.querySelector('button') ?? control : control;
+    const label = control.querySelector('.control-label') ?? content?.querySelector('.control-label');
+    const icon = control.querySelector('svg') ?? content?.querySelector('svg');
     assert(content && label && icon, `${host.id}: retain a visible icon and label when options collapse.`);
     return inspect(host.id, group, control, content, label, icon,
-      group.querySelector(':scope > button[aria-pressed="true"], :scope > .overflow-wrap > select[data-selected="true"]'));
+      group.querySelector(':scope > en-toggle-button[aria-pressed="true"], :scope > button[aria-pressed="true"], :scope > .overflow-wrap > select[data-selected="true"]'));
   });
-  equal(quickGroups.length, 4, 'All four writing groups participate in the shared design');
+  equal(quickGroups.length, 5, 'All five writing groups participate in the shared design');
   const reference = persistent[0]; const { controlSize, groupSize, groupPadding } = expectedPaletteLayout(fixture);
   for (const metrics of [...persistent, ...quickGroups]) {
     assert(Math.abs(metrics.groupHeight - groupSize) <= 0.25 && Math.abs(metrics.controlHeight - controlSize) <= 0.25,
@@ -468,7 +470,7 @@ async function scopedGroupSizing(fixture: Fixture): Promise<Record<string, unkno
   const dock = field(fixture, '#workspace-dock');
   const groups = [...field(fixture, '#write-tools').querySelectorAll<HTMLElement>('music-toggle-button-group')];
   const localGroup = groups[0];
-  assert(localGroup && groups.length === 4, 'Scoped sizing must exercise all four writing groups.');
+  assert(localGroup && groups.length === 5, 'Scoped sizing must exercise all five writing groups.');
   const originalRegionSize = dock.style.getPropertyValue('--music-ui-control-size');
   const originalHostSize = localGroup.style.getPropertyValue('--music-toggle-button-size');
   const viewHeight = box(field(fixture, '#view-write')).height;
@@ -478,7 +480,7 @@ async function scopedGroupSizing(fixture: Fixture): Promise<Record<string, unkno
     return surfaces.map(({ name, group, size }) => {
       assert(visible(fixture, group), `${name}: the scoped group must remain rendered.`);
       const groupHeight = box(group).height;
-      const controlHeights = [...group.querySelectorAll(':scope > button, :scope > .overflow-wrap > select')].map(control => box(control).height);
+      const controlHeights = [...group.querySelectorAll(':scope > en-toggle-button, :scope > button, :scope > .overflow-wrap > select')].map(control => box(control).height);
       const paddedSize = size + 2 * expectedPaletteLayout(fixture).groupPadding;
       assert(controlHeights.length > 0 && Math.abs(groupHeight - paddedSize) <= 0.25 && controlHeights.every(height => Math.abs(height - size) <= 0.25),
         `${name}: the padded group must preserve each control's ${size}px ${override && name === localGroup.id ? 'host override' : 'regional token'}.`);
@@ -573,7 +575,7 @@ async function exposeControl(fixture: Fixture, selector: string): Promise<void> 
   if (panel) { const name = tabNames.find(name => panels[name] === panel.id); if (name) await tab(fixture, name); }
   const popover = closestControl(element, '[popover]');
   if (popover && !popover.matches(':popover-open')) {
-    const trigger = fixture.doc.querySelector<HTMLButtonElement>(`button[popovertarget="${popover.id}"]:not([popovertargetaction="hide"])`);
+    const trigger = fixture.doc.querySelector<HTMLElement>(`[popovertarget="${popover.id}"]:not([popovertargetaction="hide"])`);
     assert(trigger?.id, `The ${popover.id} panel needs an actual native invoker.`); await popup(fixture, `#${trigger.id}`, `#${popover.id}`, true);
   }
   await showNested(fixture, selector);
@@ -585,7 +587,7 @@ function changeSourceAttribute(fixture: Fixture, id: string, attribute: string, 
 }
 async function closeOpenPopovers(fixture: Fixture): Promise<void> {
   for (const panel of fixture.doc.querySelectorAll<HTMLElement>('[popover]:popover-open')) {
-    const trigger = fixture.doc.querySelector<HTMLButtonElement>(`button[popovertarget="${panel.id}"]:not([popovertargetaction="hide"])`);
+    const trigger = fixture.doc.querySelector<HTMLElement>(`[popovertarget="${panel.id}"]:not([popovertargetaction="hide"])`);
     assert(trigger?.id, `The open ${panel.id} panel must keep its native invoker.`); await popup(fixture, `#${trigger.id}`, `#${panel.id}`, false);
   }
 }
@@ -1277,15 +1279,15 @@ tests.push(
       equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Wide tools dock');
       for (const name of taskNames) { await tab(fixture, name); equal(ranges(fixture), a, 'Dense nested tuplets and lower-voice chords must not rewrap on a task switch'); assert(Math.abs(box(field(fixture, '#score-scroll')).width - wide.width) <= 0.5, 'Task choice must not resize dense piano'); }
       await resize(fixture, 980); const narrow = box(field(fixture, '#score-scroll')); const narrowPane = box(field(fixture, '#workspace-tools'));
-      equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'Without spare side width the deliberate task must become a sheet');
-      assert(visible(fixture, field(fixture, '#workspace-tools')) && field(fixture, '#score-editor').inert && !visible(fixture, field(fixture, '#score-editor')), 'The sheet must hide and disable the mounted paper, not leave competing visible notation underneath.');
-      assert(inside(narrowPane, { left: 0, top: 0, right: 980, bottom: fixture.view.innerHeight, width: 980, height: fixture.view.innerHeight }), 'The deliberate task sheet must remain within the actual viewport.');
+      equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'Without spare side width the deliberate task must become a hovering panel');
+      assert(visible(fixture, field(fixture, '#workspace-tools')) && field(fixture, '#score-editor').inert && visible(fixture, field(fixture, '#score-editor')) && fixture.view.getComputedStyle(field(fixture, '#score-editor')).pointerEvents === 'none', 'The hovering narrow-screen panel must keep the mounted paper visible beneath it while disabling score interaction.');
+      assert(inside(narrowPane, { left: 0, top: 0, right: 980, bottom: fixture.view.innerHeight, width: 980, height: fixture.view.innerHeight }), 'The hovering narrow-screen task panel must remain within the actual viewport.');
       const sheetRanges = ranges(fixture); click(fixture, '#tools-expand'); await frames(fixture); await settle(fixture);
       assert(visible(fixture, field(fixture, '#score-editor')) && !field(fixture, '#score-editor').inert, 'Return to score must restore interactive notation.');
-      assert(Math.abs(box(field(fixture, '#score-scroll')).width - narrow.width) <= 0.5, 'Leaving a sheet must not reframe the paper.'); equal(ranges(fixture), sheetRanges, 'Return from the task sheet must preserve the current system grouping');
-      equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Visible paper after narrow task sheet');
+      assert(Math.abs(box(field(fixture, '#score-scroll')).width - narrow.width) <= 0.5, 'Leaving the hovering panel must not reframe the paper.'); equal(ranges(fixture), sheetRanges, 'Return from the hovering panel must preserve the current system grouping');
+      equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Visible paper after narrow task panel');
       await resize(fixture, 1500); equal(ranges(fixture), a, 'Returning A→B→A must restore the same dense-piano system grouping'); equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Restored wide writing frame'); unchanged(fixture, before, 'Side/sheet threshold and task changes');
-      return { detail: 'Nested 3:2/5:4 piano keeps intrinsic ink size and the chosen frame through More. The 1500px side scenario becomes an explicit sheet at 980px; Return exposes the same paper, and A→B→A restores grouping.', metrics: { reference, widths: [1500, 980, 1500], wideScoreWidth: wide.width, narrowScoreWidth: narrow.width, restoredRanges: a, tolerances: { staffSpace: 0.1, notehead: 0.25, scaleFraction: 0.01, tabWidth: 0.5 } } };
+      return { detail: 'Nested 3:2/5:4 piano keeps intrinsic ink size and the chosen frame through More. The 1500px side scenario becomes a hovering panel at 980px; Return restores interaction on the same paper, and A→B→A restores grouping.', metrics: { reference, widths: [1500, 980, 1500], wideScoreWidth: wide.width, narrowScoreWidth: narrow.width, restoredRanges: a, tolerances: { staffSpace: 0.1, notehead: 0.25, scaleFraction: 0.01, tabWidth: 0.5 } } };
     },
   },
   {
@@ -1299,8 +1301,8 @@ tests.push(
         await tools(fixture, true); await tab(fixture, taskNames[index % taskNames.length]); equal(fixture.doc.body.dataset.toolsPresentation, 'side', 'The visible-anchor task cycle requires a side pane with visible paper'); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, `Task switch ${index + 1}`);
         positions.push({ operation: `task ${index + 1}`, ...offset(fixture, 'ensemble-cello-m48-n1') });
       }
-      await resize(fixture, 980); equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'The narrower task becomes a deliberate sheet');
-      assert(field(fixture, '#score-editor').inert && !visible(fixture, field(fixture, '#score-editor')), 'The task sheet must not permit scrolling hidden paper.');
+      await resize(fixture, 980); equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'The narrower task becomes a hovering panel');
+      assert(field(fixture, '#score-editor').inert && fixture.view.getComputedStyle(field(fixture, '#score-editor')).pointerEvents === 'none', 'The hovering narrow-screen panel must disable score interaction beneath it.');
       click(fixture, '#tools-expand'); await frames(fixture); await settle(fixture); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Return from the narrow task sheet');
       await resize(fixture, 1500); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Restored wide layout');
       await tools(fixture, false); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Hide tools'); unchanged(fixture, before, 'Long-score workspace navigation');

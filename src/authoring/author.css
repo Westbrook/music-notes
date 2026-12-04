@@ -576,7 +576,7 @@ body:has(#author-workbench) .header-actions > button,
 body:has(#author-workbench) .header-actions > en-button:has(> music-button-content)::part(control),
 body:has(#author-workbench) .history-actions > en-button:has(> music-button-content)::part(control),
 body:has(#author-workbench) .document-actions > en-button:has(> music-button-content)::part(control),
-#workspace-dock > en-button:has(> music-button-content)::part(control) { padding-block: var(--music-ui-control-padding-block); padding-inline: var(--music-ui-control-padding-inline); font-size: var(--music-ui-label-size); line-height: var(--music-ui-label-line-height); }
+#workspace-dock en-button:has(> music-button-content)::part(control) { padding-block: var(--music-ui-control-padding-block); padding-inline: var(--music-ui-control-padding-inline); font-size: var(--music-ui-label-size); line-height: var(--music-ui-label-line-height); }
 body:has(#author-workbench) .header-actions > button:has(> music-button-content),
 #workspace-dock > button:has(> music-button-content) { padding-block: var(--music-ui-control-padding-block); }
 #active-part-label music-button-content { max-width: 100%; }
@@ -1216,4 +1216,5 @@ body[data-view="listen"] #score-scroll { grid-row: 1; }
 .selection-collection > en-button[aria-pressed="true"]::part(control) { background: var(--music-ui-color-active); border-color: var(--music-ui-color-border); }
 @media (max-width: 400px) {
   .selection-actions { column-gap: var(--music-ui-group-gap); }
+  #workspace-dock .selection-actions en-button:has(> music-button-content)::part(control) { padding-inline: 3px; }
 }

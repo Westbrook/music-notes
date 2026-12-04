@@ -107,7 +107,7 @@ try {
   await page.locator('#close-source').click();
   phase = 'enter Listen';
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
-  assert.equal(await page.locator('#listen-play').isDisabled(), true);
+  assert.equal(await page.locator('#listen-play button').isDisabled(), true);
   assert.match(await page.locator('#listen-status').textContent(), /unapplied/);
   phase = 'return to Write';
   await page.getByRole('button', { name: 'Write', exact: true }).click();
@@ -143,7 +143,7 @@ try {
   await page.locator('#close-source').click();
   const unfinishedMusic = await page.locator('music-staff#trombone-study').evaluate(el => el.innerHTML);
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
-  assert.equal(await page.locator('#listen-play').isDisabled(), false);
+  assert.equal(await page.locator('#listen-play button').isDisabled(), false);
   assert.match(await page.locator('#listen-notices').textContent(), /play as rests/);
   assert.equal(await page.locator('#listen-time').textContent(), '0:00 / 0:08');
   downloaded = page.waitForEvent('download'); await page.locator('#listen-download').click();
@@ -178,8 +178,8 @@ try {
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
   await page.waitForSelector('body[data-render-state="ready"]');
   assert.match(await page.locator('#notation-review-list').textContent(), /Voice contains 1\/2 of 5\/4 whole notes\. This measure is an incomplete draft\./);
-  assert.equal(await page.locator('#listen-play').isDisabled(), false);
-  assert.equal(await page.locator('#listen-download').isDisabled(), false);
+  assert.equal(await page.locator('#listen-play button').isDisabled(), false);
+  assert.equal(await page.locator('#listen-download button').isDisabled(), false);
   await page.locator('#listen-play').click();
   await page.waitForFunction(() => document.querySelector('#listen-play').textContent === 'Pause');
   await page.locator('.author-playing').first().waitFor();

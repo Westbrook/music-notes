@@ -16,13 +16,13 @@ try {
  const note=id=>page.locator(`#score-host .screen g.vf-music-event[data-source-id="${id}"]`);
  const source=page.locator('music-staff#staff');const html=()=>source.evaluate(el=>el.outerHTML);
  const group=id=>page.locator(`#${id}`);
- const choice=(id,value)=>group(id).locator(`.controls > button[value="${value}"]`);
+ const choice=(id,value)=>group(id).locator(`.controls > en-toggle-button[data-value="${value}"], .controls > button[value="${value}"]`);
  await note('a').click();
  const before=await html();
  await choice('selection-accidentals','1').click();await ready();
  assert.equal(await source.locator('#a').getAttribute('pitch'),'F#3');
  await page.locator('#undo').click();await ready();assert.equal(await html(),before);
- await page.locator('#selection-natural').focus();await page.keyboard.press('ArrowRight');
+ await page.locator('#selection-natural button').focus();await page.keyboard.press('ArrowRight');
  assert.equal(await page.locator('#selection-sharp').evaluate(el=>el===el.getRootNode().activeElement),true);
  await page.keyboard.press('Enter');await ready();assert.equal(await source.locator('#a').getAttribute('pitch'),'F#3');
  await page.locator('#undo').click();await ready();assert.equal(await html(),before);
@@ -36,8 +36,14 @@ try {
  assert.equal(await group('entry-duration').getAttribute('value'),'quarter');
  await page.screenshot({path:`${output}/select-desktop.png`});
  await note('b').click({modifiers:['Shift']});
- assert.equal(await choice('selection-quick-attack','articulation:staccato').getAttribute('aria-pressed'),'false');
- await choice('selection-quick-attack','articulation:staccato').click();await ready();
+ const staccato = choice('selection-quick-attack','articulation:staccato');
+ if (await staccato.isVisible()) {
+   assert.equal(await staccato.getAttribute('aria-pressed'),'false');
+   await staccato.click();
+ } else {
+   await group('selection-quick-attack').locator('select').selectOption('articulation:staccato');
+ }
+ await ready();
  assert.equal(await source.locator('music-articulation[type="staccato"]').count(),2);
  await group('selection-quick-attack').locator('select').selectOption('ornament:trill');await ready();
  assert.equal(await source.locator('music-ornament[type="trill"]').count(),2);
