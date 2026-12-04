@@ -2,8 +2,8 @@ import { phArrowCounterClockwise, phArrowUUpLeft, phEye } from '../ui/icons/phos
 import { setControlLabel } from '../ui/control-content.js';
 import { html, render } from 'lit';
 import { buttonContent } from '../ui/button-content.js';
-import { pitchDescription, pitchText } from '../model/index.js';
-import type { Measure, MusicEvent, Score, Staff, Tuplet, Voice } from '../model/types.js';
+import { add, divide, durationTime, formatRational, multiply, pitchDescription, pitchText, rational } from '../model/index.js';
+import type { Duration, Measure, MusicEvent, Rational, Score, Staff, Tuplet, Voice } from '../model/types.js';
 import { renderNativeCheckboxes } from '../ui/native-checkboxes.js';
 import { renderNativeOptions } from '../ui/native-options.js';
 import { asControlScope } from './control-scope.js';
@@ -685,6 +685,8 @@ export class InspectorForms {
         || snapshot.status === 'conflict' || snapshot.status === 'missing' || snapshot.status === 'document-changed';
       const unwrap = this.el<HTMLButtonElement>('unwrap-tuplet');
       if (unwrap) unwrap.disabled = !values || !!snapshot.blockedReason || !!snapshot.context?.creating || !snapshot.matchesSelection;
+      const preview = this.el('tuplet-preview');
+      if (preview) preview.textContent = tupletPreview(frame.score, { targetId: snapshot.targetId, creating: snapshot.context?.creating, eventIds: snapshot.context?.eventIds }, values);
     }
     if (form === 'selected') this.selectedVisibility(values, frame.score.staves.find(staff => staff.id === snapshot.context?.staffId)?.notation);
     if (form === 'staff') {
@@ -810,3 +812,62 @@ export class InspectorForms {
   private listen(id: string, action: () => void): void { this.el(id)?.addEventListener('click', action, { signal: this.abort.signal }); }
   private el<T extends HTMLElement = HTMLElement>(id: string): T | null { return this.scope.getElementById(id) as T | null; }
 }
+
+const UNIT_DURATIONS: readonly Duration[] = ['breve', 'whole', 'half', 'quarter', 'eighth', 'sixteenth', 'thirty-second', 'sixty-fourth', '128th'];
+const DOT_PREFIX = ['', 'dotted ', 'double-dotted ', 'triple-dotted '] as const;
+const UNIT_BY_KEY = new Map<string, string>(
+  UNIT_DURATIONS.flatMap(dur => [0, 1, 2, 3].map(dots => [formatRational(durationTime(dur, dots)), `${DOT_PREFIX[dots]}${dur}`] as const)),
+);
+
+function tupletPreview(
+  score: Score,
+  target: { readonly targetId?: string | null; readonly creating?: boolean; readonly eventIds?: readonly string[] },
+  values: DraftFields | null,
+): string {
+  const actual = Number(values?.actual);
+  const normal = Number(values?.normal);
+  if (!Number.isInteger(actual) || actual < 2 || actual > 64 || !Number.isInteger(normal) || normal < 1 || normal > 64) {
+    return 'Enter whole numbers for Written units (2–64) and In the time of (1–64).';
+  }
+  let targetEvents: MusicEvent[] = [];
+  let targetVoice: Voice | undefined;
+  let ownTupletId: string | undefined;
+  if (target.creating) {
+    const ids = target.eventIds ?? [];
+    if (!ids.length) return 'Select consecutive notes or rests in one bar to preview the tuplet unit and sounding duration.';
+    const first = location(score, ids[0]);
+    if (!first) return '';
+    targetVoice = first.voice;
+    targetEvents = ids.map((id: string) => targetVoice!.events.find(e => e.id === id)).filter((e): e is MusicEvent => !!e);
+  } else if (target.targetId) {
+    for (const staff of score.staves) for (const measure of staff.measures) for (const voice of measure.voices) {
+      const group = voice.tuplets.find(t => t.id === target.targetId);
+      if (group) {
+        targetVoice = voice;
+        ownTupletId = group.id;
+        targetEvents = group.eventIds.map((id: string) => voice.events.find(e => e.id === id)).filter((e): e is MusicEvent => !!e);
+      }
+    }
+  }
+  if (!targetVoice || !targetEvents.length) return '';
+  if (targetEvents.some(e => e.measureRest)) return 'A full-measure rest cannot be wrapped in a tuplet.';
+  const ratioMap = new Map(targetVoice.tuplets.map(t => [t.id, rational(t.normal, t.actual)]));
+  let span: Rational = rational(0);
+  for (const ev of targetEvents) {
+    let part = durationTime(ev.duration, ev.dots);
+    const innerIds = ownTupletId ? ev.tupletIds.slice(ev.tupletIds.indexOf(ownTupletId) + 1) : ev.tupletIds;
+    for (const id of innerIds) { const r = ratioMap.get(id); if (r) part = multiply(part, r); }
+    span = add(span, part);
+  }
+  const unit = divide(span, rational(actual));
+  const elapsed = multiply(span, rational(normal, actual));
+  const unitName = UNIT_BY_KEY.get(formatRational(unit));
+  const elapsedName = UNIT_BY_KEY.get(formatRational(elapsed));
+  const elapsedLabel = elapsedName ? `${elapsedName} (${formatRational(elapsed)} whole notes)` : `${formatRational(elapsed)} whole notes`;
+  if (!unitName) {
+    return `Selected span is ${formatRational(span)} whole notes; ${actual}:${normal} infers a non-standard unit (${formatRational(unit)}). Adjust Written units or add notes/rests to complete the group.`;
+  }
+  const plural = (count: number) => `${count} ${unitName} ${count === 1 ? 'note' : 'notes'}`;
+  return `${plural(actual)} in the time of ${plural(normal)} · sounds as ${elapsedLabel}.`;
+}
+
