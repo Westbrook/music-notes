@@ -11,6 +11,7 @@ const integrity = Object.fromEntries(Object.entries(__INTEGRITY__).map(([file, d
 const requestFor = url => new Request(url, { cache: 'reload', integrity: integrity[url] });
 
 self.addEventListener('message', event => {
+  if (event.data === 'apply-update') { self.skipWaiting(); return; }
   if (event.data !== 'prepare-offline' || !event.ports[0]) return;
   event.waitUntil((async () => {
     try {

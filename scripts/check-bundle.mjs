@@ -20,7 +20,9 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // no new dependency or workbook import. Author measures about 641.6 kB gzip.
 // Three-roads click-to-enter previews and multi-part/staff writing cursor targeting
 // add about 0.7 kB gzip; Author measures about 642.3 kB gzip.
-const budgets = { 'index.html': 51_000, 'author.html': 643_000 };
+// Offline update-available banner and explicit reload-to-update action add about
+// 1.0 kB gzip; Author measures about 643.6 kB gzip.
+const budgets = { 'index.html': 51_000, 'author.html': 644_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;
