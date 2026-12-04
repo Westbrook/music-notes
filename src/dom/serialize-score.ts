@@ -1,5 +1,5 @@
-import { add, durationTime, equals, formatRational, harmonyIntervalText, meterTime, multiply, parseMeter, pitchText, rational, validateScore } from '../model/index';
-import type { Annotation, EventMarking, Measure, Meter, MusicEvent, Score, Tuplet, Voice } from '../model/types';
+import { add, durationTime, equals, formatRational, harmonyIntervalText, meterTime, multiply, parseMeter, pitchText, rational, validateScore } from '../model/index.js';
+import type { Annotation, EventMarking, Measure, Meter, MusicEvent, Score, Tuplet, Voice } from '../model/types.js';
 
 type Attribute = readonly [string, string | number | boolean | undefined];
 

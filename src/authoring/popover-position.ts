@@ -1,10 +1,28 @@
 import { composedAncestors, composedContains, isRenderedInParent } from '../ui/composed-dom.js';
+import { isControlDisabled } from '../ui/control-state.js';
+
+export interface PopoverPanelBounds {
+  /** Top boundary (e.g. bottom of `.app-header`). Panel will not render higher than this. */
+  readonly top?: number;
+  /** Bottom boundary (e.g. top of active bottom tools bar). Panel will not render lower than this. */
+  readonly bottom?: number;
+  /** Right edge of the notated music, when visible (e.g. `#score-editor`). */
+  readonly contentRight?: number;
+  /** Gap between the notated music and a right-gutter panel (defaults to `gap`). */
+  readonly contentGap?: number;
+  /** Vertical edge to anchor to when parked in the right-of-score gutter or unanchored. */
+  readonly gutterEdge?: 'top' | 'bottom';
+}
 
 export interface PopoverPositionOptions {
   readonly panel: HTMLElement;
   readonly preferredSide?: 'above' | 'below';
   readonly margin?: number;
   readonly gap?: number;
+  /** Optional work-area and content-gutter bounds for non-menu, non-dialog panels. */
+  readonly getBounds?: (invoker: HTMLElement | null) => PopoverPanelBounds | undefined;
+  /** Allow opening without a visible invoker, falling back to right-gutter / right-edge placement. */
+  readonly allowUnanchored?: boolean;
   /** The surface owner dismisses its own menu; positioning never changes focus. */
   readonly onAnchorUnavailable?: () => void;
 }
@@ -21,7 +39,7 @@ export interface PopoverPositioner {
 interface Box { left: number; top: number; width: number; height: number; right: number; bottom: number }
 interface SavedStyle { value: string; priority: string }
 interface Tracking {
-  readonly invoker: HTMLElement;
+  readonly invoker: HTMLElement | null;
   readonly cleanups: (() => void)[];
   readonly saved: Map<HTMLElement, Map<string, SavedStyle>>;
   chain: readonly Element[];
@@ -29,6 +47,8 @@ interface Tracking {
   frame?: number;
   retried: boolean;
 }
+
+const bodySelector = '.popover-body, .note-editor-body, .panel-body, .source-content, .document-menu-content';
 
 const panelProperties = ['position', 'inset', 'top', 'right', 'bottom', 'left', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
   'position-anchor', 'position-area', 'position-try-fallbacks', 'position-try-order', 'justify-self', 'align-self',
@@ -133,7 +153,7 @@ export function createPopoverPositioner(options: PopoverPositionOptions): Popove
     listen(panel, 'toggle', event => { if (listening && event.target === panel && !isNativeOpen()) close(); });
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(changed);
-      for (const element of new Set([panel, ...chain, ...panel.querySelectorAll<HTMLElement>('.popover-body')])) observer.observe(element);
+      for (const element of new Set([panel, ...chain, ...panel.querySelectorAll<HTMLElement>(bodySelector)])) observer.observe(element);
       state.cleanups.push(() => observer.disconnect());
     }
     if (typeof MutationObserver !== 'undefined') {
@@ -151,19 +171,44 @@ export function createPopoverPositioner(options: PopoverPositionOptions): Popove
     if (state.frame !== undefined) { window.cancelAnimationFrame(state.frame); state.frame = undefined; }
     if (!isNativeOpen()) { close(); return; }
     const invoker = state.invoker;
-    const chain = [invoker, ...composedAncestors(invoker)];
-    if (!invoker.isConnected || invoker.ownerDocument !== document || composedContains(panel, invoker)
-      || invoker.matches(':disabled') || invoker.getAttribute('aria-disabled') === 'true'
-      || chain.some(element => {
-        if (!isRenderedInParent(element) || element.matches('[hidden], [inert], [aria-hidden="true"]')) return true;
-        const style = window.getComputedStyle(element);
-        return style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || style.contentVisibility === 'hidden';
-      })) { unavailable(); return; }
+    let chain: Element[] = [];
+    let anchor: DOMRect | undefined;
+    if (invoker) {
+      const candidateChain = [invoker, ...composedAncestors(invoker)];
+      const invalidInvoker = !invoker.isConnected || invoker.ownerDocument !== document || composedContains(panel, invoker)
+        || isControlDisabled(invoker) || invoker.getAttribute('aria-disabled') === 'true'
+        || candidateChain.some(element => {
+          if (!isRenderedInParent(element) || element.matches('[hidden], [inert], [aria-hidden="true"]')) return true;
+          const style = window.getComputedStyle(element);
+          return style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || style.contentVisibility === 'hidden';
+        });
+      if (invalidInvoker) {
+        if (!options.allowUnanchored) { unavailable(); return; }
+      } else {
+        const box = invoker.getBoundingClientRect();
+        if (finiteBox(box)) {
+          chain = candidateChain;
+          anchor = box;
+        } else if (!options.allowUnanchored) {
+          unavailable();
+          return;
+        }
+      }
+    } else if (!options.allowUnanchored) {
+      unavailable();
+      return;
+    }
     track(state, chain);
-    const anchor = invoker.getBoundingClientRect();
     const visible = viewport();
-    if (!finiteBox(anchor) || !visible) { unavailable(); return; }
-    const body = panel.querySelector<HTMLElement>('.popover-body');
+    if (!visible) { unavailable(); return; }
+    const bounds = options.getBounds?.(anchor ? invoker : null);
+    const rawWorkTop = bounds?.top !== undefined && Number.isFinite(bounds.top) ? Math.max(visible.top, bounds.top) : visible.top;
+    const rawWorkBottom = bounds?.bottom !== undefined && Number.isFinite(bounds.bottom) ? Math.min(visible.bottom, bounds.bottom) : visible.bottom;
+    const hasWorkBounds = rawWorkBottom > rawWorkTop;
+    const workTop = hasWorkBounds ? rawWorkTop : visible.top;
+    const workBottom = hasWorkBounds ? rawWorkBottom : visible.bottom;
+    const workHeight = workBottom - workTop;
+    const body = panel.querySelector<HTMLElement>(bodySelector);
     const scrolling = [panel, ...(body ? [body] : [])].map(element => ({ element, left: element.scrollLeft, top: element.scrollTop }));
     const restoreScroll = (): void => {
       // Expanding a live scrollport for measurement can clamp its old offset.
@@ -180,7 +225,7 @@ export function createPopoverPositioner(options: PopoverPositionOptions): Popove
     write(panel, { position: 'fixed', inset: 'auto', margin: '0px', 'position-anchor': 'auto', 'position-area': 'none',
       'position-try-fallbacks': 'none', 'position-try-order': 'normal', 'justify-self': 'auto', 'align-self': 'auto',
       'box-sizing': 'border-box', 'min-width': '0px', 'max-width': px(visible.width), 'min-height': '0px',
-      'max-height': px(visible.height), overflow: 'hidden', 'overscroll-behavior': 'contain' });
+      'max-height': px(workHeight), overflow: 'hidden', 'overscroll-behavior': 'contain' });
     if (body) write(body, { 'box-sizing': 'border-box', 'min-height': '0px', 'max-height': 'none', overflow: 'auto', 'flex-shrink': '1' });
     const measured = panel.getBoundingClientRect();
     if (!finiteBox(measured)) {
@@ -190,35 +235,58 @@ export function createPopoverPositioner(options: PopoverPositionOptions): Popove
       if (!state.retried) { state.retried = true; schedule(state); }
       return;
     }
-    const above = clamp(anchor.top - gap - visible.top, 0, visible.height);
-    const below = clamp(visible.bottom - anchor.bottom - gap, 0, visible.height);
-    const space = { above, below };
-    const alternate = preferred === 'above' ? 'below' : 'above';
-    const side = space[preferred] >= measured.height ? preferred : space[alternate] >= measured.height ? alternate
-      : space[preferred] >= space[alternate] ? preferred : alternate;
+    const contentGap = bounds?.contentGap !== undefined && Number.isFinite(bounds.contentGap) ? Math.max(0, bounds.contentGap) : gap;
+    const gutterLeft = bounds?.contentRight !== undefined && Number.isFinite(bounds.contentRight)
+      ? bounds.contentRight + contentGap
+      : undefined;
+    const fitsRightOfScore = gutterLeft !== undefined && gutterLeft + measured.width <= visible.right;
     const chrome = body ? Math.max(0, measured.height - body.getBoundingClientRect().height) : 0;
     const bodyStyle = body && window.getComputedStyle(body);
     const bodyPadding = bodyStyle ? (Number.parseFloat(bodyStyle.paddingTop) || 0) + (Number.parseFloat(bodyStyle.paddingBottom) || 0) : 0;
     const minimum = chrome + bodyPadding + 44;
-    const maxHeight = space[side] >= Math.min(minimum, measured.height) ? space[side] : visible.height;
+    let side: 'above' | 'below' = preferred;
+    let maxHeight = workHeight;
+    if (anchor && !fitsRightOfScore) {
+      const above = clamp(anchor.top - gap - workTop, 0, workHeight);
+      const below = clamp(workBottom - anchor.bottom - gap, 0, workHeight);
+      const space = { above, below };
+      const alternate = preferred === 'above' ? 'below' : 'above';
+      side = space[preferred] >= measured.height ? preferred : space[alternate] >= measured.height ? alternate
+        : space[preferred] >= space[alternate] ? preferred : alternate;
+      maxHeight = space[side] >= Math.min(minimum, measured.height) ? space[side] : workHeight;
+    }
     const scrollWholePanel = !body || maxHeight < minimum;
     write(panel, { 'max-height': px(maxHeight), overflow: scrollWholePanel ? 'auto' : 'hidden' });
     if (body) write(body, { 'max-height': scrollWholePanel ? 'none' : px(Math.max(0, maxHeight - chrome)),
       overflow: scrollWholePanel ? 'visible' : 'auto', 'flex-shrink': scrollWholePanel ? '0' : '1' });
     const final = panel.getBoundingClientRect();
     if (!finiteBox(final)) { restore(state); restoreScroll(); return; }
-    const left = clamp(anchor.left, visible.left, visible.right - final.width);
-    const top = clamp(side === 'above' ? anchor.top - gap - final.height : anchor.bottom + gap, visible.top, visible.bottom - final.height);
+    const finalFitsRightOfScore = gutterLeft !== undefined && gutterLeft + final.width <= visible.right;
+    const minLeft = finalFitsRightOfScore ? gutterLeft! : visible.left;
+    const left = anchor
+      ? clamp(anchor.left, minLeft, visible.right - final.width)
+      : finalFitsRightOfScore
+        ? gutterLeft!
+        : clamp(visible.right - final.width, visible.left, visible.right - final.width);
+    let top: number;
+    if (finalFitsRightOfScore || !anchor) {
+      const edge = bounds?.gutterEdge ?? (anchor && anchor.top + anchor.height / 2 >= (workTop + workBottom) / 2 ? 'bottom' : 'top');
+      top = edge === 'bottom'
+        ? clamp(workBottom - final.height, workTop, workBottom - final.height)
+        : workTop;
+    } else {
+      top = clamp(side === 'above' ? anchor.top - gap - final.height : anchor.bottom + gap, workTop, workBottom - final.height);
+    }
     write(panel, { left: px(left), top: px(top), right: 'auto', bottom: 'auto' });
     restoreScroll();
   };
 
   const open = (invoker: HTMLElement | null): void => {
     if (disposed || !window) return;
-    if (active?.invoker === invoker && isNativeOpen()) { refresh(); return; }
+    if (active && active.invoker === invoker && isNativeOpen()) { refresh(); return; }
     close();
     if (!isNativeOpen()) return;
-    if (!invoker) { options.onAnchorUnavailable?.(); return; }
+    if (!invoker && !options.allowUnanchored) { options.onAnchorUnavailable?.(); return; }
     const state: Tracking = { invoker, cleanups: [], saved: new Map(), chain: [], roots: [], retried: false };
     active = state;
     refresh();

@@ -5,14 +5,14 @@ export function listeningTools(): TemplateResult {
   return html`
     <section slot="listen" id="listen-tools" class="listen-tools nonprinting" aria-label="Listening controls" hidden>
       <div class="listen-transport">
-        <button id="listen-play" type="button" disabled>Play</button>
-        <button id="listen-stop" type="button" disabled>Stop</button>
+        <en-button id="listen-play" disabled variant="secondary">Play</en-button>
+        <en-button id="listen-stop" disabled variant="secondary">Stop</en-button>
         <output id="listen-time" aria-label="Playback position" aria-live="off">0:00 / 0:00</output>
         <label class="field" for="listen-tempo"><span>Starting tempo<br>♩ / min</span>
           <input id="listen-tempo" type="number" min="20" max="300" step="1" value="80" inputmode="numeric" aria-describedby="listen-tempo-help">
         </label>
-        <button id="listen-score-tempo" type="button" class="quiet-button">Use score tempo</button>
-        <button id="listen-download" type="button" disabled>Download WAV</button>
+        <en-button id="listen-score-tempo" class="quiet-button" variant="ghost">Use score tempo</en-button>
+        <en-button id="listen-download" disabled variant="secondary">Download WAV</en-button>
       </div>
       <music-road-listen-controls id="listen-road-controls" hidden></music-road-listen-controls>
       <div class="listen-feedback">

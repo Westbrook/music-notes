@@ -147,6 +147,16 @@ Publishing requires Git access to `git@github.com:Westbrook/music-notes.git`.
 
 Always close custom elements explicitly: `<music-note ...></music-note>`, not `<music-note ... />`. The second measure inherits the meter. Its `measure` rest fills 7/8; a `duration="whole"` rest instead lasts one whole note.
 
+## Use the elements in your own app
+
+The `music-*` elements are prepared as a package within this repo: the root `package.json` declares the entry point, types, and `sideEffects`, and `npm run build:lib` emits the built package to `dist-lib/`. They are browser-only and have no Vite dependency — the stylesheet is embedded in the shadow root, and the engraving adapter is lazy-loaded on first render.
+
+```js
+import 'music-notes'; // registers every element as a side effect
+```
+
+Importing the package re-exports the element classes, `readScore` / `serializeScore` / `describeScore`, the score model types, and the engraving types. Wait for `renderComplete` before reading geometry or exporting the score, and check `diagnostics` for errors rather than assuming success. See the [consuming guide](docs/consuming.md) for the full API, and `npm run check:library` to build and smoke-test the built output.
+
 ## Supported foundation
 
 - Treble, bass, alto, and tenor clefs; major/minor key signatures; explicit pitch spelling, accidental cancellation, dots, rests, ties, and chords.

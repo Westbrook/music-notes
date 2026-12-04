@@ -50,7 +50,15 @@ afterEach(() => {
   }
 });
 
-function fixture(config: { preferredSide?: 'above' | 'below'; margin?: number; gap?: number; shadow?: boolean; noBody?: boolean } = {}) {
+function fixture(config: {
+  preferredSide?: 'above' | 'below';
+  margin?: number;
+  gap?: number;
+  shadow?: boolean;
+  noBody?: boolean;
+  getBounds?: PopoverPositionOptions['getBounds'];
+  allowUnanchored?: boolean;
+} = {}) {
   document.body.innerHTML = '<main><div id="controls"><button id="selection-pitch" type="button" popovertarget="chooser">Pitch</button></div>'
     + '<button id="properties-pitch" type="button" popovertarget="chooser">Spelling</button>'
     + '<section id="chooser" popover="auto"><header class="popover-heading">Written value</header>'
@@ -84,7 +92,10 @@ function fixture(config: { preferredSide?: 'above' | 'below'; margin?: number; g
   vi.spyOn(properties, 'getBoundingClientRect').mockImplementation(() => second);
   Object.defineProperties(panel, { clientHeight: { get: () => measuredHeight() }, scrollHeight: { get: () => naturalHeight(measuredWidth()) } });
   const unavailable = vi.fn();
-  const options: PopoverPositionOptions = { panel, preferredSide: config.preferredSide, margin: config.margin, gap: config.gap, onAnchorUnavailable: unavailable };
+  const options: PopoverPositionOptions = {
+    panel, preferredSide: config.preferredSide, margin: config.margin, gap: config.gap,
+    getBounds: config.getBounds, allowUnanchored: config.allowUnanchored, onAnchorUnavailable: unavailable,
+  };
   const controller = createPopoverPositioner(options); controllers.push(controller);
   return { controller, panel, body, trigger, properties, container, root, measure, show, hide, unavailable,
     open: () => controller.open(trigger), setOpen: (open: boolean) => { nativeOpen = open; },
@@ -425,5 +436,62 @@ describe('positioning across composed slot and shadow boundaries', () => {
     expect(f.panel.contains(f.body)).toBe(false); f.open();
     f.body.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0);
     f.controller.close(); f.body.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0);
+  });
+});
+
+describe('panel work-area bounds and right-of-score gutter placement', () => {
+  it('constrains panel height and vertical position between the app header and bottom tools', () => {
+    setViewport(1200, 700);
+    const f = fixture({ getBounds: () => ({ top: 76, bottom: 628, gutterEdge: 'top' }) });
+    f.setAnchor(new DOMRect(800, 12, 80, 44));
+    f.setSize(420, 720);
+    f.open();
+    const box = f.panel.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(76);
+    expect(box.bottom).toBeLessThanOrEqual(628);
+    expect(box.height).toBeLessThanOrEqual(628 - 76);
+    // Too wide to left-align at 800 (800 + 420 > 1190), so aligns with right edge minus margin.
+    expect(box.right).toBe(1190);
+  });
+
+  it('places panels in the right-of-score gutter on wide viewports and anchors to the trigger edge', () => {
+    setViewport(1500, 800);
+    // Score ends at 960; gutter starts at 960 + 16 = 976; 976 + 420 = 1396 <= 1490.
+    const bottomDock = fixture({ getBounds: () => ({ top: 76, bottom: 728, contentRight: 960, contentGap: 16, gutterEdge: 'bottom' }) });
+    bottomDock.setAnchor(new DOMRect(120, 740, 80, 44));
+    bottomDock.setSize(420, 260);
+    bottomDock.open();
+    const bottomBox = bottomDock.panel.getBoundingClientRect();
+    expect(bottomBox.left).toBe(976);
+    expect(bottomBox.bottom).toBe(728);
+    expect(bottomBox.top).toBe(728 - 260);
+
+    const topHeader = fixture({ getBounds: () => ({ top: 76, bottom: 728, contentRight: 960, contentGap: 16, gutterEdge: 'top' }) });
+    topHeader.setAnchor(new DOMRect(1120, 12, 80, 44));
+    topHeader.setSize(420, 260);
+    topHeader.open();
+    const topBox = topHeader.panel.getBoundingClientRect();
+    // 1120 + 420 = 1540 > 1490, so right-edge clamped to 1490 - 420 = 1070 (>= 976).
+    expect(topBox.left).toBe(1070);
+    expect(topBox.right).toBe(1490);
+    expect(topBox.top).toBe(76);
+  });
+
+  it('falls back to trigger/right-edge alignment when contentRight is omitted (e.g. Pages view)', () => {
+    setViewport(1500, 800);
+    const f = fixture({ getBounds: () => ({ top: 76, bottom: 728, gutterEdge: 'top' }) });
+    f.setAnchor(new DOMRect(200, 12, 80, 44));
+    f.setSize(420, 260);
+    f.open();
+    expect(f.panel.getBoundingClientRect()).toMatchObject({ left: 200, top: 76, width: 420, height: 260 });
+  });
+
+  it('supports unanchored panels within work-area bounds and right-of-score gutter', () => {
+    setViewport(1500, 800);
+    const f = fixture({ allowUnanchored: true, getBounds: () => ({ top: 76, bottom: 728, contentRight: 960, contentGap: 16, gutterEdge: 'top' }) });
+    f.setSize(420, 240);
+    f.controller.open(null);
+    expect(f.unavailable).not.toHaveBeenCalled();
+    expect(f.panel.getBoundingClientRect()).toMatchObject({ left: 976, top: 76, width: 420, height: 240 });
   });
 });

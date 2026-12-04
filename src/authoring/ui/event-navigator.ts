@@ -3,6 +3,7 @@ import { bravuraDynamicForte, bravuraNoteQuarterUp } from '../../ui/icons/bravur
 import { css, html, LitElement, nothing, render } from 'lit';
 import type { TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import '@en-reve/elements/define/button.js';
 import { buttonContent } from '../../ui/button-content.js';
 import { eventIcon, markingIcon } from '../../ui/notation-icons.js';
 import { formatRational } from '../../model/index.js';
@@ -35,18 +36,18 @@ function eventNavigatorTemplate(state: EventNavigatorState): TemplateResult {
       <div class="event-voice-group">
         <p class="field-help">Voice ${index + 1}</p>
         ${repeat(voice.events, event => event.id, event => html`
-          <button type="button" data-source-id=${event.id}
+          <en-button variant="secondary" data-source-id=${event.id}
             aria-pressed=${String(selectedIds.has(event.id))}
-            class=${index === state.voiceIndex ? 'active-voice' : ''}>${buttonContent(eventIcon(event), `${eventLabel(event)} · at ${formatRational(event.onset)}`, { layout: 'inline' })}</button>
+            class=${index === state.voiceIndex ? 'active-voice' : ''}>${buttonContent(eventIcon(event), `${eventLabel(event)} · at ${formatRational(event.onset)}`, { layout: 'inline' })}</en-button>
           ${repeat(event.markings ?? [], marking => marking.id, marking => html`
-            <button type="button" class="event-marking-link" data-source-id=${marking.id}
-              aria-current=${state.activeMarkingId === marking.id ? 'true' : nothing}>${buttonContent(markingIcon(marking), `${markingLabel(marking)} · attached to ${eventLabel(event)}`, { layout: 'inline' })}</button>
+            <en-button variant="secondary" class="event-marking-link" data-source-id=${marking.id}
+              aria-current=${state.activeMarkingId === marking.id ? 'true' : nothing}>${buttonContent(markingIcon(marking), `${markingLabel(marking)} · attached to ${eventLabel(event)}`, { layout: 'inline' })}</en-button>
           `)}
         `)}
       </div>
     `)}
     ${repeat(state.measure.annotations, annotation => annotation.id, annotation => html`
-      <button type="button" data-source-id=${annotation.id}>${buttonContent(annotation.kind === 'dynamics' ? bravuraDynamicForte : annotation.kind === 'tempo' ? bravuraNoteQuarterUp : phPencilSimple, `${annotation.kind}: ${annotation.text || annotation.bpm} · at ${formatRational(annotation.onset)}`, { layout: 'inline' })}</button>
+      <en-button variant="secondary" data-source-id=${annotation.id}>${buttonContent(annotation.kind === 'dynamics' ? bravuraDynamicForte : annotation.kind === 'tempo' ? bravuraNoteQuarterUp : phPencilSimple, `${annotation.kind}: ${annotation.text || annotation.bpm} · at ${formatRational(annotation.onset)}`, { layout: 'inline' })}</en-button>
     `)}
   `;
 }
@@ -77,9 +78,9 @@ function restoreFocus(root: NavigatorRoot, focused: NavigatorFocus | undefined, 
     if (activeElement(root) !== focused.element) focused.element.focus({ preventScroll: true });
     return;
   }
-  const replacement = [...root.querySelectorAll<HTMLButtonElement>('button[data-source-id]')]
+  const replacement = [...root.querySelectorAll<HTMLElement>('en-button[data-source-id], button[data-source-id]')]
     .find(button => button.dataset.sourceId === focused.sourceId);
-  (replacement ?? root.querySelector<HTMLButtonElement>('button') ?? fallbackFocus)?.focus({ preventScroll: true });
+  (replacement ?? root.querySelector<HTMLElement>('en-button, button') ?? fallbackFocus)?.focus({ preventScroll: true });
 }
 
 /**
@@ -112,29 +113,29 @@ export class MusicEventNavigator extends LitElement {
       font-weight: 400;
       line-height: 1.5;
     }
-    button {
-      min-width: var(--music-ui-control-size);
-      min-height: var(--music-ui-control-size);
+    en-button {
       max-width: calc(100% - 6px);
       margin: 3px;
+    }
+    en-button::part(control) {
+      min-width: var(--music-ui-control-size);
+      min-height: var(--music-ui-control-size);
       padding: 8px 13px;
       border: var(--music-ui-border-width) solid var(--music-ui-color-border);
       border-radius: var(--music-ui-control-radius);
       background: var(--music-ui-color-surface);
       color: var(--music-ui-color-ink);
-      font: inherit;
       font-size: 0.78rem;
       font-weight: var(--music-ui-control-weight);
       line-height: 1.35;
       text-align: start;
       overflow-wrap: anywhere;
-      cursor: pointer;
     }
-    button:hover {
+    en-button:hover::part(control) {
       border-color: var(--music-ui-color-border);
       background: var(--music-ui-color-active);
     }
-    button:focus-visible, nav:focus-visible {
+    en-button::part(control):focus-visible, nav:focus-visible {
       outline: var(--music-ui-focus-width) solid var(--music-ui-color-focus);
       outline-offset: calc(-1 * var(--music-ui-focus-width));
     }
@@ -142,6 +143,8 @@ export class MusicEventNavigator extends LitElement {
       display: block;
       max-width: calc(100% - 22px);
       margin: 3px 3px 3px 19px;
+    }
+    .event-marking-link::part(control) {
       padding: 6px 9px;
       border-left-width: 3px;
       color: #596c50;
@@ -149,20 +152,20 @@ export class MusicEventNavigator extends LitElement {
       font-size: 0.73rem;
       line-height: 1.3;
     }
-    button[aria-pressed='true'], button[aria-current='true'] {
+    en-button[aria-pressed='true']::part(control), en-button[aria-current='true']::part(control) {
       border-color: var(--music-ui-color-border);
       color: var(--music-ui-color-ink);
       background: var(--music-ui-color-active);
     }
     @media (forced-colors: active) {
-      button[aria-pressed='true'], button[aria-current='true'] {
+      en-button[aria-pressed='true']::part(control), en-button[aria-current='true']::part(control) {
         border-color: Highlight;
         color: ButtonText;
         background: Canvas;
         outline: 2px solid Highlight;
         outline-offset: calc(-1 * var(--music-ui-focus-width));
       }
-      button:focus-visible, nav:focus-visible {
+      en-button::part(control):focus-visible, nav:focus-visible {
         outline: var(--music-ui-focus-width) dashed Highlight;
       }
     }
@@ -186,14 +189,17 @@ export class MusicEventNavigator extends LitElement {
   }
 
   protected override updated(): void {
+    for (const host of this.renderRoot.querySelectorAll('en-button')) {
+      (host as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+    }
     restoreFocus(this.renderRoot as ShadowRoot, this.focused,
       this.fallbackFocus ?? this.renderRoot.querySelector<HTMLElement>('nav') ?? undefined);
     this.focused = undefined;
   }
 
   private readonly navigate = (event: MouseEvent): void => {
-    const button = event.composedPath().find((item): item is HTMLButtonElement =>
-      item instanceof Element && item.localName === 'button' && this.renderRoot.contains(item));
+    const button = event.composedPath().find((item): item is HTMLElement =>
+      item instanceof Element && (item.localName === 'en-button' || item.localName === 'button') && this.renderRoot.contains(item));
     const sourceId = button?.dataset.sourceId;
     if (!sourceId) return;
     this.dispatchEvent(new CustomEvent<NavigateRequestDetail>('navigate-request', {
@@ -234,6 +240,9 @@ export function renderEventNavigator(host: HTMLElement, state: EventNavigatorSta
     mounted.add(host);
   }
   render(eventNavigatorTemplate(state), host);
+  for (const child of host.querySelectorAll('en-button')) {
+    (child as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+  }
   restoreFocus(host, focused, fallbackFocus);
 }
 

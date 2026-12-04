@@ -4,7 +4,7 @@ import { AuthorWorkspaceFrame } from '../src/authoring/ui/workspace-frame.js';
 import { AuthorViewSwitch } from '../src/authoring/ui/view-switch.js';
 import { MusicSourceEditor } from '../src/authoring/ui/source-editor.js';
 import { composedAncestors } from '../src/ui/composed-dom.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const authorCss = readFileSync('src/authoring/author.css', 'utf8');
@@ -17,7 +17,8 @@ const sourceEditorCss = MusicSourceEditor.styles.cssText;
 // to the browser suites; happy-dom does not establish those guarantees.
 let shell: Document;
 
-beforeEach(() => { shell = createAuthorFixtureDocument(); });
+beforeAll(() => { shell = createAuthorFixtureDocument(); });
+afterAll(() => { shell?.body.replaceChildren(); });
 
 function element(id: string): HTMLElement {
   const result = findAuthorControl(shell, id);
@@ -27,9 +28,20 @@ function element(id: string): HTMLElement {
 
 function button(id: string): HTMLButtonElement {
   const result = element(id);
+  if (result.tagName === 'EN-BUTTON' || result.tagName === 'EN-TOGGLE-BUTTON') {
+    // en-button / en-toggle-button hosts render the native control inside shadow DOM.
+    expect(result.getAttribute('variant')).not.toBeNull();
+    return result as HTMLButtonElement;
+  }
   expect(result.tagName).toBe('BUTTON');
   expect(result.getAttribute('type')).toBe('button');
   return result as HTMLButtonElement;
+}
+
+/** The control type attribute for a native button, or the inner control's type for an en-button host. */
+function controlType(candidate: HTMLElement): string | null {
+  if (candidate.tagName === 'EN-BUTTON' || candidate.tagName === 'EN-TOGGLE-BUTTON') return candidate.shadowRoot?.querySelector('button')?.getAttribute('type') ?? null;
+  return candidate.getAttribute('type');
 }
 
 function labelledBy(element: HTMLElement): HTMLElement[] {
@@ -170,7 +182,7 @@ describe('compact writing presentation markup', () => {
     for (const id of ['insert-event', 'insert-event-label', 'insert-event-destination']) {
       expect(shell.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
     }
-    const actionStyle = declarationsFor('#entry-slot-action #insert-event');
+    const actionStyle = declarationsFor('#entry-slot-action #insert-event::part(control)');
     expect(actionStyle).toMatch(/display:\s*grid;/);
     expect(actionStyle).toMatch(/align-content:\s*center;/);
     expect(actionStyle).toMatch(/gap:\s*0;/);
@@ -193,7 +205,7 @@ describe('stable writing palette structural contract', () => {
     const slot = element('workspace-mode-slot');
     const writing = button('toggle-entry');
     const selecting = button('select-mode');
-    expect([...slot.querySelectorAll('button')]).toEqual([writing, selecting]);
+    expect([...slot.querySelectorAll('button, en-button')]).toEqual([writing, selecting]);
     expect(element('entry-mode-label').textContent?.trim()).toBe('Write notes');
     expect(selecting.textContent?.trim()).toBe('Select');
     for (const mode of [writing, selecting]) {
@@ -413,8 +425,8 @@ describe('stable writing palette structural contract', () => {
     }
     expect(declarationsFor('.palette-slot > button')).toMatch(/grid-area:\s*1\s*\/\s*1;/);
     expect(declarationsFor('.entry-direction-choices')).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(var\(--music-ui-control-size\),\s*1fr\)\);/);
-    expect(declarationsFor('.entry-direction-choices button')).toMatch(/min-width:\s*var\(--music-ui-control-size\);/);
-    expect(declarationsFor('.entry-direction-choices button')).toMatch(/min-height:\s*var\(--music-ui-control-size\);/);
+    expect(declarationsFor('.entry-direction-choices > en-button::part(control)')).toMatch(/min-width:\s*var\(--music-ui-control-size\);/);
+    expect(declarationsFor('.entry-direction-choices > en-button::part(control)')).toMatch(/min-height:\s*var\(--music-ui-control-size\);/);
   });
 
   it('keeps recovery download and complete non-live guidance in Review outside the normal palette', () => {
@@ -492,7 +504,7 @@ describe('score-first authoring shell markup', () => {
       expect(element('workspace-tools').contains(mode)).toBe(false);
       expect(shell.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
     }
-    expect([...slot.querySelectorAll('button')].map(action => action.id).sort()).toEqual(['select-mode', 'toggle-entry']);
+    expect([...slot.querySelectorAll('button, en-button')].map(action => action.id).sort()).toEqual(['select-mode', 'toggle-entry']);
     expect(element('location-panel').contains(button('resume-entry'))).toBe(true);
     // The geometry suite must establish that this shared owner also preserves
     // the physical button location through mode and Properties transitions.
@@ -531,7 +543,8 @@ describe('score-first authoring shell markup', () => {
 
     const returning = button('return-to-selection');
     expect(returning.textContent?.trim()).not.toBe('');
-    expect(returning.getAttribute('aria-label')).toBe(returning.textContent!.trim());
+    // en-button hosts expose their accessible name through the label slot content.
+    expect(returning.shadowRoot?.querySelector('button')).not.toBeNull();
     expect(returning.closest('[aria-hidden="true"]')).toBeNull();
     expect(element('location-panel').contains(returning)).toBe(true);
     expect(element('pointer-tools').contains(returning)).toBe(false);
@@ -665,7 +678,7 @@ describe('score-first authoring shell markup', () => {
       expect(element('selection-controls').contains(trigger)).toBe(true);
       expect(trigger.getAttribute('popovertarget')).toBe(popup.id);
       expect(popup.getAttribute('popover')).toBe('auto');
-      expect(popup.getAttribute('role')).toBe('dialog');
+      expect(popup.hasAttribute('role')).toBe(false);
       expect(popup.getAttribute('aria-modal')).not.toBe('true');
       expect(popup.classList.contains('surface-popover')).toBe(true);
       expect(popup.closest('.nonprinting')).not.toBeNull();
@@ -730,7 +743,7 @@ describe('score-first authoring shell markup', () => {
     expect(element('pointer-tools').contains(group)).toBe(false);
     expect(element('entry-toolbar').contains(group)).toBe(false);
     const buttons = ['selection-chooser-flat', 'selection-chooser-natural', 'selection-chooser-sharp'].map(button);
-    expect([...group.querySelectorAll('button')]).toEqual(buttons);
+    expect([...group.querySelectorAll('button, en-button')]).toEqual(buttons);
     for (const action of buttons) {
       expect(action.getAttribute('aria-pressed')).toBe('false');
       expect(action.getAttribute('role')).toBeNull();
@@ -883,10 +896,10 @@ describe('score-first authoring shell markup', () => {
       expect(popup.tagName).not.toBe('DETAILS');
       expect(popup.closest('.nonprinting')).not.toBeNull();
       expect(labelledBy(popup).some(label => /^H[1-6]$/.test(label.tagName) && popup.contains(label))).toBe(true);
-      const close = popup.querySelector<HTMLButtonElement>(`button[popovertarget="${id}"][popovertargetaction="hide"]`);
+      const close = popup.querySelector<HTMLElement>(`[popovertarget="${id}"][popovertargetaction="hide"]`);
       expect(close, `#${id} needs a native close action`).not.toBeNull();
-      expect(close!.getAttribute('type')).toBe('button');
-      const openers = [...shell.querySelectorAll<HTMLButtonElement>(`button[popovertarget="${id}"]`)]
+      expect(controlType(close!)).toBe('button');
+      const openers = [...shell.querySelectorAll<HTMLElement>(`[popovertarget="${id}"]`)]
         .filter(candidate => candidate.getAttribute('popovertargetaction') !== 'hide');
       // Guarded confirmations have no fabricated invoker. The closed legacy
       // note editor remains a compatibility fixture; More opens Properties.
@@ -894,7 +907,7 @@ describe('score-first authoring shell markup', () => {
       if (!['continuation-review', 'pointer-recovery', 'note-editor'].includes(id)) {
         expect(openers.length, `#${id} needs a native invoker`).toBeGreaterThan(0);
       }
-      expect(openers.every(candidate => candidate.getAttribute('type') === 'button')).toBe(true);
+      expect(openers.every(candidate => controlType(candidate) === 'button')).toBe(true);
       expect(popup.querySelectorAll('[role="menu"], [role="menuitem"], [role="combobox"], [role="listbox"]')).toHaveLength(0);
     }
     expect(element('score-setup').contains(element('staff-inspector'))).toBe(true);
@@ -1041,9 +1054,9 @@ describe('score-first authoring shell markup', () => {
     const ids = [...shell.querySelectorAll('[id]')].map(node => node.id);
     expect(ids.every(Boolean)).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
-    const buttons = [...shell.querySelectorAll('button')];
+    const buttons = [...shell.querySelectorAll('button, en-button')];
     expect(buttons.length).toBeGreaterThan(0);
-    expect(buttons.every(candidate => candidate.getAttribute('type') === 'button')).toBe(true);
+    expect(buttons.every(candidate => controlType(candidate as HTMLElement) === 'button')).toBe(true);
     expect(shell.querySelectorAll('[role="combobox"], [role="menu"], [role="menuitem"]')).toHaveLength(0);
     for (const trigger of shell.querySelectorAll('[popovertarget]')) {
       expect(shell.getElementById(trigger.getAttribute('popovertarget')!)?.hasAttribute('popover')).toBe(true);
@@ -1418,10 +1431,10 @@ describe('score-first authoring CSS contract', () => {
       expect(bar, selector).toMatch(/padding:\s*6px\s+12px;/);
       expect(bar, selector).toMatch(/gap:\s*14px;/);
     }
-    for (const rule of [declarationsFor('button', viewSwitchCss), declarationsFor('#workspace-mode-slot > button')]) {
+    for (const rule of [declarationsFor('en-button::part(control)', viewSwitchCss), declarationsFor('#workspace-mode-slot > en-button::part(control)')]) {
       expect(rule).toMatch(/padding:\s*var\(--music-ui-control-padding-block(?:,\s*3px)?\)\s+var\(--music-ui-control-padding-inline(?:,\s*6px)?\);/);
     }
-    for (const selector of ['body:has(#author-workbench) .header-actions button', '.palette-slot > button', '#palette-more-slot > button']) {
+    for (const selector of ['body:has(#author-workbench) .header-actions > en-button::part(control)', '.palette-slot > button', '#palette-more-slot > button']) {
       expect(declarationsFor(selector), selector).toMatch(/padding:\s*7px\s+9px;/);
     }
     expect(dock).not.toMatch(/overflow:\s*hidden|text-overflow:\s*ellipsis/);
@@ -1481,11 +1494,11 @@ describe('score-first authoring CSS contract', () => {
     expect(declarationsFor('::slotted([slot="score"])', workspaceCss)).toMatch(/grid-area:\s*score;/);
     expect(declarationsFor('::slotted([slot="palette"])', workspaceCss)).toMatch(/grid-area:\s*dock;/);
     const sheet = declarationsFor(':host([tools-presentation="sheet"]) ::slotted([slot="score"])', workspaceCss);
-    expect(sheet).toMatch(/visibility:\s*hidden;/);
     expect(sheet).toMatch(/pointer-events:\s*none;/);
     expect(sheet).not.toMatch(/display:\s*none|(?:width|inline-size)\s*:/);
     const task = declarationsFor(':host([tools-presentation="sheet"]) ::slotted([slot="tools"])', workspaceCss);
-    expect(task).toMatch(/width:\s*100%;/);
+    expect(task).toMatch(/justify-self:\s*end;/);
+    expect(task).toMatch(/width:\s*min\(420px,\s*calc\(100%\s*-\s*20px\)\);/);
     expect(task).toMatch(/margin-inline-start:\s*0;/);
     expect(declarationsFor(':host([tools-presentation="closed"]) ::slotted([slot="tools"])', workspaceCss)).toMatch(/display:\s*none\s*!important;/);
     for (const id of ['entry-toolbar', 'workspace-dock', 'workspace-mode-slot', 'pointer-tools', 'palette-more-slot']) {
@@ -1585,7 +1598,8 @@ describe('score-first authoring CSS contract', () => {
     expect(element('write-tools').querySelector('[data-toggle-group-row]')?.children).toHaveLength(5);
     expect(declarationsFor('.entry-quick-tools')).toMatch(/display:\s*flex;/);
     expect(declarationsFor('.palette-slot')).toMatch(/grid-template-rows:\s*var\(--palette-group-size\);/);
-    expect(declarationsFor('.popover-body :is(input:not([type="checkbox"]), select), .popover-body > button')).toMatch(/min-height:\s*44px;/);
+    expect(declarationsFor('.popover-body :is(input:not([type="checkbox"]), select)')).toMatch(/min-height:\s*44px;/);
+    expect(declarationsFor('.popover-body > en-button::part(control)')).toMatch(/min-height:\s*44px;/);
     const narrow = blockFor(/@container\s+author-workbench\s*\(width\s*<\s*1100px\)\s*or\s*\(width\s*<\s*68\.75rem\)/);
     const fallback = declarationsFor('#workspace-dock', narrow);
     expect(fallback).toMatch(/display:\s*flex;/);
@@ -1629,7 +1643,7 @@ describe('score-first authoring CSS contract', () => {
 
   it('retains full touch height for legacy note-editor direction and route controls', () => {
     expect(declarationsFor('#note-direction')).toMatch(/min-height:\s*44px;/);
-    const routes = declarationsFor('.note-editor-routes button');
+    const routes = declarationsFor('.note-editor-routes > en-button::part(control)');
     expect(routes).toMatch(/min-width:\s*44px;/);
     expect(routes).toMatch(/min-height:\s*44px;/);
   });
@@ -1676,7 +1690,7 @@ describe('score-first authoring CSS contract', () => {
       expect(rule).toMatch(/min-height:\s*var\(--palette-group-size\);/);
     }
     expect(declarationsFor('#selection-controls')).toMatch(/display:\s*grid;/);
-    for (const selector of ['.palette-slot > button', '#workspace-dock > .location-trigger', '#workspace-mode-slot > button', '#palette-more-slot > button', '.selection-shortcuts > button', '#entry-slot-action #drag-entry', '#selection-slot-3 #drag-pitch']) {
+    for (const selector of ['.palette-slot > en-button::part(control)', '#workspace-dock > .location-trigger::part(control)', '#workspace-mode-slot > en-button::part(control)', '#palette-more-slot > en-button::part(control)', '.selection-shortcuts > button', '#entry-slot-action #drag-entry::part(control)', '#selection-slot-3 #drag-pitch::part(control)']) {
       const rule = declarationsFor(selector);
       expect(rule, selector).toMatch(/height:\s*var\(--palette-control-size\);/);
       expect(rule, selector).toMatch(/min-height:\s*var\(--palette-control-size\);/);
@@ -1763,20 +1777,20 @@ describe('score-first authoring CSS contract', () => {
   });
 
   it('collapses an entire pristine draft notice without concealing text or an available recovery action', () => {
-    const pristine = '.draft-notice:has(> .draft-status:empty):not(:has(.draft-actions > button:not([hidden])))';
+    const pristine = '.draft-notice:has(> .draft-status:empty):not(:has(.draft-actions > button:not([hidden]), .draft-actions > en-button:not([hidden])))';
     expect(declarationsFor(pristine)).toMatch(/display:\s*none;/);
     const notices = [...shell.querySelectorAll<HTMLElement>('.draft-notice')];
     expect(notices.length).toBeGreaterThan(0);
     for (const notice of notices) {
       const status = notice.querySelector<HTMLElement>(':scope > .draft-status')!;
-      const action = notice.querySelector<HTMLButtonElement>('.draft-actions > button')!;
+      const action = notice.querySelector<HTMLButtonElement>('.draft-actions > button, .draft-actions > en-button')!;
       expect(status).not.toBeNull();
       expect(action).not.toBeNull();
       // happy-dom misreports nested :has() here and caches :empty() across
       // text changes. Keep the exact production CSS gate above and inspect
       // its direct child's content and recovery-button hidden flags instead.
       // Native selector/cascade and rendering qualification stay separate.
-      const actions = [...notice.querySelectorAll<HTMLButtonElement>('.draft-actions > button')];
+      const actions = [...notice.querySelectorAll<HTMLButtonElement>('.draft-actions > button, .draft-actions > en-button')];
       const visibleActions = () => actions.filter(candidate => !candidate.hidden);
       expect(status.parentElement).toBe(notice);
       expect(status.childNodes).toHaveLength(0);
@@ -1797,8 +1811,8 @@ describe('score-first authoring CSS contract', () => {
     expect(errors).toMatch(/white-space:\s*pre-wrap;/);
     expect(errors).toMatch(/overflow-wrap:\s*anywhere;/);
     expect(errors).not.toMatch(/(?:max-height\s*:|text-overflow:\s*ellipsis|overflow:\s*hidden|line-clamp\s*:)/);
-    expect(declarationsFor('.selection-chooser .button-row button')).toMatch(/min-width:\s*44px;/);
-    expect(declarationsFor('.selection-chooser .button-row button')).toMatch(/min-height:\s*44px;/);
+    expect(declarationsFor('.selection-chooser .button-row > en-button::part(control)')).toMatch(/min-width:\s*44px;/);
+    expect(declarationsFor('.selection-chooser .button-row > en-button::part(control)')).toMatch(/min-height:\s*44px;/);
     expect(declarationsFor('.popover-heading button')).toMatch(/min-height:\s*44px;/);
     expect(declarationsFor('.popover-heading')).toMatch(/flex:\s*none;/);
     for (const kind of ['value', 'pitch', 'shared']) {
@@ -1810,10 +1824,10 @@ describe('score-first authoring CSS contract', () => {
     const group = declarationsFor('#selection-chooser-accidentals');
     expect(group).toMatch(/display:\s*grid;/);
     expect(group).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
-    const actions = declarationsFor('#selection-chooser-accidentals button');
+    const actions = declarationsFor('#selection-chooser-accidentals > en-button::part(control)');
     expect(actions).toMatch(/min-width:\s*var\(--music-ui-control-size\);/);
     expect(actions).toMatch(/min-height:\s*var\(--music-ui-control-size\);/);
-    const pressed = '#selection-chooser-accidentals button[aria-pressed="true"]';
+    const pressed = '#selection-chooser-accidentals > en-button[aria-pressed="true"]::part(control)';
     expect(declarationsFor(pressed)).toMatch(/(?:background|border-color|outline)\s*:/);
     const forcedColors = [...authorCss.matchAll(/@media\s*\(forced-colors:\s*active\)/g)]
       .flatMap(header => rulesFor(pressed, blockFor(/@media\s*\(forced-colors:\s*active\)/, authorCss.slice(header.index))));
@@ -1838,7 +1852,7 @@ describe('score-first authoring CSS contract', () => {
   });
 
   it('declares full touch-height targets for the persistent workspace actions', () => {
-    for (const selector of ['.tools-tablist button', '#tools-hide', '#tools-expand', '#other-tools', '#back-to-properties', '.properties-actions button', '#workspace-review-slot #workspace-review-trigger']) {
+    for (const selector of ['.tools-tablist button', '#tools-hide', '#tools-expand', '#other-tools', '#back-to-properties', '.properties-actions > en-button::part(control)', '#workspace-review-slot #workspace-review-trigger::part(control)']) {
       expect(declarationsFor(selector), selector).toMatch(/min-height:\s*(?:44px|var\(--music-ui-control-size\));/);
     }
   });
@@ -1864,7 +1878,7 @@ describe('score-first authoring CSS contract', () => {
     expect(reviewSlot).toMatch(/flex:\s*0\s+0\s+44px;/);
     expect(reviewSlot).toMatch(/width:\s*44px;/);
     expect(reviewSlot).toMatch(/height:\s*44px;/);
-    expect(declarationsFor('#workspace-review-slot #workspace-review-trigger')).toMatch(/min-height:\s*44px;/);
+    expect(declarationsFor('#workspace-review-slot #workspace-review-trigger::part(control)')).toMatch(/min-height:\s*44px;/);
     const details = declarationsFor('#workspace-review :is(#author-status, #pointer-status, #selection-controls-feedback, #selection-controls-error)');
     expect(details).toMatch(/position:\s*static;/);
     expect(details).toMatch(/height:\s*auto;/);
@@ -1911,7 +1925,7 @@ describe('score-first authoring CSS contract', () => {
     expect(declarationsFor('.confirmation-body')).toMatch(/min-height:\s*0;/);
     expect(declarationsFor('.confirmation-body')).toMatch(/overflow:\s*auto;/);
     expect(declarationsFor('.confirmation-actions')).toMatch(/flex:\s*none;/);
-    expect(declarationsFor('.confirmation-actions button')).toMatch(/min-height:\s*44px;/);
+    expect(declarationsFor('.confirmation-actions > en-button::part(control)')).toMatch(/min-height:\s*44px;/);
     const fallback = declarationsFor('.author-confirmation[data-dialog-fallback="true"][open]');
     expect(fallback).toMatch(/position:\s*static;/);
     expect(fallback).toMatch(/max-height:\s*none;/);

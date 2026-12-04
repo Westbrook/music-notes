@@ -31,6 +31,13 @@ function expectNativeButton(select: HTMLSelectElement): void {
   expect(select.classList.contains('author-select')).toBe(true);
 }
 
+/** en-button hosts keep the native button semantics inside the shadow root. */
+function controlType(element: Element | null): string | null {
+  if (!element) return null;
+  if (element.localName === 'en-button') return element.shadowRoot?.querySelector('button')?.getAttribute('type') ?? null;
+  return (element as HTMLButtonElement).getAttribute('type');
+}
+
 describe('customizable native authoring selects', () => {
   it('adds a native select button without replacing options, values, or labels', () => {
     const select = fixture('<label for="duration">Written duration</label><select id="duration" name="duration"><option value="quarter">Quarter</option><option value="eighth" selected>Eighth</option></select>');
@@ -185,8 +192,8 @@ describe('customizable native authoring selects', () => {
     const trigger = shell.getElementById('document-menu-trigger')!;
     const panel = shell.getElementById('document-menu')!;
     const close = shell.getElementById('close-document-menu')!;
-    expect(trigger.tagName).toBe('BUTTON');
-    expect(trigger.getAttribute('type')).toBe('button');
+    expect(['BUTTON', 'EN-BUTTON']).toContain(trigger.tagName);
+    expect(controlType(trigger)).toBe('button');
     expect(trigger.getAttribute('popovertarget')).toBe(panel.id);
     expect(panel.tagName).toBe('SECTION');
     expect(panel.getAttribute('popover')).toBe('auto');
@@ -194,7 +201,7 @@ describe('customizable native authoring selects', () => {
     expect(panel.hasAttribute('hidden')).toBe(false);
     expect(panel.getAttribute('role')).toBeNull();
     expect(shell.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe('Document');
-    expect(close.getAttribute('type')).toBe('button');
+    expect(controlType(close)).toBe('button');
     expect(close.getAttribute('popovertarget')).toBe(panel.id);
     expect(close.getAttribute('popovertargetaction')).toBe('hide');
     expect(panel.querySelector(':scope > summary')).toBeNull();
@@ -255,15 +262,15 @@ describe('customizable native authoring selects', () => {
     expect(selectMode.textContent).toBe('Select');
     expect(selectMode.getAttribute('aria-pressed')).toBe('true');
     expect(entryLabel.textContent).toBe('Write notes');
-    expect(entryLabel.closest('button')).toBe(entryMode);
+    expect(entryLabel.closest('en-button, button')).toBe(entryMode);
     expect(entryReason.hidden).toBe(true);
-    expect(entryReason.closest('button')).toBeNull();
+    expect(entryReason.closest('en-button, button')).toBeNull();
     expect(entryMode.getAttribute('aria-pressed')).toBe('false');
     const modes = shell.getElementById('workspace-mode-slot');
     expect(modes).not.toBeNull();
     expect(selectMode.parentElement).toBe(modes);
     expect(entryMode.parentElement).toBe(modes);
-    expect(modes?.querySelectorAll('button')).toHaveLength(2);
+    expect(modes?.querySelectorAll('button, en-button')).toHaveLength(2);
     expect(selectMode.closest('[hidden], [aria-hidden="true"]')).toBeNull();
     expect(entryMode.closest('[hidden], [aria-hidden="true"]')).toBeNull();
     expect(shell.getElementById('resume-entry')?.closest('#location-panel')).not.toBeNull();
@@ -272,8 +279,8 @@ describe('customizable native authoring selects', () => {
     expect(modes?.getAttribute('aria-label')?.trim() || modes?.getAttribute('aria-labelledby')?.trim()).toBeTruthy();
     for (const id of ['select-mode', 'toggle-entry', 'drag-entry', 'drag-pitch']) {
       const button = shell.getElementById(id)!;
-      expect(button.tagName).toBe('BUTTON');
-      expect(button.getAttribute('type')).toBe('button');
+      expect(['BUTTON', 'EN-BUTTON']).toContain(button.tagName);
+      expect(controlType(button)).toBe('button');
       expect(button.hasAttribute('draggable')).toBe(false);
       expect(button.hasAttribute('aria-grabbed')).toBe(false);
       expect(button.closest('.nonprinting')).not.toBeNull();
@@ -283,12 +290,12 @@ describe('customizable native authoring selects', () => {
     expect(shell.getElementById('drag-entry')?.hidden).toBe(true);
     for (const id of ['prepare-entry-drag']) {
       const action = shell.getElementById(id);
-      expect(action?.tagName).toBe('BUTTON');
-      expect(action?.getAttribute('type')).toBe('button');
+      expect(['BUTTON', 'EN-BUTTON']).toContain(action?.tagName);
+      expect(controlType(action)).toBe('button');
       expect(action?.closest('#entry-settings')).not.toBeNull();
     }
     expect(shell.getElementById('cancel-entry-drag')?.closest('#entry-slot-value')).not.toBeNull();
-    expect(shell.getElementById('cancel-entry-drag')?.getAttribute('type')).toBe('button');
+    expect(controlType(shell.getElementById('cancel-entry-drag'))).toBe('button');
     expect(shell.getElementById('cancel-entry-drag')?.hidden).toBe(true);
     expect(shell.getElementById('drag-pitch')?.closest('#pointer-tools')).not.toBeNull();
     expect(shell.getElementById('drag-entry-value')?.textContent).toContain('C4');
@@ -338,16 +345,16 @@ describe('customizable native authoring selects', () => {
     expect(more.closest('#selection-controls')).toBeNull();
     expect(more.closest('#pointer-tools')).toBeNull();
     expect(more.closest('#palette-more-slot')).not.toBeNull();
-    expect(more.tagName).toBe('BUTTON');
-    expect(more.getAttribute('type')).toBe('button');
+    expect(['BUTTON', 'EN-BUTTON']).toContain(more.tagName);
+    expect(controlType(more)).toBe('button');
     expect(more.hasAttribute('popovertarget')).toBe(false);
     expect(more.getAttribute('aria-controls')).toBe('workspace-tools');
     for (const kind of ['value', 'pitch', 'shared']) {
       const trigger = shell.getElementById(`selection-${kind}`)!;
       const panel = shell.getElementById(`selection-${kind}-chooser`)!;
       const close = shell.getElementById(`close-selection-${kind}`)!;
-      expect(trigger.tagName).toBe('BUTTON');
-      expect(trigger.getAttribute('type')).toBe('button');
+      expect(['BUTTON', 'EN-BUTTON']).toContain(trigger.tagName);
+      expect(controlType(trigger)).toBe('button');
       expect(trigger.closest('#selection-controls')).not.toBeNull();
       expect(trigger.getAttribute('popovertarget')).toBe(panel.id);
       expect(panel.getAttribute('popover')).toBe('auto');
@@ -356,7 +363,7 @@ describe('customizable native authoring selects', () => {
       expect(panel.closest('details')).toBeNull();
       expect(panel.hasAttribute('hidden')).toBe(false);
       expect(panel.querySelector('[role="menu"], [role="combobox"]')).toBeNull();
-      expect(close.getAttribute('type')).toBe('button');
+      expect(controlType(close)).toBe('button');
       expect(close.getAttribute('popovertarget')).toBe(panel.id);
       expect(close.getAttribute('popovertargetaction')).toBe('hide');
       const choices = [...panel.querySelectorAll('select')];
@@ -493,8 +500,8 @@ describe('customizable native authoring selects', () => {
   it('keeps part navigation outside the Write-only controls for Read and Pages', () => {
     const shell = createAuthorFixtureDocument();
     const invoker = shell.getElementById('active-part-label')!;
-    expect(invoker.localName).toBe('button');
-    expect(invoker.getAttribute('type')).toBe('button');
+    expect(['button', 'en-button']).toContain(invoker.localName);
+    expect(controlType(invoker)).toBe('button');
     expect(invoker.getAttribute('popovertarget')).toBe('location-panel');
     expect(invoker.closest('.app-header')).not.toBeNull();
     expect(invoker.closest('#pointer-tools, #write-tools, #selection-toolbar')).toBeNull();

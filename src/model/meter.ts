@@ -1,5 +1,5 @@
-import { add, rational } from './rational';
-import type { Meter, Rational } from './types';
+import { add, rational } from './rational.js';
+import type { Meter, Rational } from './types.js';
 
 const MAX_METER_UNITS = 128;
 

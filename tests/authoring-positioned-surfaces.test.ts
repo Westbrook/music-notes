@@ -120,6 +120,14 @@ describe('native-only positioned surface lifecycle', () => {
     expect(position(pitchId).api.open).toHaveBeenLastCalledWith(element('properties-pitch'));
   });
 
+  it('falls back to a visible trigger when the clicked invoker closes as the popover opens', async () => {
+    const f = fixture(true, {
+      beforeOpen: () => { element('properties-pitch').hidden = true; },
+    });
+    await f.openFrom(pitchId, 'properties-pitch');
+    expect(position(pitchId).api.open).toHaveBeenLastCalledWith(element('selection-pitch'));
+  });
+
   it('keeps the API opening invoker when the requested field receives focus', async () => {
     const f = fixture(); const invoker = element('properties-pitch'); invoker.focus();
     expect(f.manager.open(pitchId, f.field(pitchId))).toBe(true); await flush();

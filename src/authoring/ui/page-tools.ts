@@ -8,7 +8,7 @@ export function pageTools(): TemplateResult {
   return html`
     <section id="pages-tools" class="pages-tools nonprinting" aria-label="Paper and publishing" hidden="">
       <div class="page-controls">
-        <button id="print-score" type="button" class="primary-button">${buttonContent(phPrinter, 'Print / Save as PDF')}</button>
+        <en-button id="print-score" class="primary-button" variant="primary">${buttonContent(phPrinter, 'Print / Save as PDF')}</en-button>
       </div>
       <div class="tool-disclosures page-disclosures">
         <details id="paper-inspector" class="inspector"><summary>Paper &amp; spacing</summary>
@@ -16,9 +16,9 @@ export function pageTools(): TemplateResult {
             <div class="draft-notice">
               <p id="page-draft-status" class="draft-status" role="status" aria-live="polite"></p>
               <div class="draft-actions">
-                <button id="discard-page-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowCounterClockwise, html`<span id="discard-page-draft-label" data-control-label>Discard &amp; reload</span>`)}</button>
-                <button id="return-page-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowUUpLeft, html`<span id="return-page-draft-label" data-control-label>Return to target</span>`)}</button>
-                <button id="review-page-draft" type="button" class="quiet-button" hidden="">${buttonContent(phMagnifyingGlass, 'Review current changes')}</button>
+                <en-button id="discard-page-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowCounterClockwise, html`<span id="discard-page-draft-label" data-control-label>Discard &amp; reload</span>`)}</en-button>
+                <en-button id="return-page-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowUUpLeft, html`<span id="return-page-draft-label" data-control-label>Return to target</span>`)}</en-button>
+                <en-button id="review-page-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phMagnifyingGlass, 'Review current changes')}</en-button>
               </div>
             </div>
             <div class="field-grid">
@@ -50,7 +50,7 @@ export function pageTools(): TemplateResult {
             </div>
             <label class="check-field" for="page-justify-last">
               <input id="page-justify-last" name="page-justify-last" type="checkbox"> Stretch the final system to the available width</label>
-            <button id="apply-pages" type="button" class="primary-button">${buttonContent(phCheck, 'Apply page settings')}</button>
+            <en-button id="apply-pages" class="primary-button" variant="primary">${buttonContent(phCheck, 'Apply page settings')}</en-button>
           </div>
         </details>
         <details id="break-inspector" class="inspector"><summary>Lines &amp; page boundaries</summary>
@@ -58,9 +58,9 @@ export function pageTools(): TemplateResult {
             <div class="draft-notice">
               <p id="boundary-draft-status" class="draft-status" role="status" aria-live="polite"></p>
               <div class="draft-actions">
-                <button id="discard-boundary-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowCounterClockwise, html`<span id="discard-boundary-draft-label" data-control-label>Discard &amp; reload</span>`)}</button>
-                <button id="return-boundary-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowUUpLeft, html`<span id="return-boundary-draft-label" data-control-label>Return to target</span>`)}</button>
-                <button id="review-boundary-draft" type="button" class="quiet-button" hidden="">${buttonContent(phMagnifyingGlass, 'Review current changes')}</button>
+                <en-button id="discard-boundary-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowCounterClockwise, html`<span id="discard-boundary-draft-label" data-control-label>Discard &amp; reload</span>`)}</en-button>
+                <en-button id="return-boundary-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowUUpLeft, html`<span id="return-boundary-draft-label" data-control-label>Return to target</span>`)}</en-button>
+                <en-button id="review-boundary-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phMagnifyingGlass, 'Review current changes')}</en-button>
               </div>
             </div>
             <label class="field" for="page-measure-select">Measure boundary<select id="page-measure-select" name="page-measure-select" class="author-select">
@@ -81,7 +81,7 @@ export function pageTools(): TemplateResult {
                 <input id="layout-keep" name="layout-keep" type="checkbox"> Prefer to keep with the next measure</label>
             </div>
             <p class="field-help">A keep preference can yield to fit or an explicit break. A page break does not certify a safe turn.</p>
-            <button id="apply-break" type="button" class="primary-button">${buttonContent(phCheck, 'Apply boundary choices')}</button>
+            <en-button id="apply-break" class="primary-button" variant="primary">${buttonContent(phCheck, 'Apply boundary choices')}</en-button>
           </div>
         </details>
         <details id="turn-inspector" class="inspector"><summary>Review a page turn</summary>
@@ -94,8 +94,8 @@ export function pageTools(): TemplateResult {
             <div id="turn-preview" class="turn-preview"></div>
             <p class="field-help">Check both sides of the turn for the whole part. Open improvisation and one resting voice do not establish time to turn.</p>
             <div class="button-row">
-              <button id="mark-turn-reviewed" type="button">${buttonContent(phCheckCircle, 'Mark reviewed')}</button>
-              <button id="clear-turn-review" type="button" class="quiet-button">${buttonContent(phEraser, 'Clear review')}</button>
+              <en-button id="mark-turn-reviewed" variant="secondary">${buttonContent(phCheckCircle, 'Mark reviewed')}</en-button>
+              <en-button id="clear-turn-review" class="quiet-button" variant="ghost">${buttonContent(phEraser, 'Clear review')}</en-button>
             </div>
           </div>
         </details>

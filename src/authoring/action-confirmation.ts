@@ -4,6 +4,7 @@ import { activeElement, composedAncestors, composedContains } from '../ui/compos
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
 import { canRestoreConfirmationFocus } from './confirmation-focus.js';
+import { setControlDisabled } from '../ui/control-state.js';
 
 export interface ActionConfirmationOptions {
   readonly dialogId?: string;
@@ -68,7 +69,7 @@ export class ActionConfirmation {
     this.status.setAttribute('role', 'alert');
     this.confirmButton.type = 'button';
     this.cancelButton.type = 'button';
-    this.confirmButton.disabled = true;
+    setControlDisabled(this.confirmButton, true);
     this.status.hidden = true;
     this.closeDialog(false);
     if (!this.native) this.useFallback();
@@ -103,9 +104,9 @@ export class ActionConfirmation {
     this.message.textContent = request.message;
     setControlLabel(this.confirmButton, request.confirmLabel);
     setControlIcon(this.confirmButton, request.destructive ? phTrash : phCheck);
-    this.confirmButton.disabled = false;
+    setControlDisabled(this.confirmButton, false);
     setControlLabel(this.cancelButton, 'Cancel');
-    this.cancelButton.disabled = false;
+    setControlDisabled(this.cancelButton, false);
     this.confirmButton.autofocus = !request.destructive;
     this.cancelButton.autofocus = !!request.destructive;
     this.status.textContent = '';
@@ -148,7 +149,7 @@ export class ActionConfirmation {
     if (this.disposed || this.pending !== decision) return;
     if (!current) {
       decision.stale = true;
-      this.confirmButton.disabled = true;
+      setControlDisabled(this.confirmButton, true);
       this.status.textContent = 'The music, selection, or settings have changed. Close and review this action before trying again.';
       this.status.hidden = false;
       this.dialog.setAttribute('aria-describedby', `${this.message.id} ${this.status.id}`);
@@ -180,7 +181,7 @@ export class ActionConfirmation {
     const decision = this.pending;
     if (!decision) return;
     this.pending = undefined;
-    this.confirmButton.disabled = true;
+    setControlDisabled(this.confirmButton, true);
     const closed = this.closeDialog(accepted);
     if (restoreFocus) {
       const target = canRestoreConfirmationFocus(decision.returnFocus, this.document) ? decision.returnFocus

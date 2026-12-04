@@ -17,6 +17,7 @@ import type { DraftSnapshot, DraftTarget } from './form-drafts.js';
 import { exactSelectedEventId, inspectedEventId, inspectionDiscardKey, syncInspectionCaptions } from './inspector-forms.js';
 import type { InspectionSelectionContext } from './inspector-forms.js';
 import { focusInTools } from './tool-pane-focus.js';
+import { setControlDisabled } from '../ui/control-state.js';
 import { enhanceSelects } from './select.js';
 import type { EventMarkingEdit, EventMarkingField, EventMarkingInput, ViewMode } from './types.js';
 
@@ -622,7 +623,7 @@ export class EventMarkingsEditor {
     for (const kind of ['articulation', 'ornament', 'interval'] as const) {
       const button = this.el<HTMLButtonElement>(`add-event-${kind}`);
       const exhausted = !!place && kind !== 'interval' && !unusedTypes(kind, place.event, rows).length;
-      button.disabled = blocked || !place || !supports(kind, place.event) || exhausted;
+      setControlDisabled(button, blocked || !place || !supports(kind, place.event) || exhausted);
       button.title = button.disabled ? view.blockedReason ?? (exhausted ? `Every supported ${kind} type is already in this draft.`
         : kind === 'interval' ? 'Harmony intervals require a 3 roads main note.' : 'Ornaments require a single note or 3 roads main note.') : '';
     }
@@ -641,14 +642,14 @@ export class EventMarkingsEditor {
       ? `${chain.members.length} tied notes · ${place!.staff.label || 'Staff'}, voice ${chain.voiceIndex + 1}, ${bars.length === 1 ? 'bar' : 'bars'} ${bars.join(', ')}. Complete scope applies only interval edits across this sound. Articulations and ornaments stay on the selected segment. Leave scope off to edit this segment only.`
       : this.intervalScope ? 'The complete tied sound is no longer available. Turn off this scope to edit only the selected event, or review the changed chain. Your rows are kept.'
         : 'Complete scope is available for connected tied road notes. Articulations and ornaments always stay on the selected segment.';
-    this.el<HTMLButtonElement>('apply-event-markings').disabled = !view.canApply;
+    setControlDisabled(this.el<HTMLButtonElement>('apply-event-markings'), !view.canApply);
     const discard = this.el<HTMLButtonElement>('discard-event-markings'); discard.hidden = !view.dirty && !view.error && !this.error;
     setControlLabel(discard, (!view.matchesSelection || context.entryMode) && current ? `Discard and edit ${eventName(current.event)}`
       : 'Discard changes');
     const back = this.el<HTMLButtonElement>('return-event-markings'); back.hidden = !needsReturn;
-    back.disabled = view.status === 'missing' || view.status === 'document-changed';
+    setControlDisabled(back, view.status === 'missing' || view.status === 'document-changed');
     setControlLabel(back, place ? `Return to ${eventName(place.event)}` : 'Return to original event');
-    const review = this.el<HTMLButtonElement>('review-event-markings'); review.hidden = view.status !== 'conflict'; review.disabled = blocked;
+    const review = this.el<HTMLButtonElement>('review-event-markings'); review.hidden = view.status !== 'conflict'; setControlDisabled(review, blocked);
     this.displayed = { documentId: view.documentId, eventId: view.targetId, event: place?.event, blockedReason: view.blockedReason, chain };
     this.discardKey = inspectionDiscardKey(context, this.options.session.project.id, view);
     this.visibleReviewSignature = this.reviewSignature(view);

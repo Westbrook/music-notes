@@ -16,7 +16,7 @@ type Modifiers = Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
 const glyphSources = new Set(['music-note', 'music-chord', 'music-rest', 'music-slash', 'music-rhythm',
   'music-road', 'music-articulation', 'music-ornament', 'music-interval', 'music-tuplet']);
 const proseSources = new Set(['music-tempo', 'music-dynamics', 'music-direction', 'music-harmony', 'music-rehearsal']);
-const nativeSelector = 'input,textarea,select,option,optgroup,button,a[href],summary,label,details,pre,code,blockquote,'
+const nativeSelector = 'input,textarea,select,option,optgroup,button,en-button,en-toggle-button,a[href],summary,label,details,pre,code,blockquote,'
   + 'audio,video,iframe,object,embed,foreignObject,[data-author-input="native"],'
   + '.transcript,.diagnostics,.keyboard-help,.workspace-footer,.field-help,.vf-music-annotation,.vf-staff-label,.vf-measure-number,'
   + '[role="button"],[role="checkbox"],[role="combobox"],[role="link"],[role="listbox"],[role="menu"],'

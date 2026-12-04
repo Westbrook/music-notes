@@ -10,7 +10,7 @@ export function locationPanel(): TemplateResult {
     <section id="location-panel" class="surface-popover location-panel nonprinting" popover="auto" aria-labelledby="location-heading">
       <div class="popover-heading">
         <h2 id="location-heading">Location & actions</h2>
-        <button id="close-location" type="button" class="quiet-button" popovertarget="location-panel" popovertargetaction="hide">${buttonContent(phX, 'Close', { layout: 'inline' })}</button>
+        <en-button id="close-location" class="quiet-button" variant="ghost" popovertarget="location-panel" popovertargetaction="hide">${buttonContent(phX, 'Close', { layout: 'inline' })}</en-button>
       </div>
       <div class="popover-body">
         <p id="location-context" class="target-context">Actions use the selected staff, bar, and voice.</p>
@@ -18,15 +18,15 @@ export function locationPanel(): TemplateResult {
         <span id="entry-destination" class="entry-destination target-context" hidden></span>
         <span id="remaining-time" class="remaining-time" role="status"></span>
         <div class="local-action-grid">
-          <button id="next-measure" type="button" >${buttonContent(phArrowRight, 'Next measure')}</button>
-          <button id="add-measure" type="button" class="quiet-button">${buttonContent(phPlus, html`<span id="add-measure-label" data-control-label>Add measure</span>`)}</button>
-          <button id="add-chord-symbol" type="button" class="primary-button">${buttonContent(bravuraNoteheadBlack, 'Add chord symbol')}</button>
-          <button id="start-entry-here" type="button" >${buttonContent(phPencilSimple, 'Start writing here')}</button>
-          <button id="resume-entry" type="button" class="quiet-button" hidden>${buttonContent(phPencilSimple, html`<span id="resume-entry-label" data-control-label>Resume writing</span>`)}</button>
-          <button id="selection-review" type="button" class="quiet-button" popovertarget="workspace-review" hidden>${buttonContent(phEye, 'Review')}</button>
-          <button id="continue-piece" type="button" hidden>${buttonContent(phArrowRight, 'Continue this piece…')}</button>
-          <button id="return-to-selection" type="button" class="quiet-button" aria-label="Return to selection" hidden>${buttonContent(phArrowUUpLeft, 'Return to selection')}</button>
-          <button id="selection-review-history" type="button" class="quiet-button" popovertarget="workspace-review" hidden>${buttonContent(phListChecks, 'Review last editing problem')}</button>
+          <en-button id="next-measure"  variant="secondary">${buttonContent(phArrowRight, 'Next measure')}</en-button>
+          <en-button id="add-measure" class="quiet-button" variant="ghost">${buttonContent(phPlus, html`<span id="add-measure-label" data-control-label>Add measure</span>`)}</en-button>
+          <en-button id="add-chord-symbol" class="primary-button" variant="primary">${buttonContent(bravuraNoteheadBlack, 'Add chord symbol')}</en-button>
+          <en-button id="start-entry-here"  variant="secondary">${buttonContent(phPencilSimple, 'Start writing here')}</en-button>
+          <en-button id="resume-entry" class="quiet-button" variant="ghost" hidden>${buttonContent(phPencilSimple, html`<span id="resume-entry-label" data-control-label>Resume writing</span>`)}</en-button>
+          <en-button id="selection-review" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${buttonContent(phEye, 'Review')}</en-button>
+          <en-button id="continue-piece" hidden variant="secondary">${buttonContent(phArrowRight, 'Continue this piece…')}</en-button>
+          <en-button id="return-to-selection" class="quiet-button" hidden variant="ghost">${buttonContent(phArrowUUpLeft, 'Return to selection')}</en-button>
+          <en-button id="selection-review-history" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${buttonContent(phListChecks, 'Review last editing problem')}</en-button>
         </div>
         <label class="field part-picker" for="part-select">Viewing
           <select id="part-select" name="part-select" class="author-select">

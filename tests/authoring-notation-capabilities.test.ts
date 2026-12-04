@@ -35,6 +35,13 @@ function select(id: string): HTMLSelectElement {
 function values(element: HTMLSelectElement): string[] { return [...element.options].map(option => option.value); }
 function sorted(items: readonly string[]): string[] { return [...items].sort(); }
 
+/** en-button hosts keep the native button semantics inside the shadow root. */
+function controlType(element: Element | null): string | null {
+  if (!element) return null;
+  if (element.localName === 'en-button') return element.shadowRoot?.querySelector('button')?.getAttribute('type') ?? null;
+  return (element as HTMLButtonElement).getAttribute('type');
+}
+
 function expectNative(element: HTMLSelectElement): void {
   expect(element.firstElementChild?.tagName).toBe('BUTTON');
   expect(element.firstElementChild?.querySelector('selectedcontent')).not.toBeNull();
@@ -103,7 +110,7 @@ describe('COVERAGE-VOCABULARY model choices and actual Author controls', () => {
     expect(AUTHORING_ROUTES.direction.path).toMatch(/beside the staff/i);
     const trigger = document.getElementById('entry-direction-trigger') as HTMLButtonElement;
     const chooser = document.getElementById('entry-direction-chooser')!;
-    expect(trigger?.type).toBe('button');
+    expect(controlType(trigger)).toBe('button');
     expect(trigger.closest('#write-tools')).not.toBeNull();
     expect(trigger.closest('#entry-slot-options')).not.toBeNull();
     expect(trigger.getAttribute('popovertarget')).toBe(chooser.id);
@@ -111,14 +118,14 @@ describe('COVERAGE-VOCABULARY model choices and actual Author controls', () => {
     expect(chooser.closest('#workspace-dock, #entry-settings')).toBeNull();
     for (const [direction, capability] of Object.entries(PITCH_DIRECTION_CAPABILITIES)) {
       const button = document.getElementById(`entry-direction-${direction}`) as HTMLButtonElement;
-      expect(button?.type).toBe('button');
+      expect(controlType(button)).toBe('button');
       expect(button.closest('#entry-direction-chooser')).toBe(chooser);
       expect(button.textContent?.trim()).toBe(capability.label);
       expect(['true', 'false']).toContain(button.getAttribute('aria-pressed'));
       expect(AUTHORING_ROUTES.direction.controls).toContain(button.id);
     }
     const options = document.getElementById('entry-direction-options') as HTMLButtonElement;
-    expect(options?.type).toBe('button');
+    expect(controlType(options)).toBe('button');
     expect(options.closest('#entry-direction-chooser')).toBe(chooser);
     expect(options.getAttribute('popovertarget')).toBe('entry-settings');
     // The complete options form retains its canonical native field; the small
@@ -196,7 +203,7 @@ describe('COVERAGE-VOCABULARY model choices and actual Author controls', () => {
     expect(values(select('note-microtone')).filter(Boolean)).toEqual(fractional);
     const ordinary: Record<string, number> = { 'note-double-flat': -2, 'note-flat': -1, 'note-natural': 0, 'note-sharp': 1, 'note-double-sharp': 2 };
     expect(sorted(Object.values(ordinary).map(String))).toEqual(sorted(PITCH_ALTERATIONS.filter(choice => Number.isInteger(choice.value)).map(choice => String(choice.value))));
-    for (const id of Object.keys(ordinary)) expect(findAuthorControl(document, id)?.tagName).toBe('BUTTON');
+    for (const id of Object.keys(ordinary)) expect(['BUTTON', 'EN-BUTTON']).toContain(findAuthorControl(document, id)?.tagName);
   });
 
   it('keeps the actual Next entry alteration picker aligned with every supported labelled value', () => {
@@ -282,7 +289,7 @@ describe('COVERAGE-VOCABULARY other current notation choices', () => {
       expect(capability.routes).toEqual(['source']);
       expect(capability.limitation).toMatch(/Source/);
     }
-    for (const id of ['tie-events', 'clear-ties']) expect(findAuthorControl(document, id)?.tagName).toBe('BUTTON');
+    for (const id of ['tie-events', 'clear-ties']) expect(['BUTTON', 'EN-BUTTON']).toContain(findAuthorControl(document, id)?.tagName);
     expect(NOTATION_ELEMENT_CAPABILITIES['music-system'].attributes.bracket.route).toBe('source');
   });
 

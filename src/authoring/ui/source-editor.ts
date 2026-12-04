@@ -1,6 +1,7 @@
 import { phArrowCounterClockwise, phCheck } from '../../ui/icons/phosphor.js';
 import { css, html, LitElement } from 'lit';
 import type { TemplateResult } from 'lit';
+import '@en-reve/elements/define/button.js';
 import { buttonContent } from '../../ui/button-content.js';
 import { activeElement } from '../../ui/composed-dom.js';
 import { SourceFeedback } from '../source-feedback.js';
@@ -92,27 +93,16 @@ export class MusicSourceEditor extends LitElement {
     }
     #source-status { font-size: 0.71rem; }
     .source-actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; }
-    button {
+    en-button { max-width: 100%; }
+    en-button::part(control) {
       min-width: 44px;
       min-height: var(--author-control-size, 44px);
-      max-width: 100%;
       padding: 8px 13px;
-      border: 1px solid var(--author-border, #798794);
-      border-radius: 6px;
-      background: var(--surface, var(--author-surface, #f7f8fa));
-      color: var(--ink, var(--author-control-ink, #303942));
-      font: inherit;
       font-size: 0.84rem;
       font-weight: 550;
       line-height: 1.35;
-      cursor: pointer;
     }
-    button:hover:not(:disabled) { background: var(--accent-soft, #dce3ea); }
-    button:disabled { color: var(--author-muted, #56616d); cursor: not-allowed; background: var(--author-surface, #f7f8fa); }
-    .primary-button { border-color: var(--accent, #325a3d); background: var(--accent, #325a3d); color: #fff; }
-    .primary-button:hover:not(:disabled) { border-color: var(--accent-hover, #24462d); background: var(--accent-hover, #24462d); }
-    .primary-button:disabled { border-color: var(--author-divider, #aab4a7); background: var(--author-divider, #aab4a7); color: #fff; }
-    button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    textarea:focus-visible, [tabindex]:focus-visible {
       outline: 3px solid var(--focus, var(--author-focus, #7037a0));
       outline-offset: 3px;
     }
@@ -123,11 +113,9 @@ export class MusicSourceEditor extends LitElement {
       .source-description { display: none; }
     }
     @media (forced-colors: active) {
-      textarea, button { border-color: ButtonText; background: Canvas; color: CanvasText; }
+      textarea { border-color: ButtonText; background: Canvas; color: CanvasText; }
       #source-error { border-color: CanvasText; background: Canvas; color: CanvasText; }
-      button:disabled, .primary-button:disabled { border-color: GrayText; background: Canvas; color: GrayText; }
-      .primary-button { border-color: Highlight; background: Canvas; color: ButtonText; }
-      button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline-color: Highlight; }
+      textarea:focus-visible, [tabindex]:focus-visible { outline-color: Highlight; }
     }
     @media print { :host { display: none !important; } }
   `;
@@ -137,7 +125,12 @@ export class MusicSourceEditor extends LitElement {
   private feedback?: SourceFeedback;
 
   /** Synchronous first mount for composition and detached document fixtures. */
-  mount(): void { this.performUpdate(); }
+  mount(): void {
+    this.performUpdate();
+    for (const host of this.renderRoot.querySelectorAll('en-button')) {
+      (host as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+    }
+  }
 
   /**
    * Publish accepted metadata while preserving a focused local text edit. The
@@ -201,8 +194,8 @@ export class MusicSourceEditor extends LitElement {
       <p id="source-error" class="source-error" part="error" role="alert" tabindex="-1" hidden></p>
       <p id="source-status" class="field-help" part="status" role="status">${this.view.status}</p>
       <div class="button-row source-actions" part="actions">
-        <button id="source-apply" class="primary-button" part="apply" type="button" .disabled=${this.view.readOnly} @click=${this.applySource}>${buttonContent(phCheck, 'Apply source')}</button>
-        <button id="source-revert" part="revert" type="button" .disabled=${this.view.readOnly} @click=${this.revertSource}>${buttonContent(phArrowCounterClockwise, 'Revert to accepted score')}</button>
+        <en-button id="source-apply" class="primary-button" part="apply" variant="primary" .disabled=${this.view.readOnly} @click=${this.applySource}>${buttonContent(phCheck, 'Apply source')}</en-button>
+        <en-button id="source-revert" part="revert" variant="secondary" .disabled=${this.view.readOnly} @click=${this.revertSource}>${buttonContent(phArrowCounterClockwise, 'Revert to accepted score')}</en-button>
       </div>
     `;
   }

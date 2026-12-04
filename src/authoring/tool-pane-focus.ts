@@ -1,9 +1,10 @@
 import { activeElement, composedAncestors, composedContains, isRenderedInParent } from '../ui/composed-dom.js';
+import { isControlDisabled } from '../ui/control-state.js';
 
 function available(element: HTMLElement): boolean {
   // Native :disabled follows fieldsets and their legend exception in the logical
   // tree. Presentation, including inertness and clipping, follows the flat tree.
-  if (!element.isConnected || element.matches(':disabled')) return false;
+  if (!element.isConnected || isControlDisabled(element)) return false;
   const view = element.ownerDocument.defaultView;
   for (const ancestor of [element, ...composedAncestors(element)]) {
     if (!isRenderedInParent(ancestor) || ancestor.matches('[hidden], [inert], [aria-hidden="true"]')) return false;
@@ -48,9 +49,16 @@ export function focusInTools(element: HTMLElement): void {
   if (!available(element)) return;
   const chain = [element, ...composedAncestors(element)];
   const boundary = chain.find(ancestor => ancestor.matches('.workspace-tools')) ?? chain.find(ancestor => ancestor.matches('.tool-panel'));
+  // en-button renders asynchronously; flush a pending render so focus lands on an enabled inner control.
+  const host = element as HTMLElement & { performUpdate?: () => void };
+  if (host.shadowRoot && typeof host.performUpdate === 'function') host.performUpdate();
   element.focus({ preventScroll: true });
   const stillOwnsFocus = () => {
-    return available(element) && activeElement(element.ownerDocument) === element
+    const active = activeElement(element.ownerDocument);
+    // en-button forwards focus to its inner control; the host owns that focus.
+    const owned = active === element
+      || (!!element.shadowRoot && active === element.shadowRoot.querySelector('button'));
+    return available(element) && owned
       && !!boundary?.isConnected && composedContains(boundary, element);
   };
   if (!stillOwnsFocus()) return;

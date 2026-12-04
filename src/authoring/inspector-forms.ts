@@ -14,6 +14,7 @@ import type { DraftFields, DraftResolution, DraftSnapshot, DraftTarget } from '.
 import { defaultLayout } from './project.js';
 import { enhanceSelects } from './select.js';
 import { focusInTools } from './tool-pane-focus.js';
+import { setControlDisabled } from '../ui/control-state.js';
 import type { AuthorProject, Cursor, ViewMode } from './types.js';
 
 export type InspectorFormName = 'selected' | 'measure' | 'staff' | 'part' | 'page' | 'boundary' | 'tuplet';
@@ -662,29 +663,29 @@ export class InspectorForms {
     }
     const discard = this.el<HTMLButtonElement>(form === 'selected' && this.el('load-event-values') ? 'load-event-values' : `discard-${form}-draft`);
     if (discard) {
-      discard.hidden = !snapshot.dirty && !snapshot.error; discard.disabled = !snapshot.dirty && !snapshot.error;
+      discard.hidden = !snapshot.dirty && !snapshot.error; setControlDisabled(discard, !snapshot.dirty && !snapshot.error);
       setControlLabel(discard, form === 'selected' && (!snapshot.matchesSelection || frame.context.entryMode) && currentEvent
         ? `Discard and edit ${eventName(currentEvent)}` : form === 'selected' || snapshot.matchesSelection ? 'Discard changes' : 'Discard and start here');
     }
     const review = this.el<HTMLButtonElement>(`review-${form}-draft`);
-    if (review) { review.hidden = snapshot.status !== 'conflict'; review.disabled = snapshot.status !== 'conflict'; }
+    if (review) { review.hidden = snapshot.status !== 'conflict'; setControlDisabled(review, snapshot.status !== 'conflict'); }
     const returnButton = this.el<HTMLButtonElement>(`return-${form}-draft`);
     if (returnButton) {
       returnButton.hidden = !needsReturn;
-      returnButton.disabled = !snapshot.targetId || snapshot.status === 'missing' || snapshot.status === 'document-changed';
+      setControlDisabled(returnButton, !snapshot.targetId || snapshot.status === 'missing' || snapshot.status === 'document-changed');
       const event = form === 'selected' ? location(frame.score, snapshot.targetId ?? undefined)?.event : undefined;
       setControlLabel(returnButton, event ? `Return to ${eventName(event)}` : 'Return to draft target');
     }
     for (const id of applyIds[form]) {
       const button = this.el<HTMLButtonElement>(id);
-      if (button) button.disabled = !snapshot.canApply || (form === 'part' || form === 'tuplet') && !!snapshot.context?.creating;
+      if (button) setControlDisabled(button, !snapshot.canApply || (form === 'part' || form === 'tuplet') && !!snapshot.context?.creating);
     }
     if (form === 'tuplet') {
       const make = this.el<HTMLButtonElement>('wrap-tuplet');
-      if (make) make.disabled = !values || !!snapshot.blockedReason || !snapshot.context?.creating
-        || snapshot.status === 'conflict' || snapshot.status === 'missing' || snapshot.status === 'document-changed';
+      if (make) setControlDisabled(make, !values || !!snapshot.blockedReason || !snapshot.context?.creating
+        || snapshot.status === 'conflict' || snapshot.status === 'missing' || snapshot.status === 'document-changed');
       const unwrap = this.el<HTMLButtonElement>('unwrap-tuplet');
-      if (unwrap) unwrap.disabled = !values || !!snapshot.blockedReason || !!snapshot.context?.creating || !snapshot.matchesSelection;
+      if (unwrap) setControlDisabled(unwrap, !values || !!snapshot.blockedReason || !!snapshot.context?.creating || !snapshot.matchesSelection);
       const preview = this.el('tuplet-preview');
       if (preview) preview.textContent = tupletPreview(frame.score, { targetId: snapshot.targetId, creating: snapshot.context?.creating, eventIds: snapshot.context?.eventIds }, values);
     }

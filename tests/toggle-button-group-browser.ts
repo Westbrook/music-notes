@@ -144,7 +144,8 @@ for (const type of ['click', 'keydown'] as const) {
   }, { capture: true });
 }
 
-const directButtons = (group: MusicToggleButtonGroup): HTMLButtonElement[] => [...group.shadowRoot!.querySelectorAll<HTMLButtonElement>('.controls > button')];
+const directButtons = (group: MusicToggleButtonGroup): HTMLElement[] => [...group.shadowRoot!.querySelectorAll<HTMLElement>('.controls > en-toggle-button, .controls > button')];
+const buttonValue = (button: HTMLElement): string => button.dataset.value ?? (button as HTMLButtonElement).value ?? '';
 const overflowSelect = (group: MusicToggleButtonGroup): HTMLSelectElement | null => group.shadowRoot!.querySelector('select');
 const overflowValues = (group: MusicToggleButtonGroup): string[] => [...(overflowSelect(group)?.options ?? [])].filter(option => !option.hidden).map(option => option.value);
 
@@ -163,7 +164,7 @@ function assertSingleSelection(group: MusicToggleButtonGroup, expected = group.v
 }
 
 function assertOrder(group: MusicToggleButtonGroup): void {
-  const values = [...directButtons(group).map(button => button.value), ...overflowValues(group)];
+  const values = [...directButtons(group).map(buttonValue), ...overflowValues(group)];
   assert(values.join('|') === group.options.map(option => option.value).join('|'), 'Every option must appear once, in its authored order.');
 }
 
@@ -197,7 +198,7 @@ function visibleOverflowIcon(group: MusicToggleButtonGroup): string | null {
 
 function describe(fixture: GroupFixture): void {
   const buttons = directButtons(fixture.group);
-  fixture.status.textContent = `Container: ${fixture.frame.getBoundingClientRect().width.toFixed(3)}px; direct: ${buttons.length}; overflow: ${overflowValues(fixture.group).length}; selected: ${fixture.group.value}\nDirect values: ${buttons.map(button => button.value).join(', ') || '(none)'}\nOverflow face icon: ${visibleOverflowIcon(fixture.group) ?? '(no overflow)'}`;
+  fixture.status.textContent = `Container: ${fixture.frame.getBoundingClientRect().width.toFixed(3)}px; direct: ${buttons.length}; overflow: ${overflowValues(fixture.group).length}; selected: ${fixture.group.value}\nDirect values: ${buttons.map(buttonValue).join(', ') || '(none)'}\nOverflow face icon: ${visibleOverflowIcon(fixture.group) ?? '(no overflow)'}`;
 }
 
 async function settle(fixture: GroupFixture): Promise<void> {
@@ -313,14 +314,14 @@ async function runChecks(): Promise<void> {
     await check('Repeated container resize: wide → partial → tiny → wide', async () => {
       demo.group.value = 'quarter';
       await resize(demo, 640);
-      const wide = directButtons(demo.group).map(button => button.value).join('|');
+      const wide = directButtons(demo.group).map(buttonValue).join('|');
       assert(wide === 'half|quarter|eighth|sixteenth', 'Wide duration group must prioritize Half, Quarter, Eighth, and Sixteenth.');
       assert(overflowValues(demo.group).includes('whole'), 'Whole must remain in overflow even when all four direct durations fit.');
       assert(visibleOverflowIcon(demo.group) === phDotsThree.name, 'Partial overflow must use the default dots icon.');
       assertContained(demo.group);
       for (let cycle = 0; cycle < 2; cycle++) {
         await resize(demo, 130);
-        assert(directButtons(demo.group).map(button => button.value).join('|') === 'half', 'A 130px container must show Half and the overflow picker.');
+        assert(directButtons(demo.group).map(buttonValue).join('|') === 'half', 'A 130px container must show Half and the overflow picker.');
         assert(visibleOverflowIcon(demo.group) === phDotsThree.name, 'A partially collapsed group must retain the default overflow icon.');
         assertOrder(demo.group);
         assertSingleSelection(demo.group, 'quarter');
@@ -332,7 +333,7 @@ async function runChecks(): Promise<void> {
         assertSingleSelection(demo.group, 'quarter');
         assertContained(demo.group);
         await resize(demo, 640);
-        assert(directButtons(demo.group).map(button => button.value).join('|') === wide, 'Growing the same container must restore the original direct choices.');
+        assert(directButtons(demo.group).map(buttonValue).join('|') === wide, 'Growing the same container must restore the original direct choices.');
         assertSingleSelection(demo.group, 'quarter');
         assertContained(demo.group);
       }
@@ -399,7 +400,7 @@ async function runChecks(): Promise<void> {
       demo.group.addEventListener('input', onInput);
       demo.group.addEventListener('change', onChange);
       try {
-        const quarter = directButtons(demo.group).find(button => button.value === 'quarter')!;
+        const quarter = directButtons(demo.group).find(button => buttonValue(button) === 'quarter')!;
         quarter.click();
         await settle(demo);
         assertSingleSelection(demo.group, 'quarter');
@@ -413,7 +414,7 @@ async function runChecks(): Promise<void> {
         select.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
         await settle(demo);
         assertSingleSelection(demo.group, 'whole');
-        assert(!directButtons(demo.group).some(button => button.value === 'whole'), 'Selecting Whole must keep it in overflow.');
+        assert(!directButtons(demo.group).some(button => buttonValue(button) === 'whole'), 'Selecting Whole must keep it in overflow.');
         assert(Number(inputs) === 2 && Number(changes) === 2, 'Native input/change must produce one group event pair, not two.');
         assertOrder(demo.group);
         return 'Direct selection, repeat click, and native overflow selection preserve one active value; two changes emit two input/change pairs (synthetic events).';

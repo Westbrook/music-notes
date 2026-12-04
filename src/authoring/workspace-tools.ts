@@ -1,5 +1,6 @@
 import type { ViewMode } from './types.js';
 import { activeElement, composedAncestors, composedContains, composedParent, isRenderedInParent } from '../ui/composed-dom.js';
+import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
 
@@ -84,7 +85,7 @@ function presentation(state: Pick<WorkspaceToolsState, 'mode' | 'open' | 'expand
 
 function canFocus(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element?.isConnected
-    || element.matches(':disabled') || element.getAttribute('aria-disabled') === 'true') return false;
+    || isControlDisabled(element) || element.getAttribute('aria-disabled') === 'true') return false;
   const view = element.ownerDocument.defaultView;
   for (const current of [element, ...composedAncestors(element)]) {
     if (!isRenderedInParent(current) || current.matches('[hidden], [inert], [aria-hidden="true"], dialog:not([open])')) return false;
@@ -172,7 +173,8 @@ export class WorkspaceTools {
       view: tab === 'edit' ? 'properties' : 'tools', visible: mode === 'write' && open,
       presentation: presentation({ mode, open, expanded, panePlacement }) };
     for (const button of [this.toggleButton, this.hideButton, this.expandButton, this.otherButton, this.backButton]) {
-      if (button) button.type = 'button';
+      // en-button hosts are custom elements; only native buttons carry a type.
+      if (button && button.tagName === 'BUTTON') (button as HTMLButtonElement).type = 'button';
     }
     this.otherButton.setAttribute('aria-controls', this.tablist.id);
     this.backButton.setAttribute('aria-controls', this.panels.edit.id);
@@ -362,7 +364,7 @@ export class WorkspaceTools {
     const state = this.current;
     const properties = this.entryContext.entryMode && this.entryContext.hasPropertiesTarget;
     const destination = properties ? 'edit' : state.generalTab;
-    this.toggleButton.disabled = state.mode !== 'write';
+    setControlDisabled(this.toggleButton, state.mode !== 'write');
     this.toggleButton.setAttribute('aria-controls', this.pane.id);
     this.toggleButton.setAttribute('aria-expanded', String(state.visible && (properties ? state.view === 'properties' : state.view === 'tools')));
     this.toggleButton.dataset.toolsDestination = destination;
@@ -455,7 +457,7 @@ export class WorkspaceTools {
       || invoker.matches('input[type="hidden"]')) return false;
     const tabIndex = invoker.getAttribute('tabindex');
     return invoker.tabIndex >= 0 || tabIndex !== null && /^[+-]?\d+$/.test(tabIndex.trim())
-      || invoker.matches('button, a[href], input, select, textarea, summary');
+      || invoker.matches('button, en-button, en-toggle-button, a[href], input, select, textarea, summary');
   }
 
   private revealField(field: HTMLElement): void {

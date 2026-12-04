@@ -5,6 +5,7 @@ import { setControlLabel, setControlIcon } from '../ui/control-content.js';
 import { formatRational, harmonyIntervalText, pitchDescription, pitchText, validateAlteration } from '../model/index.js';
 import type { ArticulationType, Duration, EventMarking, MusicEvent, PitchDirection, Score, Step } from '../model/types.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
+import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
 import type { MusicToggleButtonGroup } from '../ui/toggle-button-group.js';
 import { ENTRY_ACCIDENTAL_OPTIONS, ENTRY_ATTACK_OPTIONS, ENTRY_DOTS_OPTIONS, entryAttack, entryDurationOptions } from './entry-palette.js';
 import { assertEventMarkingsCompatible } from './event-markings-commands.js';
@@ -12,6 +13,7 @@ import { analyzeEventPropertyChange } from './batch-properties.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
 import { NativeSurfaces } from './native-surfaces.js';
+import { authorPanelBounds } from './panel-bounds.js';
 import { PITCH_ALTERATIONS } from './notation-capabilities.js';
 import type { NoteEditorState } from './note-editor.js';
 import { enhanceSelects } from './select.js';
@@ -63,7 +65,7 @@ export interface SelectionControlsOptions {
   /** Reconcile workspace feedback after a chooser closes and its local alert is hidden. */
   afterSurfaceClose?: () => void;
   /** Cancel score gestures synchronously for native and fallback openings alike. */
-  beforeSurfaceOpen?: () => void;
+  beforeSurfaceOpen?: (context?: { readonly fromProperties?: boolean }) => void;
 }
 
 type SurfaceName = 'value' | 'pitch' | 'shared';
@@ -185,6 +187,7 @@ export class SelectionControls {
     this.surfaces = new NativeSurfaces({
       ids: surfaceNames.map(name => this.panel(name).id),
       positionedIds: surfaceNames.map(name => this.panel(name).id),
+      panelBounds: (_id, invoker) => authorPanelBounds(this.document, invoker),
       fallbackFocus: () => this.scope.getElementById('score-editor'),
       beforeOpen: id => this.beforeOpen(this.surfaceName(id)),
       afterClose: id => {
@@ -195,10 +198,13 @@ export class SelectionControls {
         this.options.afterSurfaceClose?.();
       },
     }, this.scope);
-    for (const id of ['selection-pitch', 'properties-pitch']) this.listen(id, 'click', () => {
-      // The fallback opens synchronously in the native-surface invoker handler.
-      // Retain its invoker/scroll behavior, then choose the same initial control.
-      if (!this.panel('pitch').hasAttribute('popover') && this.surfaces.isOpen(this.panel('pitch').id) && this.opened.has('pitch')) {
+    for (const id of ['selection-pitch', 'properties-pitch']) this.listen(id, 'click', event => {
+      // Fallback surfaces and en-button popover invokers open synchronously in
+      // the native-surface click handler. Retain invoker/scroll behavior, then
+      // choose the same initial control.
+      const trigger = event.currentTarget as HTMLElement;
+      const syncOpen = !this.panel('pitch').hasAttribute('popover') || trigger.tagName !== 'BUTTON';
+      if (syncOpen && this.surfaces.isOpen(this.panel('pitch').id) && this.opened.has('pitch')) {
         this.focusFirst('pitch');
       }
     });
@@ -316,7 +322,7 @@ export class SelectionControls {
         const pointer = event as PointerEvent;
         if (pointer.button !== 0 || !pointer.isPrimary) return;
         const element = this.eventButton(event);
-        if (!element || element.matches(':disabled')) return;
+        if (!element || isControlDisabled(element)) return;
         this.activation = { element, binding: this.rendered, pointerId: pointer.pointerId, cancelled: false };
         this.pointerActive = true;
       }, { capture: true, signal });
@@ -328,7 +334,7 @@ export class SelectionControls {
         }
         if (key.key !== 'Enter' && key.key !== ' ') return;
         const element = this.eventButton(event);
-        if (element && !element.closest('select') && !element.matches(':disabled')) {
+        if (element && !element.closest('select') && !isControlDisabled(element)) {
           this.activation = { element, binding: this.rendered, cancelled: false };
         }
       }, { capture: true, signal });
@@ -387,7 +393,7 @@ export class SelectionControls {
         // An invalidated native default activation cannot manufacture a new
         // binding from the now-current selection. Every opening starts with
         // this controller's explicit invoker, not a delayed beforetoggle alone.
-        if (!this.opener || this.opener.name !== name || source && source.id !== this.opener.invokerId) event.preventDefault();
+        if (!this.opened.has(name) && (!this.opener || this.opener.name !== name || source && source.id !== this.opener.invokerId)) event.preventDefault();
       }, { capture: true, signal });
       this.panel(name).addEventListener('toggle', event => {
         if (event.target !== this.panel(name) || (event as ToggleEvent).newState !== 'open'
@@ -462,7 +468,7 @@ export class SelectionControls {
   }
 
   private eventButton(event: Event): HTMLElement | null {
-    return this.eventControl(event, 'button, [role="radio"]');
+    return this.eventControl(event, 'button, en-button, en-toggle-button, [role="radio"]');
   }
 
   private nativeField(event: Event): boolean {
@@ -472,10 +478,19 @@ export class SelectionControls {
   /** Delegated events identify their owned control before crossing a shadow host. */
   private eventControl(event: Event, selector: string): HTMLElement | null {
     for (const node of event.composedPath()) {
-      if ((node as Node).nodeType === 1) {
-        const element = node as HTMLElement;
-        if (this.scope.contains(element) && element.matches(selector)) return element;
+      if ((node as Node).nodeType !== 1) continue;
+      const element = node as HTMLElement;
+      // en-button hosts forward events to their inner control; controllers bind to the host.
+      const root = element.getRootNode();
+      if (root.nodeType === 11) {
+        const host = (root as ShadowRoot).host;
+        if (host.localName === 'en-button') {
+          if (host.matches(selector) && this.scope.contains(host)) return host as HTMLElement;
+          continue;
+        }
+        // Other owned shadow trees (e.g. toggle groups) resolve through the normal check.
       }
+      if (this.scope.contains(element) && element.matches(selector)) return element;
       if (node === event.currentTarget) break;
     }
     return null;
@@ -546,7 +561,7 @@ export class SelectionControls {
       || state.activeMarkingId || (name === 'pitch' && state.eventIds.length !== 1)
       || name === 'value' && this.propertyReason(state, { property: 'duration', value: state.event?.duration ?? 'quarter' })
       || name === 'pitch' && state.event?.kind !== 'note' && state.event?.kind !== 'road') return false;
-    this.options.beforeSurfaceOpen?.();
+    this.options.beforeSurfaceOpen?.({ fromProperties: candidate.properties });
     const open = { binding: binding(state), properties: candidate.properties };
     this.opened.set(name, open);
     this.later(() => {
@@ -575,7 +590,7 @@ export class SelectionControls {
     if ((properties || open?.properties) && state.inspectionMatchesSelection !== true) {
       this.close(); this.refresh(); this.fail(heldMessage, name); return undefined;
     }
-    if (element?.matches(':disabled')) {
+    if (element && isControlDisabled(element)) {
       this.fail(element.title || 'This control is unavailable for the current selection.', name); return undefined;
     }
     return state;
@@ -812,7 +827,7 @@ export class SelectionControls {
 
   private setButton(id: string, visible: boolean, reason?: string, label?: string): void {
     const button = this.button(id);
-    button.hidden = !visible; button.disabled = !!reason || !visible;
+    button.hidden = !visible; setControlDisabled(button, !!reason || !visible);
     button.title = reason ?? '';
     if (label !== undefined) setControlLabel(button, label);
   }
@@ -1025,7 +1040,7 @@ export class SelectionControls {
   }
 
   private usable(element: HTMLElement, visibility?: Map<Element, boolean>): boolean {
-    if (!element.isConnected || element.matches(':disabled')) return false;
+    if (!element.isConnected || isControlDisabled(element)) return false;
     for (const ancestor of [element, ...composedAncestors(element)]) {
       let visible = visibility?.get(ancestor);
       if (visible === undefined) {
@@ -1038,16 +1053,18 @@ export class SelectionControls {
     return true;
   }
 
-  private toolbarButtons(): HTMLButtonElement[] {
+  private toolbarButtons(): HTMLElement[] {
     const visibility = new Map<Element, boolean>();
-    return [...quickGroups.flatMap(id => [...this.el(id).shadowRoot!.querySelectorAll<HTMLButtonElement>('.controls > button')]),
-      ...this.toolbar.querySelectorAll<HTMLButtonElement>('button')].filter(button => this.usable(button, visibility));
+    return [...quickGroups.flatMap(id => [...this.el(id).shadowRoot!.querySelectorAll<HTMLElement>('.controls > en-toggle-button, .controls > button')]),
+      ...this.toolbar.querySelectorAll<HTMLElement>('button, en-button')].filter(button => this.usable(button, visibility));
   }
 
   private tabStops(): void {
     const buttons = this.toolbarButtons();
     const focused = this.scope.activeElement;
-    const current = buttons.find(button => button === focused) ?? buttons.find(button => button.tabIndex === 0) ?? buttons[0];
+    const current = buttons.find(button => button === focused)
+      ?? buttons.find(button => button.tabIndex === 0)
+      ?? buttons[0];
     for (const button of buttons) button.tabIndex = button === current ? 0 : -1;
   }
 
@@ -1077,9 +1094,9 @@ export class SelectionControls {
       const current = this.field(this.options.state().event?.kind === 'road' ? 'selection-direction' : 'selection-alteration');
       if (this.usable(current)) { current.focus({ preventScroll: true }); return; }
     }
-    const field = [...this.panel(name).querySelectorAll<HTMLElement>('select, input, button, [tabindex]')]
+    const field = [...this.panel(name).querySelectorAll<HTMLElement>('select, input, button, en-button, [tabindex]')]
       .find(element => element.tagName === 'SELECT' && this.usable(element))
-      ?? [...this.panel(name).querySelectorAll<HTMLElement>('button, [tabindex]')].find(element => this.usable(element));
+      ?? [...this.panel(name).querySelectorAll<HTMLElement>('button, en-button, [tabindex]')].find(element => this.usable(element));
     field?.focus({ preventScroll: true });
   }
 }

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "skills": {
+    "en-reve-app": {
+      "source": "../en-reve/skills/en-reve-app",
+      "sourceType": "local",
+      "computedHash": "b1fff27acfab4f320f39027ad0b7bd97ed37f48b18a0475dab04cd989b03487e"
+    },
+    "en-reve-consume": {
+      "source": "../en-reve/skills/en-reve-consume",
+      "sourceType": "local",
+      "computedHash": "f20a2612a723b90d66999a9209290771979ac973b9c490c8463662c6cfcb2806"
+    },
+    "en-reve-theme": {
+      "source": "../en-reve/skills/en-reve-theme",
+      "sourceType": "local",
+      "computedHash": "79b15695a1430e7e2f1896d140bf854f4cf2732e4ac56c086bcddd0d12b3605f"
+    }
+  }
+}

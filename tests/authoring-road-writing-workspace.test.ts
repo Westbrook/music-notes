@@ -64,8 +64,13 @@ async function press(key: string, options: KeyboardEventInit = {}): Promise<Keyb
   return event;
 }
 
+function controlType(element: Element): string | undefined {
+  if (element.tagName === 'BUTTON') return (element as HTMLButtonElement).type;
+  return element.shadowRoot?.querySelector('button')?.type;
+}
+
 function directionButton(direction: PitchDirection): HTMLButtonElement {
-  const matches = [...el('entry-direction-chooser').querySelectorAll<HTMLButtonElement>('button')]
+  const matches = [...el('entry-direction-chooser').querySelectorAll<HTMLButtonElement>('en-button, button')]
     .filter(button => new RegExp(`^${direction}(?:\\s|$)`, 'i').test(button.textContent?.trim() ?? ''));
   expect(matches, `One explicitly labelled ${direction} button`).toHaveLength(1);
   return matches[0];
@@ -151,7 +156,7 @@ describe('ROAD-CONTEXTUAL direct writing retains relative musical semantics', ()
       expect(el('entry-direction-chooser').hidden).toBe(false); writing(); noGeneralTask();
       expect(accepted()).toEqual(beforeChoice);
       const choice = directionButton(direction);
-      expect(choice.type).toBe('button'); expect(available(choice)).toBe(true);
+      expect(controlType(choice)).toBe('button'); expect(available(choice)).toBe(true);
       actions.push(`direction:${direction}`); choice.click(); await flush();
       expect(el('entry-direction-chooser').hidden).toBe(true);
       expect(document.activeElement).toBe(el('score-editor')); writing(); noGeneralTask();

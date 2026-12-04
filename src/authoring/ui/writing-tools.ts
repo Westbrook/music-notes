@@ -15,9 +15,9 @@ export function writingTools(): TemplateResult {
       <div class="tools-header">
         <h2 id="workspace-tools-heading" class="visually-hidden">Writing tools</h2>
         <h2 id="properties-heading">Properties</h2>
-        <button id="other-tools" type="button" class="quiet-button">${buttonContent(phSlidersHorizontal, 'Other tools')}</button>
-        <button id="back-to-properties" type="button" class="quiet-button" hidden>${buttonContent(phArrowLeft, 'Back to properties')}</button>
-        <button id="tools-hide" type="button" class="quiet-button" aria-label="Hide writing tools">${buttonContent(phX, 'Hide')}</button>
+        <en-button id="other-tools" class="quiet-button" variant="ghost">${buttonContent(phSlidersHorizontal, 'Other tools')}</en-button>
+        <en-button id="back-to-properties" class="quiet-button" variant="ghost" hidden>${buttonContent(phArrowLeft, 'Back to properties')}</en-button>
+        <en-button id="tools-hide" class="quiet-button" variant="ghost" aria-label="Hide writing tools">${buttonContent(phX, 'Hide')}</en-button>
       </div>
       <div id="tools-tablist" class="tools-tablist" role="tablist" aria-label="Other writing tools" hidden>
         <button id="tool-tab-rhythm" type="button" role="tab" aria-controls="passage-inspector" aria-selected="true" tabindex="0">${buttonContent(phLink, 'Relationships')}</button>
@@ -29,7 +29,7 @@ export function writingTools(): TemplateResult {
       ${annotationTools()}
       ${measureTools()}
       <div class="tools-footer">
-        <button id="tools-expand" type="button" class="quiet-button" aria-pressed="false">${buttonContent(phArrowsOut, html`<span data-tools-expand-label>Expand task</span>`)}</button>
+        <en-button id="tools-expand" class="quiet-button" aria-pressed="false" variant="ghost">${buttonContent(phArrowsOut, html`<span data-tools-expand-label>Expand task</span>`)}</en-button>
       </div>
     </aside>
   `;

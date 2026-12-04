@@ -39,8 +39,8 @@ async function choose(id: string, value: string): Promise<void> {
   await flush();
 }
 async function clickChoice(id: string, value: string): Promise<void> {
-  const button = [...group(id).shadowRoot!.querySelectorAll<HTMLButtonElement>('.controls > button')]
-    .find(element => element.value === value);
+  const button = [...group(id).shadowRoot!.querySelectorAll<HTMLElement & { disabled: boolean }>('.controls > en-toggle-button')]
+    .find(element => element.dataset.value === value);
   if (!button) throw new Error(`Missing direct choice ${value} in #${id}.`);
   expect(button.disabled).toBe(false);
   button.click();
@@ -88,7 +88,7 @@ describe('quick next-event palette', () => {
       expect(element.options.every(option => option.icon)).toBe(true);
     }
     const duration = group('entry-duration');
-    expect([...duration.shadowRoot!.querySelectorAll<HTMLButtonElement>('.controls > button')].map(button => button.value))
+    expect([...duration.shadowRoot!.querySelectorAll<HTMLElement>('.controls > en-toggle-button')].map(button => button.dataset.value))
       .toEqual(['half', 'quarter', 'eighth', 'sixteenth']);
     expect(duration.shadowRoot!.querySelector('select option[value="whole"]')).not.toBeNull();
   });
@@ -102,7 +102,7 @@ describe('quick next-event palette', () => {
     expect(control<HTMLSelectElement>('event-dots').value).toBe('1');
     expect(group('entry-attack').value).toBe('articulation:accent');
     for (const id of ['entry-dots', 'entry-attack']) {
-      expect(group(id).shadowRoot!.querySelectorAll('.controls > button[aria-pressed="true"]')).toHaveLength(1);
+      expect(group(id).shadowRoot!.querySelectorAll('.controls > en-toggle-button[pressed="true"]')).toHaveLength(1);
     }
 
     await clickChoice('entry-dots', '1');
@@ -111,7 +111,7 @@ describe('quick next-event palette', () => {
     expect(control<HTMLSelectElement>('event-dots').value).toBe('0');
     expect(group('entry-attack').value).toBe('none');
     for (const id of ['entry-dots', 'entry-attack']) {
-      expect(group(id).shadowRoot!.querySelector('.controls > button[aria-pressed="true"]')).toBeNull();
+      expect(group(id).shadowRoot!.querySelector('.controls > en-toggle-button[pressed="true"]')).toBeNull();
       expect(group(id).shadowRoot!.querySelector('select')!.dataset.selected).toBe('false');
     }
     await clickChoice('entry-accidentals', '0');
@@ -139,7 +139,7 @@ describe('quick next-event palette', () => {
     expect(control<HTMLSelectElement>('event-alteration').value).toBe('1.5');
     expect(control<HTMLSelectElement>('event-duration').value).toBe('whole');
     expect(group('entry-duration').shadowRoot!.querySelector<HTMLSelectElement>('select')!.dataset.selected).toBe('true');
-    expect(group('entry-duration').shadowRoot!.querySelector('.controls > button[value="whole"]')).toBeNull();
+    expect(group('entry-duration').shadowRoot!.querySelector('.controls > en-toggle-button[data-value="whole"]')).toBeNull();
     expect(control<HTMLSelectElement>('event-dots').value).toBe('2');
     await field('event-pitch', 'Ab5');
     await field('event-duration', '128th');

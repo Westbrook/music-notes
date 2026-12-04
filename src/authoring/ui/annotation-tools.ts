@@ -16,9 +16,9 @@ export function annotationTools(): TemplateResult {
       <div class="draft-notice">
         <p id="annotation-draft-status" class="draft-status" role="status" aria-live="polite"></p>
         <div class="draft-actions">
-          <button id="discard-annotation-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowCounterClockwise, html`<span id="discard-annotation-draft-label" data-control-label>Discard/start here</span>`)}</button>
-          <button id="return-annotation-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowUUpLeft, html`<span id="return-annotation-draft-label" data-control-label>Return to target</span>`)}</button>
-          <button id="review-annotation-draft" type="button" class="quiet-button" hidden="">${buttonContent(phMagnifyingGlass, 'Review current changes')}</button>
+          <en-button id="discard-annotation-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowCounterClockwise, html`<span id="discard-annotation-draft-label" data-control-label>Discard/start here</span>`)}</en-button>
+          <en-button id="return-annotation-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowUUpLeft, html`<span id="return-annotation-draft-label" data-control-label>Return to target</span>`)}</en-button>
+          <en-button id="review-annotation-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phMagnifyingGlass, 'Review current changes')}</en-button>
         </div>
       </div>
       <p id="annotation-draft-target" class="target-context">Choose a musical location.</p>
@@ -48,8 +48,8 @@ export function annotationTools(): TemplateResult {
       </label>
       <div class="field-grid annotation-position-fields">
         <div class="onset-actions">
-          <button id="annotation-at-start" type="button" class="quiet-button">${buttonContent(phSkipBack, 'At bar start')}</button>
-          <button id="annotation-at-selection" type="button" class="quiet-button">${buttonContent(phCursor, 'Use selected position')}</button>
+          <en-button id="annotation-at-start" class="quiet-button" variant="ghost">${buttonContent(phSkipBack, 'At bar start')}</en-button>
+          <en-button id="annotation-at-selection" class="quiet-button" variant="ghost">${buttonContent(phCursor, 'Use selected position')}</en-button>
         </div>
         <label class="field" for="annotation-at">Position in whole notes<input id="annotation-at" name="annotation-at" type="text" value="0" placeholder="0, 1/4, 1/2…" aria-describedby="annotation-position-help">
         </label>
@@ -94,12 +94,12 @@ export function annotationTools(): TemplateResult {
         </div>
       </details>
       <div class="button-row panel-actions annotation-actions">
-        <button id="add-annotation" type="button" class="primary-button">${buttonContent(phPlus, 'Add instruction')}</button>
-        <button id="add-annotation-next" type="button">${buttonContent(phArrowRight, 'Add & next bar')}</button>
-        <button id="update-annotation" type="button" hidden="">${buttonContent(phCheck, 'Apply changes')}</button>
-        <button id="update-annotation-next" type="button" hidden="">${buttonContent(phArrowRight, 'Apply & next bar')}</button>
-        <button id="new-annotation" type="button" class="quiet-button" hidden="">${buttonContent(phPlus, html`<span id="new-annotation-label" data-control-label>New instruction</span>`)}</button>
-        <button id="remove-annotation" type="button" class="danger-button" hidden="">${buttonContent(phTrash, 'Remove instruction')}</button>
+        <en-button id="add-annotation" class="primary-button" variant="primary">${buttonContent(phPlus, 'Add instruction')}</en-button>
+        <en-button id="add-annotation-next" variant="secondary">${buttonContent(phArrowRight, 'Add & next bar')}</en-button>
+        <en-button id="update-annotation" hidden="" variant="secondary">${buttonContent(phCheck, 'Apply changes')}</en-button>
+        <en-button id="update-annotation-next" hidden="" variant="secondary">${buttonContent(phArrowRight, 'Apply & next bar')}</en-button>
+        <en-button id="new-annotation" class="quiet-button" hidden="" variant="ghost">${buttonContent(phPlus, html`<span id="new-annotation-label" data-control-label>New instruction</span>`)}</en-button>
+        <en-button id="remove-annotation" class="danger-button" hidden="" variant="danger">${buttonContent(phTrash, 'Remove instruction')}</en-button>
       </div>
     </section>
   `;

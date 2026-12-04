@@ -12,15 +12,15 @@ export function readingTools(): TemplateResult {
         <p id="read-location" class="field-help" role="status">Reading at authored pitch.</p>
       </div>
       <div class="read-navigation">
-        <button id="read-previous" type="button">${buttonContent(phArrowLeft, 'Previous')}</button>
+        <en-button id="read-previous" variant="secondary">${buttonContent(phArrowLeft, 'Previous')}</en-button>
         <label class="field" for="read-measure">Go to measure<select id="read-measure" name="read-measure" class="author-select">
             <button type="button"><selectedcontent></selectedcontent></button>
             <option value="">Choose a measure</option>
           </select>
         </label>
-        <button id="read-go" type="button">${buttonContent(phArrowRight, 'Go')}</button>
-        <button id="read-next" type="button">${buttonContent(phArrowRight, 'Next')}</button>
-        <button id="read-refit" type="button" class="quiet-button">${buttonContent(phArrowsOut, 'Refit this window')}</button>
+        <en-button id="read-go" variant="secondary">${buttonContent(phArrowRight, 'Go')}</en-button>
+        <en-button id="read-next" variant="secondary">${buttonContent(phArrowRight, 'Next')}</en-button>
+        <en-button id="read-refit" class="quiet-button" variant="ghost">${buttonContent(phArrowsOut, 'Refit this window')}</en-button>
       </div>
     </section>
   `;

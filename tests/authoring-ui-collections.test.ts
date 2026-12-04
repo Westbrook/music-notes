@@ -27,7 +27,7 @@ function fixture() {
   document.body.innerHTML = '<details open><summary>Events in this bar</summary><div id="events"></div></details><button id="score">Score</button>';
   const host = document.getElementById('events')!;
   const fallback = document.getElementById('score')!;
-  const button = (id: string): HTMLButtonElement => [...host.querySelectorAll<HTMLButtonElement>('button')]
+  const button = (id: string): HTMLElement => [...host.querySelectorAll<HTMLElement>('en-button, button')]
     .find(node => node.dataset.sourceId === id)!;
   return { host, fallback, button, disclosure: document.querySelector('details')! };
 }
@@ -97,7 +97,7 @@ describe('Lit event navigator', () => {
     ];
     renderEventNavigator(host, { measure: measure(voices, annotations), voiceIndex: 0, selectedIds: [] }, fallback);
     const groups = [...host.querySelectorAll('.event-voice-group')];
-    const buttons = new Map([...host.querySelectorAll<HTMLButtonElement>('button')].map(node => [node.dataset.sourceId, node]));
+    const buttons = new Map([...host.querySelectorAll<HTMLElement>('en-button, button')].map(node => [node.dataset.sourceId, node]));
     button('accent').focus();
 
     renderEventNavigator(host, {
@@ -106,7 +106,7 @@ describe('Lit event navigator', () => {
     }, fallback);
 
     expect([...host.querySelectorAll('.event-voice-group')]).toEqual([groups[1], groups[0]]);
-    expect([...host.querySelectorAll('button')].map(node => node.dataset.sourceId)).toEqual(['c', 'b', 'a', 'turn', 'accent', 'direction', 'tempo']);
+    expect([...host.querySelectorAll<HTMLElement>('en-button, button')].map(node => node.dataset.sourceId)).toEqual(['c', 'b', 'a', 'turn', 'accent', 'direction', 'tempo']);
     for (const [id, original] of buttons) expect(button(id!)).toBe(original);
     expect(document.activeElement).toBe(button('accent'));
     expect(button('tempo').textContent).toBe('tempo: 88 · at 0');
@@ -144,14 +144,14 @@ describe('Lit event navigator', () => {
     const id = '" onclick="unsafe()';
     const annotation: Annotation = { id, kind: 'direction', text, placement: 'above', onset: rational(0) };
     renderEventNavigator(host, { measure: measure([], [annotation]), voiceIndex: 0, selectedIds: [] }, fallback);
-    const button = host.querySelector('button')!;
+    const button = host.querySelector<HTMLElement>('en-button, button')!;
     expect(button.textContent).toBe(`direction: ${text} · at 0`);
     expect(button.dataset.sourceId).toBe(id);
     expect(host.querySelector('img, script, [onclick]')).toBeNull();
     button.focus();
 
     renderEventNavigator(host, { measure: measure([], [{ ...annotation, text: 'Quietly' }]), voiceIndex: 0, selectedIds: [] }, fallback);
-    expect(host.querySelector('button')).toBe(button);
+    expect(host.querySelector('en-button, button')).toBe(button);
     expect(shadow.activeElement).toBe(button);
     renderEventNavigator(host, { measure: measure([]), voiceIndex: 0, selectedIds: [] }, fallback);
     expect(shadow.activeElement).toBe(fallback);

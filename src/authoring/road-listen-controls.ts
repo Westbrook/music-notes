@@ -1,8 +1,16 @@
 import { css, html, LitElement } from 'lit';
 import type { PropertyValues } from 'lit';
+import '@en-reve/elements/define/alert.js';
+import '@en-reve/elements/define/button.js';
+import '@en-reve/elements/define/progress-bar.js';
+import '@en-reve/elements/define/select.js';
+import '@en-reve/elements/define/text-field.js';
 import { DEFAULT_STAFF_RANGE, midiToPitchName } from './road-realization-engine.js';
 import type { ListenState, RealizationConfig, StaffRange } from './road-realization-engine.js';
 import { DEFAULT_OLLAMA_BASE_URL, DEFAULT_OLLAMA_MODEL, MAX_STYLE_CHARS } from './road-realization-ollama.js';
+import { authorPanelBounds } from './panel-bounds.js';
+import { createPopoverPositioner } from './popover-position.js';
+import type { PopoverPositioner } from './popover-position.js';
 
 const PITCH_OPTIONS = Array.from({ length: 73 }, (_, index) => {
   const midi = 24 + index; // C1..C7
@@ -26,31 +34,31 @@ export class RoadListenControls extends LitElement {
     :host([hidden]) { display: none !important; }
     .road-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .road-progress { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--author-muted, #55606e); }
-    progress { width: 120px; height: 10px; }
-    button {
-      font: inherit; font-size: 0.84rem; font-weight: 550; min-height: 44px; padding: 8px 13px;
-      border-radius: 6px; border: 1px solid var(--author-border, #c8cdd4);
-      background: var(--author-surface, #fff); color: var(--author-control-ink, #20252b); cursor: pointer;
+    en-progress-bar { width: 120px; }
+    en-button::part(control) {
+      font-size: 0.84rem;
+      padding: 8px 13px;
     }
-    button:hover:not(:disabled) { background: var(--accent-soft, #e8edf2); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.primary { background: var(--accent, #20252b); border-color: var(--accent, #20252b); color: #fff; }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover, #17212b); }
-    button.quiet { background: transparent; border-color: transparent; }
-    button[aria-expanded="true"] { border-color: var(--author-border, #c8cdd4); background: var(--accent-soft, #e8edf2); }
-    button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 2px solid var(--author-focus, #175c96); outline-offset: 2px;
+    en-button[aria-expanded="true"]::part(control) {
+      border-color: var(--author-border, #c8cdd4);
+      background: var(--accent-soft, #e8edf2);
     }
-    .notice {
-      margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; font-size: 0.84rem;
-      background: var(--author-warning-surface, #fff5df); color: var(--author-ink, #20252b);
-      border: 1px solid var(--author-divider, #d8dde3);
+    en-alert.notice {
+      display: block;
+      margin: 8px 0 0;
+      --en-alert-background: var(--author-warning-surface, #fff5df);
+      --en-alert-border-color: var(--author-divider, #d8dde3);
+      --en-alert-color: var(--author-ink, #20252b);
     }
-    .error {
-      margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; font-size: 0.84rem;
-      background: var(--author-error-surface, #fff0f1); color: var(--author-error, #a32934);
-      border: 1px solid var(--author-divider, #d8dde3);
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+    en-alert.error {
+      display: block;
+      margin: 8px 0 0;
+      --en-alert-background: var(--author-error-surface, #fff0f1);
+      --en-alert-border-color: var(--author-divider, #d8dde3);
+      --en-alert-color: var(--author-error, #a32934);
+    }
+    .error-body {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; width: 100%;
     }
     .error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -66,14 +74,13 @@ export class RoadListenControls extends LitElement {
       flex-direction: column;
       border: 1px solid var(--author-divider, #d8dde3);
       border-radius: 11px;
-      background: var(--author-surface, #fff);
+      background: var(--paper, #fff);
       color: var(--author-ink, #20252b);
-      box-shadow: 0 12px 32px rgba(15, 23, 34, 0.16);
+      box-shadow: 0 15px 40px rgba(20, 28, 36, 0.16), 0 2px 5px rgba(20, 28, 36, 0.05);
       overflow: hidden;
       z-index: 40;
     }
     .settings-panel:not(:popover-open)[data-open="false"] { display: none; }
-    .settings-panel::backdrop { background: rgba(15, 23, 34, 0.18); }
     .panel-header {
       flex: none;
       display: flex;
@@ -96,12 +103,7 @@ export class RoadListenControls extends LitElement {
       gap: 12px;
       align-content: start;
     }
-    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--author-control-ink, #20252b); }
-    input, select {
-      font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 6px;
-      border: 1px solid var(--author-border, #c8cdd4); background: var(--author-surface, #fff);
-      color: var(--author-control-ink, #20252b); width: 100%; box-sizing: border-box;
-    }
+    en-select, en-text-field { width: 100%; }
     .section-heading { margin: 4px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--author-control-ink, #20252b); }
     .staff-ranges { display: grid; gap: 10px; }
     .staff-range-row {
@@ -140,6 +142,13 @@ export class RoadListenControls extends LitElement {
   onsetWarning: string | null = null;
   nonLoopbackWarning = false;
   settingsOpen = false;
+  private positioner?: PopoverPositioner;
+
+  override disconnectedCallback(): void {
+    this.positioner?.dispose();
+    this.positioner = undefined;
+    super.disconnectedCallback();
+  }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('staves')) {
@@ -152,6 +161,21 @@ export class RoadListenControls extends LitElement {
     return this.shadowRoot?.querySelector<HTMLElement>('#road-settings-panel') ?? null;
   }
 
+  private triggerElement(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('#road-settings-trigger') ?? null;
+  }
+
+  private ensurePositioner(panel: HTMLElement): PopoverPositioner {
+    if (!this.positioner) {
+      this.positioner = createPopoverPositioner({
+        panel,
+        getBounds: invoker => authorPanelBounds(this.ownerDocument, invoker),
+        allowUnanchored: true,
+      });
+    }
+    return this.positioner;
+  }
+
   openPanel(): void {
     this.settingsOpen = true;
     this.requestUpdate();
@@ -162,6 +186,7 @@ export class RoadListenControls extends LitElement {
         if (typeof panel.showPopover === 'function' && !panel.matches(':popover-open')) {
           panel.showPopover();
         }
+        this.ensurePositioner(panel).open(this.triggerElement());
       } catch {
         // Fallback: data-open="true" displays the fixed panel without native top-layer support.
       }
@@ -171,6 +196,7 @@ export class RoadListenControls extends LitElement {
   closePanel(): void {
     const panel = this.panelElement();
     this.settingsOpen = false;
+    this.positioner?.close();
     if (panel) {
       try {
         if (typeof panel.hidePopover === 'function' && panel.matches(':popover-open')) {
@@ -192,6 +218,12 @@ export class RoadListenControls extends LitElement {
     const toggle = event as Event & { newState?: string };
     if (toggle.newState === 'open' || toggle.newState === 'closed') {
       this.settingsOpen = toggle.newState === 'open';
+      if (this.settingsOpen) {
+        const panel = this.panelElement();
+        if (panel) this.ensurePositioner(panel).open(this.triggerElement());
+      } else {
+        this.positioner?.close();
+      }
     }
   }
 
@@ -236,41 +268,43 @@ export class RoadListenControls extends LitElement {
       <div class="road-bar">
         ${state.kind === 'preparing'
           ? html`
-            <button id="road-cancel" type="button" @click=${() => this.emit('road-cancel')}>Cancel</button>
+            <en-button id="road-cancel" variant="secondary" @click=${() => this.emit('road-cancel')}>Cancel</en-button>
             <span class="road-progress">
-              <progress max=${Math.max(1, state.totalBatches)} value=${state.batchIndex}></progress>
+              <en-progress-bar label="Three Roads preparation progress" max=${Math.max(1, state.totalBatches)} value=${state.batchIndex}></en-progress-bar>
               <span>Bar ${state.measureNumber} · ${state.batchIndex}/${state.totalBatches}${state.attempt > 1 ? ` (retry ${state.attempt})` : ''}</span>
             </span>
           `
           : hasRealization
-            ? html`<button id="road-restart" type="button" @click=${() => this.emit('road-restart')}>Restart</button>`
-            : html`<button id="road-prepare" type="button" class="primary" @click=${() => this.emit('road-prepare')}>Prepare</button>`}
-        <button
+            ? html`<en-button id="road-restart" variant="secondary" @click=${() => this.emit('road-restart')}>Restart</en-button>`
+            : html`<en-button id="road-prepare" variant="primary" class="primary" @click=${() => this.emit('road-prepare')}>Prepare</en-button>`}
+        <en-button
           id="road-settings-trigger"
-          type="button"
+          variant="ghost"
           class="quiet"
           aria-expanded=${String(this.settingsOpen)}
           aria-controls="road-settings-panel"
           @click=${this.togglePanel}
-        >More</button>
+        >More</en-button>
       </div>
 
-      ${this.onsetWarning && isOllama && !preparing ? html`<p class="notice">${this.onsetWarning}</p>` : ''}
+      ${this.onsetWarning && isOllama && !preparing ? html`<en-alert class="notice" variant="warning" open>${this.onsetWarning}</en-alert>` : ''}
 
       ${state.kind === 'failed'
         ? html`
-          <div class="error" role="alert">
-            <span>${state.message}</span>
-            <div class="error-actions">
-              ${state.cause === 'infeasible'
-                ? html`<button id="road-adjust-range" type="button" @click=${this.openPanel}>Adjust range</button>`
-                : ''}
-              ${state.canSwitchToMock
-                ? html`<button id="road-use-mock" type="button" @click=${() => this.emit('road-use-mock')}>Use built-in realizer</button>`
-                : ''}
-              <button id="road-retry" type="button" @click=${() => this.emit('road-restart')}>Restart</button>
+          <en-alert class="error" variant="danger" announcement="assertive" open>
+            <div class="error-body">
+              <span>${state.message}</span>
+              <div class="error-actions">
+                ${state.cause === 'infeasible'
+                  ? html`<en-button id="road-adjust-range" variant="secondary" @click=${this.openPanel}>Adjust range</en-button>`
+                  : ''}
+                ${state.canSwitchToMock
+                  ? html`<en-button id="road-use-mock" variant="secondary" @click=${() => this.emit('road-use-mock')}>Use built-in realizer</en-button>`
+                  : ''}
+                <en-button id="road-retry" variant="secondary" @click=${() => this.emit('road-restart')}>Restart</en-button>
+              </div>
             </div>
-          </div>
+          </en-alert>
         `
         : ''}
 
@@ -284,24 +318,18 @@ export class RoadListenControls extends LitElement {
       >
         <div class="panel-header">
           <h2 id="road-settings-heading">Three Roads playback settings</h2>
-          <button id="road-settings-close" type="button" class="quiet" aria-label="Hide Three Roads playback settings" @click=${this.closePanel}>Hide</button>
+          <en-button id="road-settings-close" variant="ghost" class="quiet" aria-label="Hide Three Roads playback settings" @click=${this.closePanel}>Hide</en-button>
         </div>
         <div class="panel-body">
-          <label class="field">Realizer
-            <select id="road-provider" .value=${this.config.provider} ?disabled=${preparing} @change=${this.onProviderChange}>
-              <option value="mock">Built-in compliant realizer (offline)</option>
-              <option value="ollama">Local Ollama (${this.config.model})</option>
-            </select>
-          </label>
+          <en-select id="road-provider" label="Realizer" .value=${this.config.provider} ?disabled=${preparing} @en-change=${this.onProviderChange}>
+            <en-select-option value="mock">Built-in compliant realizer (offline)</en-select-option>
+            <en-select-option value="ollama">Local Ollama (${this.config.model})</en-select-option>
+          </en-select>
           ${isOllama
             ? html`
-              <label class="field">Ollama Base URL
-                <input id="road-base-url" type="url" .value=${this.config.baseUrl} ?disabled=${preparing} placeholder=${DEFAULT_OLLAMA_BASE_URL} @change=${this.onBaseUrlChange} />
-              </label>
-              <label class="field">Optional style note
-                <input id="road-style-text" type="text" maxlength=${MAX_STYLE_CHARS} .value=${this.config.styleText} ?disabled=${preparing} placeholder="e.g. lyrical tango, angular" @change=${this.onStyleChange} />
-              </label>
-              ${this.nonLoopbackWarning ? html`<p class="notice" style="margin:0">This Base URL points to a non-local host. Clicking Prepare sends score context to that server.</p>` : ''}
+              <en-text-field id="road-base-url" type="url" label="Ollama Base URL" .value=${this.config.baseUrl} ?disabled=${preparing} placeholder=${DEFAULT_OLLAMA_BASE_URL} @en-change=${this.onBaseUrlChange}></en-text-field>
+              <en-text-field id="road-style-text" type="text" label="Optional style note" maxlength=${MAX_STYLE_CHARS} .value=${this.config.styleText} ?disabled=${preparing} placeholder="e.g. lyrical tango, angular" @en-change=${this.onStyleChange}></en-text-field>
+              ${this.nonLoopbackWarning ? html`<en-alert class="notice" variant="warning" open style="margin:0">This Base URL points to a non-local host. Clicking Prepare sends score context to that server.</en-alert>` : ''}
             `
             : ''}
           <h3 class="section-heading">Practical range per staff</h3>
@@ -311,16 +339,12 @@ export class RoadListenControls extends LitElement {
               return html`
                 <div class="staff-range-row">
                   <strong>${staff.label}</strong>
-                  <label class="field">Lowest
-                    <select aria-label=${`${staff.label} lowest pitch`} .value=${String(range.minMidi)} ?disabled=${preparing} @change=${(e: Event) => this.onRangeChange(staff.id, 'minMidi', e)}>
-                      ${PITCH_OPTIONS.map(opt => html`<option value=${String(opt.midi)} ?selected=${opt.midi === range.minMidi}>${opt.label}</option>`)}
-                    </select>
-                  </label>
-                  <label class="field">Highest
-                    <select aria-label=${`${staff.label} highest pitch`} .value=${String(range.maxMidi)} ?disabled=${preparing} @change=${(e: Event) => this.onRangeChange(staff.id, 'maxMidi', e)}>
-                      ${PITCH_OPTIONS.map(opt => html`<option value=${String(opt.midi)} ?selected=${opt.midi === range.maxMidi}>${opt.label}</option>`)}
-                    </select>
-                  </label>
+                  <en-select label="Lowest" aria-label=${`${staff.label} lowest pitch`} .value=${String(range.minMidi)} ?disabled=${preparing} @en-change=${(e: Event) => this.onRangeChange(staff.id, 'minMidi', e)}>
+                    ${PITCH_OPTIONS.map(opt => html`<en-select-option value=${String(opt.midi)}>${opt.label}</en-select-option>`)}
+                  </en-select>
+                  <en-select label="Highest" aria-label=${`${staff.label} highest pitch`} .value=${String(range.maxMidi)} ?disabled=${preparing} @en-change=${(e: Event) => this.onRangeChange(staff.id, 'maxMidi', e)}>
+                    ${PITCH_OPTIONS.map(opt => html`<en-select-option value=${String(opt.midi)}>${opt.label}</en-select-option>`)}
+                  </en-select>
                 </div>
               `;
             })}
@@ -328,9 +352,9 @@ export class RoadListenControls extends LitElement {
           <p class="help">Settings apply to this Listen session only and never modify your score. Ranges allow up to ±3 semitones of soft headspace if needed to fit the written contour.</p>
         </div>
         <div class="panel-footer">
-          <button id="road-download-evals" type="button" class="quiet" ?disabled=${this.evalCount === 0} @click=${() => this.emit('road-download-evals')}>
+          <en-button id="road-download-evals" variant="ghost" class="quiet" ?disabled=${this.evalCount === 0} @click=${() => this.emit('road-download-evals')}>
             Download evals (JSON)${this.evalCount > 0 ? ` (${this.evalCount})` : ''}
-          </button>
+          </en-button>
         </div>
       </aside>
     `;

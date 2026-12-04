@@ -2,12 +2,12 @@ import {
   add, durationTime, meterTime, multiply, parseDuration, parseMeter,
   parsePitch, rational, validateClef, validateKey, validatePitchDirection, validateScore,
   parseHarmonyInterval, validateArticulationType, validateOrnamentType,
-} from '../model/index';
+} from '../model/index.js';
 import type {
   Annotation, Clef, Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational,
   Score, Staff, StaffNotation, Tuplet, Voice,
-} from '../model/types';
-import { isKnownAttribute, MUSIC_ATTRIBUTES } from './attributes';
+} from '../model/types.js';
+import { isKnownAttribute, MUSIC_ATTRIBUTES } from './attributes.js';
 
 export interface ReadScoreResult {
   readonly score: Score;

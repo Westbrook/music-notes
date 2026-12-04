@@ -1,4 +1,6 @@
 import { css, html, LitElement } from 'lit';
+import '@en-reve/elements/define/alert.js';
+import '@en-reve/elements/define/button.js';
 
 export interface OfflineState {
   message: string;
@@ -141,14 +143,11 @@ export function _setOfflineTestHooks(options: { container?: ServiceWorkerContain
 class OfflineStatus extends LitElement {
   static override styles = css`
     :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    button {
-      font: inherit; font-weight: 550; min-height: 36px; padding: 4px 10px;
-      border-radius: 6px; border: 1px solid var(--author-border, #c8cdd4);
-      background: var(--author-surface, #fff); color: var(--author-control-ink, #20252b);
-      cursor: pointer;
+    en-button::part(control) {
+      min-height: 36px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
     }
-    button:hover:not(:disabled) { background: var(--accent-soft, #e8edf2); }
-    button:focus-visible { outline: 2px solid var(--author-focus, #175c96); outline-offset: 2px; }
   `;
 
   private current: OfflineState = { ...state };
@@ -168,7 +167,7 @@ class OfflineStatus extends LitElement {
 
   protected override render() {
     return html`<span role="status">${this.current.message}</span>${this.current.updateReady
-      ? html`<button type="button" ?disabled=${this.current.applying} @click=${applyWaitingUpdate}>${this.current.applying ? 'Updating…' : 'Reload to update'}</button>`
+      ? html`<en-button variant="secondary" ?disabled=${this.current.applying} @click=${applyWaitingUpdate}>${this.current.applying ? 'Updating…' : 'Reload to update'}</en-button>`
       : ''}`;
   }
 }
@@ -178,24 +177,26 @@ class UpdateBanner extends LitElement {
   static override styles = css`
     :host { display: block; }
     :host([hidden]) { display: none !important; }
+    en-alert {
+      --en-alert-background: var(--author-warning-surface, #fff5df);
+      --en-alert-border-color: var(--author-divider, #d8dde3);
+      --en-alert-color: var(--author-ink, #20252b);
+    }
+    en-alert::part(base) {
+      border-radius: 0;
+      border-inline: 0;
+      border-top: 0;
+      padding: 8px 16px;
+    }
     .banner {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px 16px; padding: 8px 16px;
-      background: var(--author-warning-surface, #fff5df);
-      border-bottom: 1px solid var(--author-divider, #d8dde3);
-      color: var(--author-ink, #20252b); font-size: 0.875rem;
+      gap: 8px 16px; width: 100%; font-size: 0.875rem;
     }
     .actions { display: flex; align-items: center; gap: 8px; }
-    button {
-      font: inherit; font-size: 0.84rem; font-weight: 550; min-height: 44px; padding: 8px 13px;
-      border-radius: 6px; border: 1px solid var(--author-border, #c8cdd4); cursor: pointer;
+    en-button::part(control) {
+      font-size: 0.84rem;
+      padding: 8px 13px;
     }
-    .primary { background: var(--accent, #20252b); border-color: var(--accent, #20252b); color: #fff; }
-    .primary:hover:not(:disabled) { background: var(--accent-hover, #17212b); }
-    .quiet { background: transparent; border-color: transparent; color: var(--author-control-ink, #20252b); }
-    .quiet:hover:not(:disabled) { background: var(--accent-soft, rgba(0, 0, 0, 0.06)); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    button:focus-visible { outline: 2px solid var(--author-focus, #175c96); outline-offset: 2px; }
   `;
 
   private current: OfflineState = { ...state };
@@ -221,15 +222,17 @@ class UpdateBanner extends LitElement {
   protected override render() {
     if (!this.current.updateReady || this.current.dismissed) return html``;
     return html`
-      <div class="banner" role="status" aria-live="polite">
-        <span>A new version of Music Notes is ready.</span>
-        <div class="actions">
-          <button type="button" class="primary" ?disabled=${this.current.applying} @click=${applyWaitingUpdate}>
-            ${this.current.applying ? 'Updating…' : 'Reload to update'}
-          </button>
-          <button type="button" class="quiet" ?disabled=${this.current.applying} @click=${dismissWaitingUpdate}>Later</button>
+      <en-alert variant="warning" announcement="polite" open>
+        <div class="banner">
+          <span>A new version of Music Notes is ready.</span>
+          <div class="actions">
+            <en-button variant="primary" class="primary" ?disabled=${this.current.applying} @click=${applyWaitingUpdate}>
+              ${this.current.applying ? 'Updating…' : 'Reload to update'}
+            </en-button>
+            <en-button variant="ghost" class="quiet" ?disabled=${this.current.applying} @click=${dismissWaitingUpdate}>Later</en-button>
+          </div>
         </div>
-      </div>
+      </en-alert>
     `;
   }
 }

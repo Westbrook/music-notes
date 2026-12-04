@@ -58,13 +58,18 @@ export class AuthorWorkspaceFrame extends LitElement {
     ::slotted([slot="score"]:focus-visible) { outline-offset: -3px; }
     ::slotted([slot="tools"]) { grid-area: score; justify-self: start; z-index: 1; }
     ::slotted([slot="palette"]), ::slotted([slot="listen"]), ::slotted([slot="read"]) { grid-area: dock; }
-    /* The sheet hides its same-width paper without changing engraving width. */
-    :host([tools-presentation="sheet"]) ::slotted([slot="score"]) { visibility: hidden; pointer-events: none; }
+    /* Keep the score mounted and visible beneath the hovering narrow-screen panel. */
+    :host([tools-presentation="sheet"]) ::slotted([slot="score"]) { pointer-events: none; }
     :host([tools-presentation="side"]) ::slotted([slot="tools"]) {
       width: var(--tools-pane-width);
       margin-inline-start: calc(var(--writing-frame-width) + var(--writing-frame-gap));
     }
-    :host([tools-presentation="sheet"]) ::slotted([slot="tools"]) { width: 100%; margin-inline-start: 0; }
+    :host([tools-presentation="sheet"]) ::slotted([slot="tools"]) {
+      justify-self: end;
+      width: min(420px, calc(100% - 20px));
+      margin-inline-start: 0;
+      margin-inline-end: calc(10px + var(--music-ui-safe-right, 0px));
+    }
     :host([tools-presentation="closed"]) ::slotted([slot="tools"]) { display: none !important; }
     :host([mode="listen"]) ::slotted([slot="score"]) { width: min(960px, 100%); }
     :host(:not([mode="write"])) ::slotted([slot="tools"]),

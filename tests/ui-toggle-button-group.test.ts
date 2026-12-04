@@ -31,8 +31,18 @@ async function mount(width: number, overflowAt?: number): Promise<MusicToggleBut
   return group;
 }
 
-function buttons(group: MusicToggleButtonGroup): HTMLButtonElement[] {
-  return [...group.shadowRoot!.querySelectorAll<HTMLButtonElement>('.controls > button')];
+type ToggleButtonHost = HTMLElement & { disabled: boolean; pressed: boolean | 'mixed' };
+
+function buttons(group: MusicToggleButtonGroup): ToggleButtonHost[] {
+  return [...group.shadowRoot!.querySelectorAll<ToggleButtonHost>('.controls > en-toggle-button')];
+}
+
+function buttonValue(button: ToggleButtonHost): string {
+  return button.dataset.value ?? '';
+}
+
+function buttonPressed(button: ToggleButtonHost): string {
+  return button.shadowRoot?.querySelector('button')?.getAttribute('aria-pressed') ?? String(button.pressed);
 }
 
 function picker(group: MusicToggleButtonGroup): HTMLSelectElement | null {
@@ -45,9 +55,9 @@ function menuValues(group: MusicToggleButtonGroup): string[] {
 
 function expectOneSelection(group: MusicToggleButtonGroup, value: string): void {
   expect(group.value).toBe(value);
-  const selectedButtons = buttons(group).filter(button => button.getAttribute('aria-pressed') === 'true');
-  const selectedOptions = [...(picker(group)?.selectedOptions ?? [])].filter(option => !option.hidden);
-  expect([...selectedButtons, ...selectedOptions].map(control => control.value)).toEqual([value]);
+  const selectedButtons = buttons(group).filter(button => buttonPressed(button) === 'true').map(buttonValue);
+  const selectedOptions = [...(picker(group)?.selectedOptions ?? [])].filter(option => !option.hidden).map(option => option.value);
+  expect([...selectedButtons, ...selectedOptions]).toEqual([value]);
 }
 
 beforeEach(() => {
@@ -103,16 +113,16 @@ describe('responsive single-selection button groups', () => {
 
   it('caps the visible prefix before fitting additional items into overflow and restores it on expansion', async () => {
     const group = await mount(500, 3);
-    expect(buttons(group).map(button => button.value)).toEqual(['-1', '0', '1']);
+    expect(buttons(group).map(buttonValue)).toEqual(['-1', '0', '1']);
     expect(menuValues(group)).toEqual(['-2', '2']);
     availableWidth = 135;
     notifyResize(); await settle(group);
-    expect(buttons(group).map(button => button.value)).toEqual(['-1', '0']);
+    expect(buttons(group).map(buttonValue)).toEqual(['-1', '0']);
     expect(menuValues(group)).toEqual(['1', '-2', '2']);
     expectOneSelection(group, '0');
     availableWidth = 500;
     notifyResize(); await settle(group);
-    expect(buttons(group).map(button => button.value)).toEqual(['-1', '0', '1']);
+    expect(buttons(group).map(buttonValue)).toEqual(['-1', '0', '1']);
     expect(menuValues(group)).toEqual(['-2', '2']);
     expectOneSelection(group, '0');
   });
@@ -205,7 +215,7 @@ describe('responsive single-selection button groups', () => {
     buttons(group)[0].click(); await settle(group);
     expectOneSelection(group, '0');
     expect(group.shadowRoot!.querySelector('[role="group"]')!.getAttribute('aria-label')).toBe('Accidentals');
-    expect(buttons(group)[2].tabIndex).toBe(0);
+    expect(buttons(group)[2].shadowRoot!.querySelector('button')!.tabIndex).toBe(0);
     expect(picker(group)!.tabIndex).toBe(0);
     group.disabled = true; await settle(group);
     expect(buttons(group).every(button => button.disabled)).toBe(true);
@@ -248,7 +258,7 @@ describe('responsive single-selection button groups', () => {
 describe('optional toggle-off selection', () => {
   function expectInactive(group: MusicToggleButtonGroup, value: string): void {
     expect(group.value).toBe(value);
-    expect(buttons(group).every(button => button.getAttribute('aria-pressed') === 'false')).toBe(true);
+    expect(buttons(group).every(button => buttonPressed(button) === 'false')).toBe(true);
     expect(picker(group)?.dataset.selected ?? 'false').toBe('false');
   }
 
@@ -268,10 +278,10 @@ describe('optional toggle-off selection', () => {
 
     buttons(group)[0].click(); await settle(group);
     expect(group.value).toBe('-1');
-    expect(buttons(group)[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttonPressed(buttons(group)[0])).toBe('true');
     buttons(group)[2].click(); await settle(group);
     expect(group.value).toBe('1');
-    expect(buttons(group).filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.value)).toEqual(['1']);
+    expect(buttons(group).filter(button => buttonPressed(button) === 'true').map(buttonValue)).toEqual(['1']);
     buttons(group)[2].click(); await settle(group);
     expectInactive(group, '0');
     buttons(group)[1].click(); await settle(group);
@@ -290,14 +300,13 @@ describe('optional toggle-off selection', () => {
     expect(group.value).toBe('-2');
     expect(picker(group)!.dataset.selected).toBe('true');
     expect(picker(group)!.getAttribute('aria-label')).toContain('Alteration -2');
-    expect(picker(group)!.querySelector('option[value="-2"]')!.textContent).toContain('(selected)');
-    // Returning to the placeholder makes this same choice a new native change.
-    expect(picker(group)!.selectedOptions[0].hidden).toBe(true);
+    expect(picker(group)!.value).toBe('-2');
+    expect(picker(group)!.querySelector('option[value="-2"]')!.textContent).not.toContain('(selected)');
     expect(events).toEqual(['input', 'change']);
 
     pick(group, '-2'); await settle(group);
     expectInactive(group, '0');
-    expect(picker(group)!.querySelector('option[value="-2"]')!.textContent).not.toContain('(selected)');
+    expect(picker(group)!.value).toBe('0');
     expect(events).toEqual(['input', 'change', 'input', 'change']);
     pick(group, '0'); await settle(group);
     expectInactive(group, '0');
@@ -346,7 +355,7 @@ describe('accepted selection values', () => {
     const group = await mount(500,3);
     group.mixed=true; group.value=''; await settle(group);
     expect(group.value).toBe('');
-    expect(buttons(group).every(button=>button.getAttribute('aria-pressed')==='false')).toBe(true);
+    expect(buttons(group).every(button=>buttonPressed(button)==='false')).toBe(true);
     expect(picker(group)!.getAttribute('aria-label')).toContain('Mixed');
     buttons(group)[1].click(); await settle(group);
     expect(group.mixed).toBe(false); expect(group.value).toBe('0');
@@ -354,7 +363,7 @@ describe('accepted selection values', () => {
   it('reports independent and mixed toggles without overwriting their accepted states', async () => {
     const group=await mount(500,3);
     group.choiceStates={'-1':'true','0':'mixed','-2':'true'};await settle(group);
-    expect(buttons(group).map(button=>button.getAttribute('aria-pressed'))).toEqual(['true','mixed','false']);
+    expect(buttons(group).map(buttonPressed)).toEqual(['true','mixed','false']);
     const changes:string[]=[];group.addEventListener('change',event=>changes.push((event as CustomEvent).detail.value));
     buttons(group)[0].click();buttons(group)[1].click();await settle(group);
     const select=picker(group)!;select.value='-2';select.dispatchEvent(new Event('change',{bubbles:true}));await settle(group);
@@ -385,9 +394,9 @@ describe('accepted selection values', () => {
     group.minVisible = 2;
     group.value = 'note';
     await settle(group);
-    expect(buttons(group).map(button => button.value)).toEqual(['note', 'rest']);
+    expect(buttons(group).map(buttonValue)).toEqual(['note', 'rest']);
     expect(picker(group)).toBeNull();
-    expect(buttons(group)[0].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons(group)[1].getAttribute('aria-pressed')).toBe('false');
+    expect(buttonPressed(buttons(group)[0])).toBe('true');
+    expect(buttonPressed(buttons(group)[1])).toBe('false');
   });
 });
