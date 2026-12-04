@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EditorSession } from '../src/authoring/editor.js';
 import { createProject } from '../src/authoring/project.js';
 import { SelectionControls } from '../src/authoring/selection-controls.js';
+import { isControlDisabled } from '../src/ui/control-state.js';
 import type { SelectionControlsState } from '../src/authoring/selection-controls.js';
 import type { AuthorCommand, ViewMode } from '../src/authoring/types.js';
 import { add, meterTime, pitchText, rational, subtract } from '../src/model/index.js';
@@ -179,6 +180,12 @@ function key(element: HTMLElement, value: string): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { key: value, bubbles: true, composed: true, cancelable: true });
   element.dispatchEvent(event);
   return event;
+}
+
+/** en-button hosts forward focus and activation to their inner control; assert on that. */
+function focusableButton(element: HTMLElement): HTMLElement | null {
+  return element.localName === 'en-button' || element.localName === 'en-toggle-button'
+    ? element.shadowRoot?.querySelector('button') ?? null : element;
 }
 
 /** Deliver the native button activation omitted by Happy DOM, unless the handler owns it. */
@@ -652,7 +659,7 @@ describe('SelectionControls accepted values and musical transactions', () => {
       expect([h.button(pairedId), h.field('selection-articulation')]).toContain(focused);
       expect(h.panel('shared').contains(focused)).toBe(true);
       expect(focused.matches(':disabled')).toBe(false); expect(visible(focused)).toBe(true);
-      expect(focused.isConnected).toBe(true); expect(focused.tabIndex).toBeGreaterThanOrEqual(0);
+      expect(focused.isConnected).toBe(true); expect(focusableButton(focused)?.tabIndex ?? -1).toBeGreaterThanOrEqual(0);
     }
     expect(h.execute).toHaveBeenCalledTimes(2); expect(h.session.revision).toBe(2);
   });
@@ -1067,7 +1074,7 @@ describe('SelectionControls direct Pitch chooser actions', () => {
     expect([...selector.options].filter(option => option.value !== '')).toHaveLength(9);
     const group = control('selection-chooser-accidentals');
     for (const id of chooserAccidentalIds) {
-      const button = h.button(id); expect(group.contains(button)).toBe(true); expect(button.type).toBe('button');
+      const button = h.button(id); expect(group.contains(button)).toBe(true); expect((focusableButton(button) as HTMLButtonElement | null)?.type).toBe('button');
       expect(button.closest('select')).toBeNull(); expect(button.getAttribute('role')).not.toBe('radio');
     }
     const sharp = h.button('selection-chooser-sharp'); sharp.focus(); sharp.click();
@@ -1311,7 +1318,7 @@ describe('SelectionControls binding, focus, and surface lifecycle', () => {
   it('recovers owned fallback chooser focus without scrolling on geometry cancellation and does not steal unrelated focus', () => {
     const h = fixture(); const before = h.session.project; h.open('value');
     const duration = h.field('selection-duration'); duration.focus();
-    const related = [...h.toolbar.querySelectorAll<HTMLButtonElement>('button')].filter(button => visible(button) && !button.disabled);
+    const related = [...h.toolbar.querySelectorAll<HTMLButtonElement>('button, en-button')].filter(button => visible(button) && !isControlDisabled(button));
     const focusCalls = new Map(related.map(button => [button, vi.spyOn(button, 'focus')]));
     expect(h.controls.cancel('geometry')).toBe(true);
     const focused = document.activeElement as HTMLButtonElement;
@@ -1344,7 +1351,7 @@ describe('SelectionControls binding, focus, and surface lifecycle', () => {
     expect(h.event().pitches[0].alter).toBe(1); expect(h.execute).toHaveBeenCalledOnce();
     const flat = h.button('selection-flat'); flat.focus(); activateKey(flat, 'Enter');
     expect(h.event().pitches[0].alter).toBe(-1); expect(h.execute).toHaveBeenCalledTimes(2);
-    const tabStops = [...h.toolbar.querySelectorAll<HTMLElement>('button'), ...[...h.toolbar.querySelectorAll('music-toggle-button-group')].flatMap(group => [...group.shadowRoot!.querySelectorAll<HTMLElement>('.controls > button')])].filter(button => visible(button) && !button.matches(':disabled') && button.tabIndex === 0);
+    const tabStops = [...h.toolbar.querySelectorAll<HTMLElement>('button, en-button'), ...[...h.toolbar.querySelectorAll('music-toggle-button-group')].flatMap(group => [...group.shadowRoot!.querySelectorAll<HTMLElement>('.controls > en-toggle-button, .controls > button')])].filter(button => visible(button) && !isControlDisabled(button) && button.tabIndex === 0);
     expect(tabStops).toHaveLength(1);
   });
 

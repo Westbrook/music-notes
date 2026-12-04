@@ -1,4 +1,4 @@
-import type { Rational } from './types';
+import type { Rational } from './types.js';
 
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 

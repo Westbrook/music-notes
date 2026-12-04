@@ -66,7 +66,7 @@ async function select(id: string, modifiers: { ctrlKey?: boolean; shiftKey?: boo
 async function key(value: string, id = 'score-editor', options: KeyboardEventInit = {}): Promise<KeyboardEvent> {
   const target = el(id); expect(available(target), `#${id} must be available for keyboard input`).toBe(true); target.focus({ preventScroll: true });
   const event = new KeyboardEvent('keydown', { key: value, bubbles: true, composed: true, cancelable: true, ...options }); target.dispatchEvent(event);
-  if ((value === ' ' || value === 'Enter') && target instanceof HTMLButtonElement && (target.getRootNode() as ShadowRoot).host?.localName === 'music-toggle-button-group' && !event.defaultPrevented) target.click();
+  if ((value === ' ' || value === 'Enter') && (target instanceof HTMLButtonElement || target.localName === 'en-toggle-button') && (target.getRootNode() as ShadowRoot).host?.localName === 'music-toggle-button-group' && !event.defaultPrevented) target.click();
   await flush(); return event;
 }
 function mount(): AuthorWorkspace {

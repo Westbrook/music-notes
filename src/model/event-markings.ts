@@ -1,4 +1,4 @@
-import type { ArticulationType, HarmonyInterval, IntervalNumber, MarkingPlacement, OrnamentType } from './types';
+import type { ArticulationType, HarmonyInterval, IntervalNumber, MarkingPlacement, OrnamentType } from './types.js';
 
 export const ARTICULATION_TYPES: readonly ArticulationType[] = Object.freeze([
   'accent', 'staccato', 'tenuto', 'marcato', 'staccatissimo', 'fermata',

@@ -1,4 +1,5 @@
 import { composedAncestors, composedContains, isRenderedInParent } from '../ui/composed-dom.js';
+import { isControlDisabled } from '../ui/control-state.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot } from './control-scope.js';
 
@@ -14,19 +15,19 @@ const surfaceTriggers = new Map<string, readonly string[]>([
   ['pointer-recovery', ['location-trigger', 'active-part-label']],
 ]);
 
-const focusable = 'button, input, select, textarea, a[href], area[href], summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
+const focusable = 'button, en-button, en-toggle-button, input, select, textarea, a[href], area[href], summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
 /** Recheck the actual node after closing; a reused ID never replaces an invoker. */
 export function canRestoreConfirmationFocus(element: Element | null | undefined, root: Document): element is HTMLElement {
   const HTMLElementClass = root.defaultView?.HTMLElement ?? HTMLElement;
   if (!(element instanceof HTMLElementClass) || !element.isConnected || element.ownerDocument !== root
-    || !element.matches(focusable) || element.matches('input[type="hidden"], :disabled')) return false;
+    || !element.matches(focusable) || element.matches('input[type="hidden"]') || isControlDisabled(element)) return false;
 
   // Disabled fieldsets and their first-legend exception are native logical-DOM
   // rules: slots must neither introduce nor remove form-control disabledness.
   for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
     if (ancestor.getAttribute('aria-disabled') === 'true') return false;
-    if (ancestor.tagName === 'FIELDSET' && ancestor.hasAttribute('disabled') && element.matches('button, input, select, textarea')) {
+    if (ancestor.tagName === 'FIELDSET' && ancestor.hasAttribute('disabled') && element.matches('button, en-button, en-toggle-button, input, select, textarea')) {
       const legend: Element | undefined = Array.from(ancestor.children).find(child => child.tagName === 'LEGEND');
       if (!legend?.contains(element)) return false;
     }
@@ -87,7 +88,7 @@ export function confirmationReturnTarget(active: Element | null, root: ControlRo
     // A button's visible label or icon may be supplied instead of the button.
     // Do not turn arbitrary non-focusable score content into a new invoker.
     for (const invoker of [active, ...composedAncestors(active)]) {
-      if (invoker.matches('button, a[href], summary')) {
+      if (invoker.matches('button, en-button, en-toggle-button, a[href], summary')) {
         if (scope.contains(invoker) && persistentTarget(invoker, ownerDocument)) return invoker;
         break;
       }

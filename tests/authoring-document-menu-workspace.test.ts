@@ -109,8 +109,8 @@ async function click(id: string): Promise<MouseEvent> {
   const action = button.getAttribute('popovertargetaction');
   const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true });
   button.dispatchEvent(event);
-  if (native && target === 'document-menu') {
-    // Deliberately supply only the browser's declarative activation boundary.
+  if (native && target === 'document-menu' && button.tagName === 'BUTTON') {
+    // Native <button popovertarget> relies on UA declarative activation.
     expect(event.defaultPrevented, 'Author must not replace native popover activation').toBe(false);
     if (action === 'hide' || action !== 'show' && native.isOpen()) native.hide();
     else native.show(button);

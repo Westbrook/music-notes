@@ -27,6 +27,7 @@ import {
 } from './road-realization-ollama.js';
 import type { RoadListenControls } from './road-listen-controls.js';
 import './road-listen-controls.js';
+import { setControlDisabled } from '../ui/control-state.js';
 import type { AuthorProject } from './types.js';
 import type { Score } from '../model/types.js';
 
@@ -432,10 +433,10 @@ export class ListenController {
     const rendering = this.state.kind === 'rendering';
     const preparing = this.state.kind === 'preparing';
     const enabled = !!this.plan && !rendering && !preparing && this.options.snapshot().active;
-    this.options.control<HTMLButtonElement>('listen-play').disabled = !enabled;
+    setControlDisabled(this.options.control<HTMLButtonElement>('listen-play'), !enabled);
     this.options.control('listen-play').textContent = this.source ? 'Pause' : this.offset > 0 ? 'Resume' : 'Play';
-    this.options.control<HTMLButtonElement>('listen-stop').disabled = !this.source && this.offset === 0 && !rendering;
-    this.options.control<HTMLButtonElement>('listen-download').disabled = !enabled;
+    setControlDisabled(this.options.control<HTMLButtonElement>('listen-stop'), !this.source && this.offset === 0 && !rendering);
+    setControlDisabled(this.options.control<HTMLButtonElement>('listen-download'), !enabled);
   }
   private position(): number { return this.source && this.context ? Math.min(this.plan?.duration ?? 0, this.offset + this.context.currentTime - this.started) : this.offset; }
   private updatePosition(): void {

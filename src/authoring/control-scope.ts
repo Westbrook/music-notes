@@ -57,6 +57,12 @@ export class ControlScope {
       const local = activeElement(root);
       if (local && (!focused || composedContains(focused, local))) focused = local;
     }
+    // en-button forwards focus to its inner control; the host owns that focus
+    // and is the element controllers bind to (id, listeners, disabled state).
+    if (focused && focused.getRootNode().nodeType === 11) {
+      const host = (focused.getRootNode() as ShadowRoot).host;
+      if (host.localName === 'en-button' || host.localName === 'en-toggle-button') focused = host;
+    }
     return focused;
   }
 

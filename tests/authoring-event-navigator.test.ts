@@ -40,7 +40,7 @@ function fixture(parent: HTMLElement | ShadowRoot = document.body) {
   const fallback = document.createElement('button');
   fallback.textContent = 'Return to score';
   parent.append(navigator, fallback);
-  const button = (id: string): HTMLButtonElement => [...navigator.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')]
+  const button = (id: string): HTMLElement => [...navigator.shadowRoot!.querySelectorAll<HTMLElement>('en-button, button')]
     .find(node => node.dataset.sourceId === id)!;
   return { navigator, fallback, button };
 }
@@ -59,8 +59,8 @@ describe('MusicEventNavigator component', () => {
     expect(navigation.getAttribute('aria-label')).toBe('Staff, measure, voice, and event navigation');
     const note = button('note');
     expect(navigation.contains(note)).toBe(true);
-    expect(note).toBeInstanceOf(HTMLButtonElement);
-    expect(note.type).toBe('button');
+    expect(note.localName).toBe('en-button');
+    expect(note.shadowRoot?.querySelector('button')?.getAttribute('type')).toBe('button');
     expect(note.textContent).toBe('C4 · quarter · at 0');
     expect(note.getAttribute('aria-pressed')).toBe('false');
 
@@ -123,7 +123,7 @@ describe('MusicEventNavigator component', () => {
     await navigator.updateComplete;
 
     const root = navigator.shadowRoot!;
-    const annotation = root.querySelector('button')!;
+    const annotation = root.querySelector<HTMLElement>('en-button')!;
     expect(root.querySelector('[role="navigation"]')?.getAttribute('aria-label')).toBe(label);
     expect(annotation.textContent).toBe(`direction: ${text} · at 0`);
     expect(annotation.dataset.sourceId).toBe(sourceId);
@@ -168,7 +168,7 @@ describe('MusicEventNavigator component', () => {
     }, fallback);
 
     expect([...root.querySelectorAll('.event-voice-group')]).toEqual([groups[1], groups[0]]);
-    expect([...root.querySelectorAll('button')].map(node => node.dataset.sourceId)).toEqual(['c', 'b', 'a', 'turn', 'accent', 'direction', 'tempo']);
+    expect([...root.querySelectorAll<HTMLElement>('en-button')].map(node => node.dataset.sourceId)).toEqual(['c', 'b', 'a', 'turn', 'accent', 'direction', 'tempo']);
     for (const [id, original] of buttons) expect(button(id!)).toBe(original);
     expect(root.activeElement).toBe(accent);
     expect(accent.hasAttribute('aria-current')).toBe(false);

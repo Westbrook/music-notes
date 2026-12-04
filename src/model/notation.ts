@@ -1,4 +1,4 @@
-import type { PitchDirection } from './types';
+import type { PitchDirection } from './types.js';
 
 /** Directions are explicit instructions, never guessed from a missing value or a pitch. */
 export function validatePitchDirection(value: string): PitchDirection {

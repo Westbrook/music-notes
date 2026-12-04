@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "dist-lib",
+    "rootDir": "src",
+    // The app config allows .ts import specifiers for convenience; the library
+    // build does not need them and cannot emit with them.
+    "allowImportingTsExtensions": false,
+    // The music-* elements are browser code; no Vite or Node types.
+    "types": [],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["src/components", "src/dom", "src/model", "src/engraving"]
+}

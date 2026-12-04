@@ -174,7 +174,7 @@ describe('fixed writing intent keeps three musical owners separate', () => {
     mount(); await parkABC();
     for (const id of ['toggle-entry', 'select-mode']) expect(available(el(id)), `${id} stays available`).toBe(true);
     expect(el('toggle-entry').textContent).toMatch(/Write notes/i);
-    expect([...el('workspace-mode-slot').querySelectorAll<HTMLButtonElement>('button')].filter(available).map(button => button.id)).toEqual(['toggle-entry', 'select-mode']);
+    expect([...el('workspace-mode-slot').querySelectorAll<HTMLButtonElement>('en-button, button')].filter(available).map(button => button.id)).toEqual(['toggle-entry', 'select-mode']);
     expect(document.querySelectorAll('#toggle-entry')).toHaveLength(1); expect(document.querySelectorAll('#select-mode')).toHaveLength(1);
   });
   it('clicking active Write notes only returns score focus and explicit Select parks the same destination', async () => {

@@ -54,8 +54,8 @@ describe('MusicSourceEditor component', () => {
     expect(view.input.disabled).toBe(false);
     expect(view.apply.disabled).toBe(true);
     expect(view.revert.disabled).toBe(true);
-    expect(view.apply.type).toBe('button');
-    expect(view.revert.type).toBe('button');
+    expect(view.apply.shadowRoot?.querySelector('button')?.getAttribute('type')).toBe('button');
+    expect(view.revert.shadowRoot?.querySelector('button')?.getAttribute('type')).toBe('button');
     expectClear(view);
 
     const supplied = Object.freeze(state());

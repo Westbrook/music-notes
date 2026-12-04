@@ -51,12 +51,19 @@ async function prepare(element: HTMLElement): Promise<void> {
     }
   }
   expect(element.hidden, `#${element.id} is visible`).toBe(false);
-  expect(element.matches(':disabled'), `#${element.id} is enabled`).toBe(false);
+  const disabled = element.localName === 'en-button' || element.localName === 'en-toggle-button'
+    ? (element as HTMLElement & { disabled?: boolean }).disabled === true
+    : element.matches(':disabled');
+  expect(disabled, `#${element.id} is enabled`).toBe(false);
 }
 
 async function click(id: string): Promise<void> {
   const button = control<HTMLButtonElement>(id);
-  expect(button).toBeInstanceOf(HTMLButtonElement);
+  if (button.localName === 'en-button' || button.localName === 'en-toggle-button') {
+    expect(button.shadowRoot?.querySelector('button')).not.toBeNull();
+  } else {
+    expect(button).toBeInstanceOf(HTMLButtonElement);
+  }
   await prepare(button);
   button.click();
   await flush();
@@ -84,7 +91,10 @@ async function select(id: string): Promise<void> {
 
 async function expectIcon(id: string, expected: string, label: string | RegExp): Promise<HTMLElement> {
   const button = control<HTMLButtonElement>(id);
-  expect(button.type).toBe('button');
+  const type = button.localName === 'en-button' || button.localName === 'en-toggle-button'
+    ? button.shadowRoot?.querySelector('button')?.getAttribute('type')
+    : button.type;
+  expect(type).toBe('button');
   const content = button.querySelector<MusicButtonContent>('music-button-content');
   if (content) await content.updateComplete;
   else expect(button.classList.contains('control')).toBe(true);

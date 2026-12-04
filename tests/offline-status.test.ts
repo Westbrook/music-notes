@@ -69,7 +69,7 @@ describe('offline update banner and status', () => {
 
     expect(banner.hidden).toBe(true);
     expect(status.shadowRoot?.textContent).toContain('Ready for offline use');
-    expect(status.shadowRoot?.querySelector('button')).toBeNull();
+    expect(status.shadowRoot?.querySelector('en-button')).toBeNull();
 
     const nextWorker = createWorker('installing');
     harness.dispatchUpdateFound(nextWorker);
@@ -83,22 +83,22 @@ describe('offline update banner and status', () => {
 
     expect(banner.hidden).toBe(false);
     expect(banner.shadowRoot?.textContent).toContain('A new version of Music Notes is ready.');
-    expect(status.shadowRoot?.querySelector('button')?.textContent?.trim()).toBe('Reload to update');
+    expect(status.shadowRoot?.querySelector('en-button')?.textContent?.trim()).toBe('Reload to update');
 
     // Dismissing the banner hides it without applying the update; offline-status still offers Reload.
-    const buttons = [...banner.shadowRoot!.querySelectorAll('button')];
+    const buttons = [...banner.shadowRoot!.querySelectorAll<HTMLElement>('en-button')];
     buttons.find(btn => btn.textContent?.trim() === 'Later')!.click();
     await banner.updateComplete;
     expect(banner.hidden).toBe(true);
     expect(nextWorker.postMessage).not.toHaveBeenCalled();
-    expect(status.shadowRoot?.querySelector('button')?.textContent?.trim()).toBe('Reload to update');
+    expect(status.shadowRoot?.querySelector('en-button')?.textContent?.trim()).toBe('Reload to update');
 
     // Unrequested controllerchange does not reload the page.
     harness.dispatchControllerChange();
     expect(reload).not.toHaveBeenCalled();
 
     // Clicking Reload to update posts apply-update and reloads once controllerchange fires.
-    status.shadowRoot!.querySelector('button')!.click();
+    status.shadowRoot!.querySelector<HTMLElement>('en-button')!.click();
     await status.updateComplete;
     expect(nextWorker.postMessage).toHaveBeenCalledExactlyOnceWith('apply-update');
     expect(reload).not.toHaveBeenCalled();
@@ -117,7 +117,7 @@ describe('offline update banner and status', () => {
     await banner.updateComplete;
 
     expect(banner.hidden).toBe(false);
-    const reloadButton = banner.shadowRoot!.querySelector('button.primary') as HTMLButtonElement;
+    const reloadButton = banner.shadowRoot!.querySelector('en-button.primary') as HTMLElement & { disabled: boolean };
     expect(reloadButton.textContent?.trim()).toBe('Reload to update');
     reloadButton.click();
     await banner.updateComplete;

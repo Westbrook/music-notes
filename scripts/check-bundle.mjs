@@ -24,7 +24,11 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // 1.0 kB gzip; Author measures about 643.6 kB gzip.
 // Live tuplet unit/duration readout in Relationships adds about 0.8 kB gzip;
 // Author measures about 644.6 kB gzip.
-const budgets = { 'index.html': 51_000, 'author.html': 645_000 };
+// The en-reve button/toggle-button/alert conversion and generated theme sheet add
+// about 26.2 kB gzip to Author (about 670.8 kB total; road-listen-controls en-*
+// elements stay lazy in listen-controller); the packaging work moves surface CSS
+// into a TypeScript module, adding about 1.2 kB gzip to the workbook (about 52.1 kB).
+const budgets = { 'index.html': 53_000, 'author.html': 672_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;

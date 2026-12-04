@@ -5,6 +5,9 @@ import { offlineApp } from './build/offline.js';
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'pages' ? '/music-notes/' : '/',
+  resolve: {
+    dedupe: ['lit', 'lit-html', 'lit-element', '@lit/reactive-element'],
+  },
   plugins: [offlineApp(), {
     name: 'local-progress-report',
     apply: 'serve',

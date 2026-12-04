@@ -2,6 +2,7 @@ import { setControlLabel } from '../ui/control-content.js';
 import { compare, formatRational, rational } from '../model/index.js';
 import type { Annotation, Duration, Measure, MusicEvent, Staff } from '../model/types.js';
 import { renderNativeCheckboxes } from '../ui/native-checkboxes.js';
+import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
 import { renderNativeOptions } from '../ui/native-options.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
@@ -839,17 +840,17 @@ export class MarkingsEditor {
       const button = this.scope.getElementById(id) as HTMLButtonElement | null;
       if (!button) continue;
       button.hidden = !visible;
-      button.disabled = !ready || (id === 'remove-annotation' && snapshot.dirty);
+      setControlDisabled(button, !ready || (id === 'remove-annotation' && snapshot.dirty));
     }
     const atSelection = this.scope.getElementById('annotation-at-selection') as HTMLButtonElement | null;
-    if (atSelection) atSelection.disabled = unavailable || !!this.collision || !context.event
-      || !location || location.measure.id !== context.measure.id || location.staff.id !== context.staff.id;
+    if (atSelection) setControlDisabled(atSelection, unavailable || !!this.collision || !context.event
+      || !location || location.measure.id !== context.measure.id || location.staff.id !== context.staff.id);
     const atStart = this.scope.getElementById('annotation-at-start') as HTMLButtonElement | null;
-    if (atStart) atStart.disabled = unavailable || !!this.collision;
+    if (atStart) setControlDisabled(atStart, unavailable || !!this.collision);
     const returnButton = this.scope.getElementById('return-annotation-draft') as HTMLButtonElement | null;
     if (returnButton) {
       returnButton.hidden = !snapshot.dirty || snapshot.matchesSelection;
-      returnButton.disabled = unavailable;
+      setControlDisabled(returnButton, unavailable);
     }
     const discardButton = this.scope.getElementById('discard-annotation-draft') as HTMLButtonElement | null;
     if (discardButton) discardButton.hidden = !snapshot.dirty && !unavailable && !this.pendingStart;
@@ -857,7 +858,7 @@ export class MarkingsEditor {
     if (reviewButton) {
       reviewButton.hidden = !(recipientConflict && !recipientConflict.missing)
         && (!formConflict || (!!this.collision && !this.hasOtherConflict(snapshot.conflicts)));
-      reviewButton.disabled = unavailable || !!recipientConflict?.missing;
+      setControlDisabled(reviewButton, unavailable || !!recipientConflict?.missing);
     }
     const newButton = this.scope.getElementById('new-annotation');
     if (newButton) {
@@ -890,7 +891,7 @@ export class MarkingsEditor {
     // Only the current and selected temporary targets are needed in this session.
     for (const id of this.newSeeds.keys()) if (id !== snapshot.targetId && id !== this.explicitTarget?.id) this.newSeeds.delete(id);
     if (focused && panel.contains(focused) && !panel.closest('[hidden], [inert]')
-      && (focused.hidden || focused.matches(':disabled') || focused.closest('label[hidden]'))) {
+      && (focused.hidden || isControlDisabled(focused) || focused.closest('label[hidden]'))) {
       const apply = this.scope.getElementById(editing ? 'update-annotation' : 'add-annotation') as HTMLButtonElement | null;
       const text = this.el<HTMLTextAreaElement>('annotation-text');
       const chooser = this.el<HTMLSelectElement>('annotation-select');

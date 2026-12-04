@@ -128,7 +128,7 @@ async function key(name: string, id = 'score-editor', options: KeyboardEventInit
   const element = control(id); element.focus({ preventScroll: true });
   const event = new KeyboardEvent('keydown', { key: name, bubbles: true, composed: true, cancelable: true, ...options });
   actions.push(`key:${id}:${name}`); element.dispatchEvent(event);
-  if ((name === ' ' || name === 'Enter') && element instanceof HTMLButtonElement && (element.getRootNode() as ShadowRoot).host?.localName === 'music-toggle-button-group' && !event.defaultPrevented) element.click();
+  if ((name === ' ' || name === 'Enter') && (element instanceof HTMLButtonElement || element.localName === 'en-toggle-button') && (element.getRootNode() as ShadowRoot).host?.localName === 'music-toggle-button-group' && !event.defaultPrevented) element.click();
   await flush(); return event;
 }
 function exactSelection() { return app!.session.selection; }

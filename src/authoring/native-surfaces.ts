@@ -1,13 +1,18 @@
 import { createPopoverPositioner } from './popover-position.js';
-import type { PopoverPositioner } from './popover-position.js';
+import type { PopoverPanelBounds, PopoverPositioner } from './popover-position.js';
 import { activeElement, composedAncestors, composedContains, composedParent, isRenderedInParent } from '../ui/composed-dom.js';
+import { isControlDisabled } from '../ui/control-state.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
 
 export interface NativeSurfacesOptions {
   readonly ids: readonly string[];
-  /** Small native menus that should follow the actual invoker for each opening. */
+  /** Native surfaces positioned relative to their invoker or panel work area. */
   readonly positionedIds?: readonly string[];
+  /** Optional per-surface work-area and gutter bounds for non-menu, non-dialog panels. */
+  readonly panelBounds?: (id: string, invoker: HTMLElement | null) => PopoverPanelBounds | undefined;
+  /** Surfaces allowed to stay open without a visible invoker (e.g., opened from another popover). */
+  readonly unanchoredIds?: readonly string[];
   /** Used only when closing a surface still owns focus and its invoker is unavailable. */
   readonly fallbackFocus?: () => HTMLElement | null;
   /** Return false to retain the closed surface. Inspection need not mutate music. */
@@ -51,6 +56,9 @@ function action(value: string | null): SurfaceAction {
 }
 
 function nativeTargetMatches(element: HTMLElement, panel: HTMLElement): boolean {
+  // en-button hosts are custom elements: they do not carry native popovertarget
+  // activation, so their click handler must drive the surface explicitly.
+  if (element.tagName !== 'BUTTON') return false;
   const root = element.getRootNode();
   return root === panel.getRootNode() && 'getElementById' in root
     && (root as Document | ShadowRoot).getElementById(panel.id) === panel;
@@ -58,7 +66,7 @@ function nativeTargetMatches(element: HTMLElement, panel: HTMLElement): boolean 
 
 function canFocus(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element?.isConnected
-    || element.matches(':disabled') || element.getAttribute('aria-disabled') === 'true') return false;
+    || isControlDisabled(element) || element.getAttribute('aria-disabled') === 'true') return false;
   for (const ancestor of [element, ...composedAncestors(element)]) {
     if (!isRenderedInParent(ancestor) || ancestor.matches('[hidden], [inert], [aria-hidden="true"]')) return false;
     if (ancestor.matches('dialog:not([open])')) return false;
@@ -95,11 +103,15 @@ export class NativeSurfaces {
     for (const id of positioned) {
       if (!options.ids.includes(id)) throw new Error(`Unmanaged positioned surface: ${id}`);
     }
-    for (const id of options.ids) this.register(this.scope.getElementById(id)!, undefined, positioned.has(id));
+    const unanchored = new Set(options.unanchoredIds);
+    for (const id of unanchored) {
+      if (!options.ids.includes(id)) throw new Error(`Unmanaged unanchored surface: ${id}`);
+    }
+    for (const id of options.ids) this.register(this.scope.getElementById(id)!, undefined, positioned.has(id), unanchored.has(id));
   }
 
   /** Register a known owned panel without walking arbitrary component trees. */
-  register(panel: HTMLElement, invokers?: readonly HTMLElement[], positioned = false): () => void {
+  register(panel: HTMLElement, invokers?: readonly HTMLElement[], positioned = false, allowUnanchored = false): () => void {
     if (this.disposed) throw new Error('Cannot register a surface after disposal.');
     const id = panel.id;
     if (!id || this.surfaces.has(id)) throw new Error('Native surface IDs must be nonempty and unique.');
@@ -115,12 +127,17 @@ export class NativeSurfaces {
     const surface: Surface = { id, panel, native, open: false, apiOpening: false, invoker: null, controls, positioning: false, abort: new AbortController() };
     this.surfaces.set(id, surface);
     if (native) {
-      if (positioned) surface.positioner = createPopoverPositioner({
-        panel,
-        onAnchorUnavailable: () => {
-          if (!this.disposed && surface.native && this.isOpen(id)) this.closeSurface(surface, true);
-        },
-      });
+      if (positioned) {
+        const panelBounds = this.options.panelBounds;
+        surface.positioner = createPopoverPositioner({
+          panel,
+          ...(panelBounds ? { getBounds: invoker => panelBounds(id, invoker) } : {}),
+          ...(allowUnanchored ? { allowUnanchored: true } : {}),
+          onAnchorUnavailable: () => {
+            if (!this.disposed && surface.native && this.isOpen(id)) this.closeSurface(surface, true);
+          },
+        });
+      }
       panel.setAttribute('popover', 'auto');
       panel.hidden = false;
       delete panel.dataset.popoverFallback;
@@ -273,7 +290,7 @@ export class NativeSurfaces {
       if (element.tagName === 'BUTTON') (element as HTMLButtonElement).type = 'button';
       element.setAttribute('aria-controls', surface.id);
       element.addEventListener('click', event => {
-        if (this.disposed || element.matches(':disabled') || element.getAttribute('aria-disabled') === 'true') return;
+        if (this.disposed || isControlDisabled(element) || element.getAttribute('aria-disabled') === 'true') return;
         if (control.action !== 'hide') this.rememberInvoker(surface, element);
         if (surface.native && control.nativeTarget) return; // Native target references own activation and all native keys.
         event.preventDefault();
@@ -321,8 +338,13 @@ export class NativeSurfaces {
     if (!surface.positioner || surface.positioning || !surface.native) return;
     surface.positioning = true;
     // Capture and position before an explicit field receives focus. Neither a
-    // later focus change nor another invoker may retarget this opening.
-    surface.positioner.open(surface.invoker);
+    // later focus change nor another invoker may retarget this opening. If the
+    // clicked invoker lived inside another auto-popover that closed on open
+    // (such as Location -> Review), anchor to the remaining visible trigger.
+    const anchor = canFocus(surface.invoker)
+      ? surface.invoker
+      : surface.controls.find(control => control.action !== 'hide' && canFocus(control.element))?.element ?? surface.invoker;
+    surface.positioner.open(anchor);
   }
 
   private closeSurface(surface: Surface, restoreFocus: boolean): void {
@@ -350,7 +372,8 @@ export class NativeSurfaces {
     // Native closure or an afterClose hook may have already focused another
     // field. Restoring this surface must not override that newer choice.
     const stillOwnsFocus = !focused || focused === this.document.body || focused === this.document.documentElement
-      || composedContains(surface.panel, focused) || focused === surface.invoker;
+      || composedContains(surface.panel, focused)
+      || (surface.invoker ? composedContains(surface.invoker, focused) : false);
     if (restoreFocus && stillOwnsFocus) {
       const invoker = canFocus(surface.invoker) ? surface.invoker
         : surface.controls.find(control => control.action !== 'hide' && canFocus(control.element))?.element;

@@ -1,6 +1,7 @@
 import { phBookOpen, phFiles, phMusicNotes, phNotePencil } from '../../ui/icons/phosphor.js';
 import { css, html, LitElement } from 'lit';
 import type { TemplateResult } from 'lit';
+import '@en-reve/elements/define/button.js';
 import { buttonContent } from '../../ui/button-content.js';
 import '../../ui/design-tokens.css';
 import type { ViewMode } from '../types.js';
@@ -38,32 +39,32 @@ export class AuthorViewSwitch extends LitElement {
       background: var(--music-ui-color-paper);
       box-shadow: inset 0 0 0 var(--music-ui-border-width) var(--music-ui-color-divider);
     }
-    button {
+    en-button {
       flex: none;
+      max-width: 100%;
+    }
+    en-button::part(control) {
       min-width: var(--music-ui-control-size);
       min-height: var(--music-ui-control-size);
-      max-width: 100%;
       padding: var(--music-ui-control-padding-block) var(--music-ui-control-padding-inline);
       border: var(--music-ui-border-width) solid transparent;
       border-radius: var(--music-ui-control-radius);
       background: transparent;
       color: var(--music-ui-color-ink);
-      font: inherit;
       font-size: var(--music-ui-label-size);
       font-weight: var(--music-ui-control-weight);
       line-height: var(--music-ui-label-line-height);
-      cursor: pointer;
     }
-    button:hover {
+    en-button:hover::part(control) {
       border-color: var(--music-ui-color-border);
       background: var(--music-ui-color-active);
     }
-    button[aria-pressed='true'] {
+    en-button[aria-pressed='true']::part(control) {
       border-color: var(--music-ui-color-ink);
       background: var(--music-ui-color-active);
       color: var(--music-ui-color-ink);
     }
-    button:focus-visible {
+    en-button::part(control):focus-visible {
       outline: var(--music-ui-focus-width) solid var(--music-ui-color-focus);
       outline-offset: calc(-1 * var(--music-ui-focus-width));
     }
@@ -74,16 +75,16 @@ export class AuthorViewSwitch extends LitElement {
         outline: var(--music-ui-border-width) solid GrayText;
         outline-offset: calc(-1 * var(--music-ui-border-width));
       }
-      button { color: ButtonText; }
-      button:hover { border-color: ButtonText; }
-      button[aria-pressed='true'] {
+      en-button::part(control) { color: ButtonText; }
+      en-button:hover::part(control) { border-color: ButtonText; }
+      en-button[aria-pressed='true']::part(control) {
         border-color: Highlight;
         background: Canvas;
         color: ButtonText;
         outline: 2px solid Highlight;
         outline-offset: calc(-1 * var(--music-ui-focus-width));
       }
-      button:focus-visible { outline: var(--music-ui-focus-width) dashed Highlight; }
+      en-button::part(control):focus-visible { outline: var(--music-ui-focus-width) dashed Highlight; }
     }
     @media print { :host { display: none !important; } }
   `;
@@ -107,16 +108,21 @@ export class AuthorViewSwitch extends LitElement {
   protected override render(): TemplateResult {
     return html`
       <nav part="group" aria-label="Workspace view">
-        <button part="button" id="view-write" type="button" aria-pressed=${this.mode === 'write'} @click=${this.requestWrite}>${buttonContent(phNotePencil, 'Write')}</button>
-        <button part="button" id="view-read" type="button" aria-pressed=${this.mode === 'read'} @click=${this.requestRead}>${buttonContent(phBookOpen, 'Read')}</button>
-        <button part="button" id="view-listen" type="button" aria-pressed=${this.mode === 'listen'} @click=${this.requestListen}>${buttonContent(phMusicNotes, 'Listen')}</button>
-        <button part="button" id="view-pages" type="button" aria-pressed=${this.mode === 'pages'} @click=${this.requestPages}>${buttonContent(phFiles, 'Pages')}</button>
+        <en-button part="button" id="view-write" variant="ghost" aria-pressed=${this.mode === 'write'} @click=${this.requestWrite}>${buttonContent(phNotePencil, 'Write')}</en-button>
+        <en-button part="button" id="view-read" variant="ghost" aria-pressed=${this.mode === 'read'} @click=${this.requestRead}>${buttonContent(phBookOpen, 'Read')}</en-button>
+        <en-button part="button" id="view-listen" variant="ghost" aria-pressed=${this.mode === 'listen'} @click=${this.requestListen}>${buttonContent(phMusicNotes, 'Listen')}</en-button>
+        <en-button part="button" id="view-pages" variant="ghost" aria-pressed=${this.mode === 'pages'} @click=${this.requestPages}>${buttonContent(phFiles, 'Pages')}</en-button>
       </nav>
     `;
   }
 
   /** Synchronous first mount for composition and detached document fixtures. */
-  mount(): void { this.performUpdate(); }
+  mount(): void {
+    this.performUpdate();
+    for (const host of this.renderRoot.querySelectorAll('en-button')) {
+      (host as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+    }
+  }
 }
 
 if (!customElements.get('music-view-switch')) customElements.define('music-view-switch', AuthorViewSwitch);

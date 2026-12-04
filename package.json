@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:lib": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build:lib",
     "build:pages": "npm run build -- --mode pages",
     "deploy:pages": "npm run build:pages && npm run check:bundle && gh-pages -d dist --dotfiles",
     "test:pages:browser": "node scripts/check-pages-browser.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:library": "npm run build:lib && vitest run tests/library-package.test.ts",
     "check:icons": "node scripts/check-icon-delivery.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -19,17 +22,36 @@
   },
   "dependencies": {
     "lit": "3.3.3",
-    "signal-polyfill": "0.2.2",
-    "signal-utils": "0.21.1",
     "vexflow": "5.0.0"
   },
   "devDependencies": {
+    "@en-reve/elements": "file:../en-reve/packages/elements",
+    "@en-reve/primitives": "file:../en-reve/packages/primitives",
+    "@en-reve/styles": "file:../en-reve/packages/styles",
+    "@en-reve/tokens": "file:../en-reve/packages/tokens",
     "@types/node": "^24.13.3",
     "gh-pages": "6.3.0",
     "happy-dom": "^20.11.12",
     "playwright": "1.62.1",
+    "signal-polyfill": "0.2.2",
+    "signal-utils": "0.21.1",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vitest": "^4.1.11"
-  }
+  },
+  "description": "Music notation written in readable HTML, rendered as SVG. The music-* elements and the score model, usable in any browser app.",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/components/index.d.ts",
+      "import": "./dist-lib/components/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist-lib/components/index.js",
+  "module": "./dist-lib/components/index.js",
+  "types": "./dist-lib/components/index.d.ts",
+  "files": [
+    "dist-lib"
+  ],
+  "sideEffects": true
 }

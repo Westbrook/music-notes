@@ -9,6 +9,7 @@ import type { ScoreViewport } from './ui/score-viewport.js';
 import type { AuthorViewSwitch } from './ui/view-switch.js';
 import { ControlScope } from './control-scope.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
+import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
 import { AuthorViewState } from './state/view-state.js';
 import { renderEventNavigator } from './ui/event-navigator.js';
 import { renderNotationNotices } from './ui/notation-notices.js';
@@ -41,6 +42,7 @@ import { WorkspaceTools } from './workspace-tools.js';
 import { WritingFrame } from './writing-frame.js';
 import type { WorkspaceTool } from './workspace-tools.js';
 import { NativeSurfaces, isNativeSurfaceOpen } from './native-surfaces.js';
+import { authorPanelBounds } from './panel-bounds.js';
 import { ActionConfirmation } from './action-confirmation.js';
 import { confirmationReturnTarget } from './confirmation-focus.js';
 import type { MusicSourceEditor, SourceValueDetail } from './ui/source-editor.js';
@@ -295,9 +297,12 @@ export class AuthorWorkspace {
         staffId: this.cursor.staffId, measureId: this.cursor.measureId, voiceIndex: this.cursor.voiceIndex }),
       getContextKey: () => `${this.session.signals.project.get().id}:${this.partId}:${this.mode}`,
     });
+    const panelIds = new Set(['document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser', 'workspace-review', 'source-panel', 'score-setup']);
     this.surfaces = new NativeSurfaces({
       ids: ['document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser', 'source-panel', 'score-setup', 'continuation-review', 'pointer-recovery', 'workspace-review'],
-      positionedIds: ['document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser'],
+      positionedIds: ['document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser', 'workspace-review', 'source-panel', 'score-setup'],
+      unanchoredIds: ['source-panel', 'score-setup', 'workspace-review'],
+      panelBounds: (id, invoker) => panelIds.has(id) ? authorPanelBounds(document, invoker) : undefined,
       fallbackFocus: () => this.el('score-editor'),
       beforeOpen: () => this.cancelForSurface(),
       afterClose: () => this.syncReviewNotice(),
@@ -307,6 +312,10 @@ export class AuthorWorkspace {
       initial: { open: false },
       beforeChange: transition => {
         this.cancelForSurface();
+        if (!transition.previous.open && transition.next.open) {
+          this.surfaces.closeAll();
+          this.selectionControls?.close();
+        }
         if (transition.previous.presentation !== 'sheet' && transition.next.presentation === 'sheet') {
           this.sheetViewportRestore = this.viewport.capture();
         }
@@ -415,7 +424,7 @@ export class AuthorWorkspace {
           const active = this.controlScope.activeElement;
           if (active !== recovered && active !== document.body) return;
           let usable = active instanceof HTMLElement && active !== document.body && active.isConnected
-            && !active.closest('[hidden], [inert], [aria-hidden="true"]') && !active.matches(':disabled');
+            && !active.closest('[hidden], [inert], [aria-hidden="true"]') && !isControlDisabled(active);
           if (active instanceof HTMLElement) for (const ancestor of [active, ...composedAncestors(active)]) {
             if (!usable) break;
             const style = getComputedStyle(ancestor);
@@ -664,7 +673,7 @@ export class AuthorWorkspace {
     const recovery = this.validMarkingRecovery();
     const recoveryButton = this.el<HTMLButtonElement>('review-incompatible-mark');
     recoveryButton.hidden = !recovery || problem !== recovery.message;
-    recoveryButton.disabled = recoveryButton.hidden;
+    setControlDisabled(recoveryButton, recoveryButton.hidden);
     if (recovery) {
       const place = this.location(recovery.eventId);
       const marking = place.event!.markings!.find(item => item.id === recovery.markingId)!;
@@ -1155,8 +1164,8 @@ export class AuthorWorkspace {
     if (compactStaff) compactStaff.textContent = this.staffName(location.staff.id);
     setControlLabel(this.el('add-measure'), `Add measure after ${location.measure.number}`);
     this.el('add-measure').title = 'Adds an aligned measure to every staff';
-    for (const id of ['add-measure', 'add-chord-symbol', 'start-entry-here']) this.el<HTMLButtonElement>(id).disabled = this.mode !== 'write' || project.pendingSource !== null;
-    this.el<HTMLButtonElement>('next-measure').disabled = location.measureIndex >= location.staff.measures.length - 1;
+    for (const id of ['add-measure', 'add-chord-symbol', 'start-entry-here']) setControlDisabled(this.el<HTMLButtonElement>(id), this.mode !== 'write' || project.pendingSource !== null);
+    setControlDisabled(this.el<HTMLButtonElement>('next-measure'), location.measureIndex >= location.staff.measures.length - 1);
     this.el('read-location').textContent = `${location.staff.label || 'Staff'} · measure ${location.measure.number} · ${location.staff.notation === 'rhythm' ? 'single-line rhythm notation' : location.staff.notation === 'three-roads' ? '3 roads music · relative pitch directions' : 'authored pitch'}. Layout stays fixed until Refit.`;
     this.el('page-selection-context').textContent = `Boundary before measure ${location.measure.number} · applies to the aligned column in ${this.partId === 'score' ? 'the full score' : viewedPartName}.`;
     const rangeOptions = [{ value: '', label: 'Current selection' }, ...this.allVoiceEvents().map(({ event, measure }) => ({ value: event.id, label: `Bar ${measure.number} · ${eventLabel(event)}` }))];
@@ -1324,12 +1333,12 @@ export class AuthorWorkspace {
       }
     }
     const blocked = this.mode !== 'write' || this.session.signals.pendingSource.get() !== null;
-    this.el<HTMLButtonElement>('tie-events').disabled = blocked || !!tieReason;
-    this.el<HTMLButtonElement>('clear-ties').disabled = blocked || !chosen.some(event => event.tie !== 'none');
+    setControlDisabled(this.el<HTMLButtonElement>('tie-events'), blocked || !!tieReason);
+    setControlDisabled(this.el<HTMLButtonElement>('clear-ties'), blocked || !chosen.some(event => event.tie !== 'none'));
     setControlLabel(this.el('clear-ties'), 'Clear connected ties');
     const oneBar = ids.length > 0 && ids.every(id => this.location(id).measure.id === place.measure.id);
     const wrap = this.el<HTMLButtonElement>('wrap-tuplet');
-    wrap.disabled ||= blocked || !contiguous || !oneBar || chosen.some(event => event.measureRest);
+    setControlDisabled(wrap, wrap.disabled || blocked || !contiguous || !oneBar || chosen.some(event => event.measureRest));
     const context = ids.length ? `${ids.length} event${ids.length === 1 ? '' : 's'} · ${this.staffName(place.staff.id)} · voice ${place.voiceIndex + 1}.` : '';
     const message = [context, tieReason || 'Ties and tuplets are validated as complete musical relationships.',
       contiguous && !oneBar ? 'A tuplet must stay within one bar.' : ''].filter(Boolean).join(' ');
@@ -1456,7 +1465,7 @@ export class AuthorWorkspace {
     handle.hidden = !this.entryMode || !this.entryDragArmed;
     let validPitch = false;
     try { parsePitch(this.value('event-pitch')); validPitch = true; } catch { /* The native field remains editable. */ }
-    handle.disabled = !supportsPlacement || kind === 'note' && !validPitch || this.mode !== 'write' || this.session.signals.pendingSource.get() !== null;
+    setControlDisabled(handle, !supportsPlacement || kind === 'note' && !validPitch || this.mode !== 'write' || this.session.signals.pendingSource.get() !== null);
     handle.setAttribute('aria-label', ordinaryRest ? 'Drag the configured rest to the staff' : 'Drag the configured note to the staff');
     handle.title = ordinaryRest ? 'Drag a rest to its musical position; height does not change the rest'
       : notation === 'three-roads' && kind === 'road' ? 'Drag a 3 roads note to Higher, Same, or Lower on the staff' : 'Drag a note to the staff';
@@ -1466,7 +1475,7 @@ export class AuthorWorkspace {
     this.el('entry-value-trigger').hidden = this.entryMode && this.entryDragArmed;
     this.el('cancel-entry-drag').hidden = !this.entryMode || !this.entryDragArmed;
     this.el('cancel-entry-drag').setAttribute('aria-label', ordinaryRest ? 'Cancel prepared rest drag' : 'Cancel prepared note drag');
-    this.el<HTMLButtonElement>('prepare-entry-drag').disabled = handle.disabled;
+    setControlDisabled(this.el<HTMLButtonElement>('prepare-entry-drag'), handle.disabled);
     setControlLabel(this.el('prepare-entry-drag'), ordinaryRest ? 'Prepare rest drag' : 'Prepare note drag');
     this.el('entry-drag-help').textContent = supportsPlacement
       ? 'Prepare the handle, then drag it to a staff. The written value stays unchanged. Escape or Done returns to ordinary writing.'
@@ -1475,7 +1484,7 @@ export class AuthorWorkspace {
     const event = location.event;
     const pitchDraggable = pitchedStaff && event?.kind === 'note' && event.pitches.length === 1 && event.tie === 'none'
       && this.isSingleEventSelection(event.id) && !this.selectMore && !this.currentMarking();
-    this.el<HTMLButtonElement>('drag-pitch').disabled = this.mode !== 'write' || !pitchDraggable;
+    setControlDisabled(this.el<HTMLButtonElement>('drag-pitch'), this.mode !== 'write' || !pitchDraggable);
     this.el('drag-pitch').hidden = this.entryMode || !pitchDraggable || !this.pitchDragArmed;
     this.el('drag-pitch-help').textContent = pitchDraggable
       ? `${pitchText(event.pitches[0])} · drag vertically; click to edit.`
@@ -1521,12 +1530,12 @@ export class AuthorWorkspace {
     for (const [id, active] of [['convert-pitch', kind === 'note'], ['convert-rhythmic', kind === 'slash'], ['convert-direction', kind === 'road']] as const) {
       const input = this.el<Control>(id); input.disabled = !active; input.closest('label')!.hidden = !active;
     }
-    this.el<HTMLButtonElement>('convert-events').disabled = !entryKinds[notation].includes(kind) || this.mode !== 'write' || this.session.signals.pendingSource.get() !== null;
+    setControlDisabled(this.el<HTMLButtonElement>('convert-events'), !entryKinds[notation].includes(kind) || this.mode !== 'write' || this.session.signals.pendingSource.get() !== null);
   }
   private syncHistoryControls(): void {
     const writing = this.mode === 'write';
-    this.el<HTMLButtonElement>('undo').disabled = !writing || !this.session.canUndo;
-    this.el<HTMLButtonElement>('redo').disabled = !writing || !this.session.canRedo;
+    setControlDisabled(this.el<HTMLButtonElement>('undo'), !writing || !this.session.canUndo);
+    setControlDisabled(this.el<HTMLButtonElement>('redo'), !writing || !this.session.canRedo);
     this.el('undo').title = writing ? 'Undo (Command or Control + Z)' : 'Return to Write to undo an edit';
     this.el('redo').title = writing ? 'Redo (Command or Control + Shift + Z)' : 'Return to Write to redo an edit';
   }
@@ -2015,7 +2024,7 @@ export class AuthorWorkspace {
       const blocked = this.mode !== 'write' || this.session.signals.pendingSource.get() !== null || !draft.targetId
         || !!draft.context?.creating || !draft.matchesSelection || draft.status === 'missing' || draft.status === 'document-changed';
       for (const id of ids) {
-        const button = this.el<HTMLButtonElement>(id); button.disabled = blocked;
+        const button = this.el<HTMLButtonElement>(id); setControlDisabled(button, blocked);
         button.title = blocked && draft.dirty ? 'Return to the named draft target or discard its fields before this action.' : '';
         button.setAttribute('aria-describedby', `${form}-draft-status`);
       }
@@ -2063,11 +2072,11 @@ export class AuthorWorkspace {
     const caption = this.el('insert-event-destination');
     const destination = this.el('entry-destination');
     const localContinue = this.el<HTMLButtonElement>('continue-piece');
-    destination.hidden = true; destination.textContent = ''; localContinue.hidden = true; localContinue.disabled = true;
+    destination.hidden = true; destination.textContent = ''; localContinue.hidden = true; setControlDisabled(localContinue, true);
     label.textContent = 'Insert here'; caption.textContent = ''; caption.hidden = true;
     button.title = 'Insert at the current musical location';
     button.setAttribute('aria-label', 'Insert at the current musical location');
-    button.disabled = this.mode !== 'write' || this.session.signals.pendingSource.get() !== null;
+    setControlDisabled(button, this.mode !== 'write' || this.session.signals.pendingSource.get() !== null);
     if (button.disabled) { this.syncReviewNotice(); return; }
     try {
       const analysis = analyzeContinuation(this.session.source, this.insertionCommand());
@@ -2290,8 +2299,8 @@ export class AuthorWorkspace {
     this.el('skip-to-score').textContent = mode === 'pages' ? 'Skip to the pages' : 'Skip to the score';
     this.el('page-host').tabIndex = -1;
     this.el('selection-toolbar').hidden = mode !== 'write'; this.el('navigator-panel').hidden = mode !== 'write'; this.el('keyboard-help').hidden = mode !== 'write';
-    this.el<HTMLButtonElement>('source-trigger').disabled = mode !== 'write';
-    this.el<HTMLButtonElement>('score-setup-trigger').disabled = mode !== 'write';
+    setControlDisabled(this.el<HTMLButtonElement>('source-trigger'), mode !== 'write');
+    setControlDisabled(this.el<HTMLButtonElement>('score-setup-trigger'), mode !== 'write');
     if (mode === 'write') this.measureWritingFrame();
     this.syncPanels(false); this.syncPointerOffset(); this.requestRender();
     if (mode === 'read') this.el('score-editor').focus({ preventScroll: true });
@@ -2633,7 +2642,7 @@ export class AuthorWorkspace {
     if (this.disposed || this.printPreparing) return;
     this.printPreparing = true;
     const button = this.el<HTMLButtonElement>('print-score');
-    button.disabled = true;
+    setControlDisabled(button, true);
     try {
       this.commitMetadata();
       if (this.mode !== 'pages') this.setMode('pages');
@@ -2646,7 +2655,7 @@ export class AuthorWorkspace {
       // No asynchronous gap between the final revision/preflight check and request.
       this.printRequest();
       this.status('Print requested. Choose matching paper, 100% scale, no browser margins, and no browser headers/footers. If no dialog opens, use a browser with printing support. A request does not confirm a saved PDF.');
-    } finally { this.printPreparing = false; if (!this.disposed) button.disabled = false; }
+    } finally { this.printPreparing = false; if (!this.disposed) setControlDisabled(button, false); }
   }
 
   dispose(): void {

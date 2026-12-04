@@ -11,7 +11,7 @@ export function noteEditor(): TemplateResult {
     <section id="note-editor" class="note-editor nonprinting" popover="auto" aria-labelledby="note-editor-heading" aria-describedby="note-editor-context" hidden>
       <div class="note-editor-heading">
         <h2 id="note-editor-heading">Edit note</h2>
-        <button id="close-note-editor" type="button" class="quiet-button" popovertarget="note-editor" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-note-editor" class="quiet-button" variant="ghost" popovertarget="note-editor" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="note-editor-body">
         <p id="note-editor-context" class="note-editor-context">Select a note on the staff.</p>
@@ -50,11 +50,11 @@ export function noteEditor(): TemplateResult {
           <fieldset class="note-accidentals" aria-describedby="note-accidental-help">
             <legend>Set accidental</legend>
             <div class="accidental-choices">
-              <button id="note-double-flat" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalDoubleFlat, html`<span>Double flat</span>`)}</button>
-              <button id="note-flat" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalFlat, html`<span>Flat</span>`)}</button>
-              <button id="note-natural" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalNatural, html`<span>Natural</span>`)}</button>
-              <button id="note-sharp" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalSharp, html`<span>Sharp</span>`)}</button>
-              <button id="note-double-sharp" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalDoubleSharp, html`<span>Double sharp</span>`)}</button>
+              <en-button id="note-double-flat" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalDoubleFlat, html`<span>Double flat</span>`)}</en-button>
+              <en-button id="note-flat" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalFlat, html`<span>Flat</span>`)}</en-button>
+              <en-button id="note-natural" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalNatural, html`<span>Natural</span>`)}</en-button>
+              <en-button id="note-sharp" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalSharp, html`<span>Sharp</span>`)}</en-button>
+              <en-button id="note-double-sharp" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalDoubleSharp, html`<span>Double sharp</span>`)}</en-button>
             </div>
           </fieldset>
           <label class="field" for="note-microtone">Quarter-tone accidental<select id="note-microtone" name="note-microtone" class="author-select" aria-describedby="note-accidental-help">
@@ -71,14 +71,14 @@ export function noteEditor(): TemplateResult {
         <p id="note-editor-error" class="note-editor-error" role="alert" hidden=""></p>
         <p id="note-editor-feedback" class="note-editor-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         <div class="note-editor-routes">
-          <button id="note-attached-marks" type="button">${buttonContent(bravuraArticAccentAbove, html`<span data-control-label>Attached marks…</span>`)}</button>
-          <button id="note-advanced-edit" type="button" class="quiet-button">${buttonContent(phSlidersHorizontal, html`<span data-control-label>Advanced properties…</span>`)}</button>
+          <en-button id="note-attached-marks" variant="secondary">${buttonContent(bravuraArticAccentAbove, html`<span data-control-label>Attached marks…</span>`)}</en-button>
+          <en-button id="note-advanced-edit" class="quiet-button" variant="ghost">${buttonContent(phSlidersHorizontal, html`<span data-control-label>Advanced properties…</span>`)}</en-button>
         </div>
         <p id="note-direction-help" class="field-help" hidden>Higher, same, and lower refer to this voice’s previous main pitch. Tied continuations stay on Same. Direction changes preserve written rhythm and attached marks.</p>
         <p id="note-rhythm-help" class="field-help">Written values move following notes within this voice. No rests are added automatically.</p>
       </div>
       <div class="note-editor-footer">
-        <button id="note-editor-undo" type="button" disabled="">${buttonContent(phArrowUUpLeft, "Undo change")}</button>
+        <en-button id="note-editor-undo" disabled="" variant="secondary">${buttonContent(phArrowUUpLeft, "Undo change")}</en-button>
         <p class="field-help">Changes apply immediately.<br>Undo restores each change.</p>
       </div>
     </section>

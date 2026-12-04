@@ -31,11 +31,11 @@ describe('shadow Author view switch', () => {
     expect(view.shadowRoot?.mode).toBe('open');
     const group = view.shadowRoot!.querySelector('nav')!;
     expect(group.getAttribute('aria-label')).toBe('Workspace view');
-    expect(group.querySelectorAll('button')).toHaveLength(4);
+    expect(group.querySelectorAll('en-button')).toHaveLength(4);
     for (const [mode, label] of [['write', 'Write'], ['read', 'Read'], ['pages', 'Pages']] as const) {
       const control = button(view, mode);
       expect(control.textContent).toBe(label);
-      expect(control.type).toBe('button');
+      expect(control.shadowRoot?.querySelector('button')?.getAttribute('type')).toBe('button');
       expect(control.disabled).toBe(false);
       expect(control.hasAttribute('role')).toBe(false);
       expect(control.hasAttribute('tabindex')).toBe(false);

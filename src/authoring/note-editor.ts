@@ -1,7 +1,11 @@
 import { setControlLabel } from '../ui/control-content.js';
+import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
 import { compare, divide, durationTime, formatRational, harmonyIntervalText, multiply, pitchDescription, subtract, validateAlteration } from '../model/index.js';
 import type { Duration, EventMarking, MusicEvent, PitchDirection, Rational, Tuplet } from '../model/types.js';
 import { enhanceSelects } from './select.js';
+import { authorPanelBounds } from './panel-bounds.js';
+import { createPopoverPositioner } from './popover-position.js';
+import type { PopoverPositioner } from './popover-position.js';
 import type { AuthorCommand, EventInput, ViewMode } from './types.js';
 
 export interface NoteEditorState {
@@ -139,6 +143,7 @@ export class NoteEditor {
   private readonly closeButton: HTMLButtonElement;
   private readonly accidentalButtons: HTMLButtonElement[];
   private nativePopover: boolean;
+  private positioner?: PopoverPositioner;
   private binding?: Binding;
   private triggerBinding?: TriggerBinding;
   private localChanges = 0;
@@ -184,6 +189,11 @@ export class NoteEditor {
     this.trigger.setAttribute('aria-haspopup', 'dialog');
     this.trigger.setAttribute('aria-controls', this.panel.id);
     if (this.nativePopover) {
+      this.positioner = createPopoverPositioner({
+        panel: this.panel,
+        getBounds: invoker => authorPanelBounds(this.document, invoker),
+        allowUnanchored: true,
+      });
       this.panel.hidden = false;
       this.panel.setAttribute('popover', 'auto');
       this.trigger.setAttribute('popovertarget', this.panel.id);
@@ -205,8 +215,10 @@ export class NoteEditor {
     });
     listen(this.panel, 'toggle', event => {
       if (event.target !== this.panel) return;
-      if ((event as ToggleEvent).newState === 'open') this.focusOnOpen();
-      else this.finishClose();
+      if ((event as ToggleEvent).newState === 'open') {
+        this.positioner?.open(this.trigger);
+        this.focusOnOpen();
+      } else this.finishClose();
     });
     listen(this.trigger, 'click', event => {
       // A child mark routes to its existing inspector row. Suppress the native
@@ -293,6 +305,7 @@ export class NoteEditor {
     if (this.disposed) return;
     this.disposed = true;
     this.abort.abort();
+    this.positioner?.dispose();
     this.close(false);
   }
 
@@ -508,7 +521,7 @@ export class NoteEditor {
     this.pitchControls.hidden = event.kind !== 'note' || event.pitches.length !== 1;
     const pitchReason = accidentalReason(event);
     this.accidentalButtons.forEach((button, index) => {
-      button.disabled = !!pitchReason;
+      setControlDisabled(button, !!pitchReason);
       button.setAttribute('aria-pressed', String(event.kind === 'note' && event.pitches.length === 1
         && event.pitches[0].alter === accidentals[index][1]));
       button.title = pitchReason ?? `Set ${accidentals[index][2].toLowerCase()} on ${event.pitches[0].step}${event.pitches[0].octave}.`;
@@ -530,10 +543,10 @@ export class NoteEditor {
       ? 'Tied 3 roads notes must stay on the same line. Clear connected ties before changing direction.'
       : 'Higher, Same, or Lower relative to the preceding main pitch in this voice. Rests keep the reference; ornaments and harmony tones do not replace it.';
     this.attachedMarks.hidden = !this.options.openAttachedMarks;
-    this.attachedMarks.disabled = !this.options.openAttachedMarks;
+    setControlDisabled(this.attachedMarks, !this.options.openAttachedMarks);
     setControlLabel(this.attachedMarks, `Attached marks (${event.markings?.length ?? 0})`);
     this.advanced.hidden = !this.options.openAdvanced;
-    this.advanced.disabled = !this.options.openAdvanced;
+    setControlDisabled(this.advanced, !this.options.openAdvanced);
     setControlLabel(this.advanced, event.kind === 'chord' ? 'Edit chord pitches…' : 'Advanced properties…');
     const valueReason = rhythmReason(event);
     this.duration.disabled = !!valueReason;
@@ -547,7 +560,7 @@ export class NoteEditor {
       : '';
     this.rhythmHelp.textContent = valueReason ? `${valueReason} ${remaining}${timing}`
       : `${remaining}${timing} Shortening moves following events earlier within this voice; lengthening moves them later. No rests are added automatically.`;
-    this.undoButton.disabled = this.localChanges === 0 || !this.options.canUndo();
+    setControlDisabled(this.undoButton, this.localChanges === 0 || !this.options.canUndo());
   }
 
   private reject(message: string, state: SelectedState): void {
@@ -599,10 +612,10 @@ export class NoteEditor {
 
   private restoreFocus(focused: HTMLElement | null, reveal = true): void {
     if (!this.current()) return;
-    if (focused && this.panel.contains(focused) && focused.isConnected && !focused.matches(':disabled') && !focused.closest('[hidden]')) {
+    if (focused && this.panel.contains(focused) && focused.isConnected && !isControlDisabled(focused) && !focused.closest('[hidden]')) {
       focused.focus({ preventScroll: true });
       if (reveal) this.revealInBody(focused);
-    } else if (!this.panel.contains(this.document.activeElement) || this.document.activeElement?.matches(':disabled')) {
+    } else if (!this.panel.contains(this.document.activeElement) || (this.document.activeElement && isControlDisabled(this.document.activeElement))) {
       this.focusInitial(reveal);
     }
   }
@@ -679,7 +692,7 @@ export class NoteEditor {
     this.closeButton.removeAttribute('popovertargetaction');
   }
 
-  private close(returnFocus: boolean): void {
+  close(returnFocus = false): void {
     if (this.nativePopover) {
       try { this.panel.hidePopover(); } catch { /* Already closed or disconnected. */ }
     } else this.panel.hidden = true;
@@ -688,9 +701,10 @@ export class NoteEditor {
   }
 
   private finishClose(): void {
+    this.positioner?.close();
     this.binding = undefined;
     this.localChanges = 0;
-    this.undoButton.disabled = true;
+    setControlDisabled(this.undoButton, true);
     if (this.triggerBinding?.markingId) this.trigger.removeAttribute('aria-expanded');
     else this.trigger.setAttribute('aria-expanded', 'false');
     this.panel.dataset.noteEditorState = 'closed';

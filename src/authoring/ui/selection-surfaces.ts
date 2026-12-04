@@ -8,10 +8,10 @@ import { buttonContent } from '../../ui/button-content.js';
 /** Immediate written value and dot changes for the accepted selection. */
 export function selectionValueChooser(): TemplateResult {
   return html`
-    <section id="selection-value-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" role="dialog" aria-labelledby="selection-value-heading" aria-describedby="selection-controls-context">
+    <section id="selection-value-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" aria-labelledby="selection-value-heading" aria-describedby="selection-controls-context">
       <div class="popover-heading">
         <h2 id="selection-value-heading">Written value</h2>
-        <button id="close-selection-value" type="button" class="quiet-button" popovertarget="selection-value-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-selection-value" class="quiet-button" variant="ghost" popovertarget="selection-value-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <div class="field-grid two-fields">
@@ -50,10 +50,10 @@ export function selectionValueChooser(): TemplateResult {
 /** Absolute pitch spelling and relative direction for selected events. */
 export function selectionPitchChooser(): TemplateResult {
   return html`
-    <section id="selection-pitch-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" role="dialog" aria-labelledby="selection-pitch-heading" aria-describedby="selection-controls-context">
+    <section id="selection-pitch-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" aria-labelledby="selection-pitch-heading" aria-describedby="selection-controls-context">
       <div class="popover-heading">
         <h2 id="selection-pitch-heading">Pitch &amp; direction</h2>
-        <button id="close-selection-pitch" type="button" class="quiet-button" popovertarget="selection-pitch-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-selection-pitch" class="quiet-button" variant="ghost" popovertarget="selection-pitch-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <div class="field-grid two-fields selection-pitch-components">
@@ -85,9 +85,9 @@ export function selectionPitchChooser(): TemplateResult {
           </label>
         </div>
         <div id="selection-chooser-accidentals" role="group" aria-label="Set absolute accidental" aria-describedby="selection-pitch-help" hidden>
-          <button id="selection-chooser-flat" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalFlat, "Flat")}</button>
-          <button id="selection-chooser-natural" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalNatural, "Natural")}</button>
-          <button id="selection-chooser-sharp" type="button" aria-pressed="false">${buttonContent(bravuraAccidentalSharp, "Sharp")}</button>
+          <en-button id="selection-chooser-flat" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalFlat, "Flat")}</en-button>
+          <en-button id="selection-chooser-natural" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalNatural, "Natural")}</en-button>
+          <en-button id="selection-chooser-sharp" aria-pressed="false" variant="secondary">${buttonContent(bravuraAccidentalSharp, "Sharp")}</en-button>
         </div>
         <div class="field-grid">
           <label id="selection-alteration-field" class="field" for="selection-alteration">Absolute alteration<select id="selection-alteration" name="selection-alteration" class="author-select" aria-describedby="selection-pitch-help">
@@ -124,10 +124,10 @@ export function selectionPitchChooser(): TemplateResult {
 /** Shared selection properties and articulation actions. */
 export function selectionSharedChooser(): TemplateResult {
   return html`
-    <section id="selection-shared-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" role="dialog" aria-labelledby="selection-shared-heading" aria-describedby="selection-controls-context">
+    <section id="selection-shared-chooser" class="surface-popover selection-chooser nonprinting" popover="auto" aria-labelledby="selection-shared-heading" aria-describedby="selection-controls-context">
       <div class="popover-heading">
         <h2 id="selection-shared-heading">Shared properties</h2>
-        <button id="close-selection-shared" type="button" class="quiet-button" popovertarget="selection-shared-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-selection-shared" class="quiet-button" variant="ghost" popovertarget="selection-shared-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <div class="field-grid two-fields">
@@ -199,8 +199,8 @@ export function selectionSharedChooser(): TemplateResult {
             </select>
           </label>
           <div class="button-row">
-            <button id="selection-add-articulation" type="button">${buttonContent(phPlus, html`<span data-control-label>Add to selection</span>`)}</button>
-            <button id="selection-remove-articulation" type="button">${buttonContent(phMinus, html`<span data-control-label>Remove from selection</span>`)}</button>
+            <en-button id="selection-add-articulation" variant="secondary">${buttonContent(phPlus, html`<span data-control-label>Add to selection</span>`)}</en-button>
+            <en-button id="selection-remove-articulation" variant="secondary">${buttonContent(phMinus, html`<span data-control-label>Remove from selection</span>`)}</en-button>
           </div>
           <p class="field-help">Add only missing marks; preserve existing identities. Placement follows the drawn stem automatically.</p>
         </div>

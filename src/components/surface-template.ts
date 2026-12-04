@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit/html.js';
 import type { TemplateResult } from 'lit/html.js';
 import type { Diagnostic } from '../model/types.js';
-import style from './music-surface.css?inline';
+import { surfaceStyles } from './surface-styles.js';
 
 /** Presentation data only; source observation and engraving belong to the coordinator. */
 export interface SurfaceView {
@@ -39,7 +39,7 @@ function surfaceContents(view: SurfaceView): TemplateResult {
 /** A stable Lit shell; nested source elements keep only the hidden outer shell. */
 export function surfaceTemplate(view: SurfaceView): TemplateResult {
   return html`
-    <style>${style}</style>
+    <style>${surfaceStyles}</style>
     <div class="surface" part="surface" role="group" aria-label=${view.label} ?hidden=${!view.visible}>
       ${view.initialized ? surfaceContents(view) : nothing}
     </div>

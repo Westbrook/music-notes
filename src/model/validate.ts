@@ -1,10 +1,10 @@
-import { durationTime } from './duration';
-import { meterTime, parseMeter } from './meter';
-import { validatePitchDirection } from './notation';
-import { harmonyIntervalText, validateArticulationType, validateHarmonyInterval, validateOrnamentType } from './event-markings';
-import { pitchText, validateClef, validateKey } from './pitch';
-import { add, compare, divide, equals, formatRational, multiply, rational } from './rational';
-import type { Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational, Score, Tuplet, Voice } from './types';
+import { durationTime } from './duration.js';
+import { meterTime, parseMeter } from './meter.js';
+import { validatePitchDirection } from './notation.js';
+import { harmonyIntervalText, validateArticulationType, validateHarmonyInterval, validateOrnamentType } from './event-markings.js';
+import { pitchText, validateClef, validateKey } from './pitch.js';
+import { add, compare, divide, equals, formatRational, multiply, rational } from './rational.js';
+import type { Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational, Score, Tuplet, Voice } from './types.js';
 
 const ZERO = rational(0);
 const WRITTEN_UNITS = (['breve', 'whole', 'half', 'quarter', 'eighth', 'sixteenth', 'thirty-second', 'sixty-fourth', '128th'] satisfies Duration[])

@@ -16,9 +16,9 @@ export function measureTools(): TemplateResult {
       <div class="draft-notice">
         <p id="measure-draft-status" class="draft-status" role="status" aria-live="polite"></p>
         <div class="draft-actions">
-          <button id="discard-measure-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowCounterClockwise, html`<span id="discard-measure-draft-label" data-control-label>Discard &amp; reload</span>`)}</button>
-          <button id="return-measure-draft" type="button" class="quiet-button" hidden="">${buttonContent(phArrowUUpLeft, html`<span id="return-measure-draft-label" data-control-label>Return to target</span>`)}</button>
-          <button id="review-measure-draft" type="button" class="quiet-button" hidden="">${buttonContent(phMagnifyingGlass, 'Review current changes')}</button>
+          <en-button id="discard-measure-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowCounterClockwise, html`<span id="discard-measure-draft-label" data-control-label>Discard &amp; reload</span>`)}</en-button>
+          <en-button id="return-measure-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phArrowUUpLeft, html`<span id="return-measure-draft-label" data-control-label>Return to target</span>`)}</en-button>
+          <en-button id="review-measure-draft" class="quiet-button" hidden="" variant="ghost">${buttonContent(phMagnifyingGlass, 'Review current changes')}</en-button>
         </div>
       </div>
       <div class="field-grid">
@@ -55,21 +55,21 @@ export function measureTools(): TemplateResult {
           <input id="measure-repeat-start" name="measure-repeat-start" type="checkbox"> Start repeat</label>
       </div>
       <div class="button-row">
-        <button id="apply-measure" type="button" class="primary-button">${buttonContent(phCheck, 'Apply measure settings')}</button>
-        <button id="add-voice" type="button">${buttonContent(phPlus, 'Add voice')}</button>
+        <en-button id="apply-measure" class="primary-button" variant="primary">${buttonContent(phCheck, 'Apply measure settings')}</en-button>
+        <en-button id="add-voice" variant="secondary">${buttonContent(phPlus, 'Add voice')}</en-button>
       </div>
       <div class="subsection">
         <p id="short-ending-help" class="field-help">A deliberate short ending must be reviewed before publishing; marking a draft does not approve it.</p>
         <p id="short-ending-empty-help" class="field-help" hidden>This measure has unwritten voices. Write each empty voice or use Fill remainder with rests below before approving a short ending.</p>
         <div class="button-row">
-          <button id="review-short-measure" type="button" aria-describedby="measure-draft-status short-ending-help">${buttonContent(phCheckCircle, 'Approve intentional short ending', { layout: 'inline' })}</button>
-          <button id="clear-short-review" type="button" class="quiet-button">${buttonContent(phEraser, 'Clear approval')}</button>
+          <en-button id="review-short-measure" aria-describedby="measure-draft-status short-ending-help" variant="secondary">${buttonContent(phCheckCircle, 'Approve intentional short ending', { layout: 'inline' })}</en-button>
+          <en-button id="clear-short-review" class="quiet-button" variant="ghost">${buttonContent(phEraser, 'Clear approval')}</en-button>
         </div>
       </div>
       <div class="subsection button-row">
-        <button id="move-measure-earlier" type="button">${buttonContent(phArrowLeft, 'Move measure earlier')}</button>
-        <button id="move-measure-later" type="button">${buttonContent(phArrowRight, 'Move measure later')}</button>
-        <button id="remove-measure" type="button" class="danger-button">${buttonContent(phTrash, 'Remove measure')}</button>
+        <en-button id="move-measure-earlier" variant="secondary">${buttonContent(phArrowLeft, 'Move measure earlier')}</en-button>
+        <en-button id="move-measure-later" variant="secondary">${buttonContent(phArrowRight, 'Move measure later')}</en-button>
+        <en-button id="remove-measure" class="danger-button" variant="danger">${buttonContent(phTrash, 'Remove measure')}</en-button>
       </div>
       <section class="subsection" aria-labelledby="duplicate-bars-heading">
         <h3 id="duplicate-bars-heading">Duplicate a section</h3>
@@ -86,12 +86,12 @@ export function measureTools(): TemplateResult {
           </label>
         </div>
         <p class="field-help">Copies the aligned bars across the score, including hidden staves.</p>
-        <button id="duplicate-measures" type="button">${buttonContent(phCopy, 'Duplicate selected measures')}</button>
+        <en-button id="duplicate-measures" variant="secondary">${buttonContent(phCopy, 'Duplicate selected measures')}</en-button>
       </section>
       <section class="subsection" aria-labelledby="measure-rests-heading">
         <h3 id="measure-rests-heading">Complete this voice</h3>
         <p class="field-help">Add explicit rests only after reviewing the current voice’s remaining time.</p>
-        <button id="fill-rests" type="button">${buttonContent(bravuraRestQuarter, 'Fill remainder with rests')}</button>
+        <en-button id="fill-rests" variant="secondary">${buttonContent(bravuraRestQuarter, 'Fill remainder with rests')}</en-button>
       </section>
     </section>
   `;

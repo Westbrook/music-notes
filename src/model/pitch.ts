@@ -1,4 +1,4 @@
-import type { AccidentalDisplay, Clef, Pitch, PitchAlteration, Step } from './types';
+import type { AccidentalDisplay, Clef, Pitch, PitchAlteration, Step } from './types.js';
 
 const STEPS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const CLEF_BOTTOM: Readonly<Record<Clef, number>> = { treble: 30, bass: 18, alto: 24, tenor: 22 };

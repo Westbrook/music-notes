@@ -11,7 +11,7 @@ export function entrySettings(): TemplateResult {
     <section id="entry-settings" class="surface-popover entry-settings nonprinting" popover="auto" aria-labelledby="entry-settings-heading">
       <div class="popover-heading">
         <h2 id="entry-settings-heading">New-note options</h2>
-        <button id="close-entry-settings" type="button" class="quiet-button" popovertarget="entry-settings" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-entry-settings" class="quiet-button" variant="ghost" popovertarget="entry-settings" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <p id="entry-options-help" class="field-help">These options belong to new music. Selecting or correcting an event leaves them unchanged.</p>
@@ -104,7 +104,7 @@ export function entrySettings(): TemplateResult {
           <h3 id="entry-drag-heading">Another way to place a note</h3>
           <p id="entry-drag-help" class="field-help">Prepare the drag handle, then drag it to a staff. It does not change the written value or infer an alteration. Escape or Done returns to ordinary writing.</p>
           <div class="button-row">
-            <button id="prepare-entry-drag" type="button" aria-describedby="entry-drag-help">${buttonContent(phHand, html`<span data-control-label>Prepare note drag</span>`)}</button>
+            <en-button id="prepare-entry-drag" aria-describedby="entry-drag-help" variant="secondary">${buttonContent(phHand, html`<span data-control-label>Prepare note drag</span>`)}</en-button>
           </div>
         </section>
         <div class="subsection">
@@ -118,10 +118,10 @@ export function entrySettings(): TemplateResult {
 /** Written value for the next event, independent of accepted selection. */
 export function entryValueChooser(): TemplateResult {
   return html`
-    <section id="entry-value-chooser" class="surface-popover selection-chooser entry-value-chooser nonprinting" popover="auto" role="dialog" aria-labelledby="entry-value-heading" aria-describedby="entry-destination">
+    <section id="entry-value-chooser" class="surface-popover selection-chooser entry-value-chooser nonprinting" popover="auto" aria-labelledby="entry-value-heading" aria-describedby="entry-destination">
       <div class="popover-heading">
         <h2 id="entry-value-heading">Value for new notes</h2>
-        <button id="close-entry-value" type="button" class="quiet-button" popovertarget="entry-value-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-entry-value" class="quiet-button" variant="ghost" popovertarget="entry-value-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <div class="field-grid two-fields">
@@ -160,19 +160,19 @@ export function entryValueChooser(): TemplateResult {
 /** Relative pitch direction chooser for new three-roads music. */
 export function entryDirectionChooser(): TemplateResult {
   return html`
-    <section id="entry-direction-chooser" class="surface-popover selection-chooser entry-direction-chooser nonprinting" popover="auto" role="dialog" aria-labelledby="entry-direction-heading" aria-describedby="direction-help entry-destination">
+    <section id="entry-direction-chooser" class="surface-popover selection-chooser entry-direction-chooser nonprinting" popover="auto" aria-labelledby="entry-direction-heading" aria-describedby="direction-help entry-destination">
       <div class="popover-heading">
         <h2 id="entry-direction-heading">Direction for the next note</h2>
-        <button id="close-entry-direction" type="button" class="quiet-button" popovertarget="entry-direction-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</button>
+        <en-button id="close-entry-direction" class="quiet-button" variant="ghost" popovertarget="entry-direction-chooser" popovertargetaction="hide">${buttonContent(phX, "Close")}</en-button>
       </div>
       <div class="popover-body">
         <div class="entry-direction-choices" role="group" aria-label="Choose a relative pitch direction">
-          <button id="entry-direction-higher" type="button" aria-pressed="false" data-direction="higher">${buttonContent(phArrowUp, "Higher (top)")}</button>
-          <button id="entry-direction-same" type="button" aria-pressed="true" data-direction="same">${buttonContent(phArrowRight, "Same (middle)")}</button>
-          <button id="entry-direction-lower" type="button" aria-pressed="false" data-direction="lower">${buttonContent(phArrowDown, "Lower (bottom)")}</button>
+          <en-button id="entry-direction-higher" aria-pressed="false" data-direction="higher" variant="secondary">${buttonContent(phArrowUp, "Higher (top)")}</en-button>
+          <en-button id="entry-direction-same" aria-pressed="true" data-direction="same" variant="secondary">${buttonContent(phArrowRight, "Same (middle)")}</en-button>
+          <en-button id="entry-direction-lower" aria-pressed="false" data-direction="lower" variant="secondary">${buttonContent(phArrowDown, "Lower (bottom)")}</en-button>
         </div>
         <p class="field-help">Relative to the previous main pitch in this voice, including across rests and barlines. A tied continuation stays Same.</p>
-        <button id="entry-direction-options" type="button" class="quiet-button" popovertarget="entry-settings">${buttonContent(phSlidersHorizontal, "Other note options\u2026")}</button>
+        <en-button id="entry-direction-options" class="quiet-button" variant="ghost" popovertarget="entry-settings">${buttonContent(phSlidersHorizontal, "Other note options\u2026")}</en-button>
       </div>
     </section>
   `;

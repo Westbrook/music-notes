@@ -1055,7 +1055,8 @@ describe('bounded note-editor body reveal with explicit unit geometry', () => {
     geometry.context.dataset.contextPinned = 'false';
     let invalidated: ReturnType<typeof snapshot> | undefined;
     const target = control('note-natural');
-    target.addEventListener('focus', () => {
+    // Focus events fire on the inner native control; the host never receives them.
+    (target.shadowRoot?.querySelector('button') ?? target).addEventListener('focus', () => {
       h.view.autoRefresh = false;
       if (kind === 'closed') h.popover!.hide();
       else if (kind === 'disposed') h.editor.dispose();

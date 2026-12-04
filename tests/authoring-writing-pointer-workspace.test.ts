@@ -137,7 +137,7 @@ async function settled(): Promise<void> {
   }
   throw new Error(`Actual Author rendering did not settle: ${document.body.dataset.renderState}.`);
 }
-function available(element: HTMLElement): boolean {
+function available(element: Element): boolean {
   if (element.closest('[hidden],[inert],[aria-hidden="true"]') || element.matches(':disabled')) return false;
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     if (parent instanceof HTMLDetailsElement && !parent.open && !parent.querySelector(':scope > summary')?.contains(element)) return false;
@@ -167,7 +167,7 @@ function writing(): void {
   expect(document.body.dataset.entryMode).toBe('true'); expect(el('toggle-entry').getAttribute('aria-pressed')).toBe('true');
   expect(el('select-mode').getAttribute('aria-pressed')).toBe('false');
   expect(el('palette-owner-label').textContent).toMatch(/^New notes/i);
-  expect([...el('workspace-mode-slot').querySelectorAll('button')].filter(available).map(button => button.id)).toEqual(['toggle-entry', 'select-mode']);
+  expect([...el('workspace-mode-slot').querySelectorAll('en-button, button')].filter(available).map(button => button.id)).toEqual(['toggle-entry', 'select-mode']);
 }
 function pointer(type: 'pointerdown' | 'pointermove' | 'pointerup', point: { x: number; y: number }): PointerEvent {
   actions.push(`pointer:${type}`);
@@ -234,7 +234,7 @@ async function selectNote(id: string, barIndex: number): Promise<void> {
   await click('location-trigger'); await field('measure-select', BARS[barIndex]); await click('close-location');
   const panel = el<HTMLDetailsElement>('navigator-panel');
   if (!panel.open) panel.querySelector('summary')!.click();
-  const button = authorControlRoot(document, 'event-navigator')!.querySelector<HTMLButtonElement>(`button[data-source-id="${id}"]`);
+  const button = authorControlRoot(document, 'event-navigator')!.querySelector<HTMLElement>(`en-button[data-source-id="${id}"], button[data-source-id="${id}"]`);
   expect(button).not.toBeNull(); expect(available(button!)).toBe(true);
   actions.push(`select:${id}`); button!.click(); await nextTask(); await settled();
   expect(app!.session.selection.ids).toEqual([id]);

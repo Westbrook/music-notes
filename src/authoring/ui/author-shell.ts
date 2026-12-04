@@ -3,6 +3,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { SignalController } from '../../ui/signal-controller.js';
 import type { AuthorViewState } from '../state/view-state.js';
 import type { ViewMode } from '../types.js';
+import '@en-reve/elements/define/button.js';
 import './workspace-frame.js';
 import './panel-frame.js';
 import './view-switch.js';
@@ -95,6 +96,9 @@ export class AuthorShell extends LitElement {
     for (const child of this.querySelectorAll(ownedFeatures)) {
       (child as HTMLElement & { mount(): void }).mount();
     }
+    // Nested Lit controls (en-button hosts) render asynchronously on their own;
+    // flush them so controller binding and fixtures see rendered controls.
+    for (const host of this.querySelectorAll('en-button')) (host as HTMLElement & { performUpdate(): void }).performUpdate();
   }
 }
 

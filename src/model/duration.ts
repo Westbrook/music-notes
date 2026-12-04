@@ -1,5 +1,5 @@
-import { multiply, rational } from './rational';
-import type { Duration, Rational } from './types';
+import { multiply, rational } from './rational.js';
+import type { Duration, Rational } from './types.js';
 
 const DURATIONS: Readonly<Record<Duration, Rational>> = {
   breve: rational(2),

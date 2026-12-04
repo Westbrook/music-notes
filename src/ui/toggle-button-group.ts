@@ -1,6 +1,7 @@
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import '@en-reve/elements/define/toggle-button.js';
 import { activeElement } from './composed-dom.js';
 import { iconGraphic } from './icon-graphics.js';
 import { phDotsThree } from './icons/phosphor/dots-three.js';
@@ -54,7 +55,23 @@ export class MusicToggleButtonGroup extends LitElement {
       box-shadow: inset 0 0 0 var(--music-ui-border-width) var(--music-toggle-border, var(--music-ui-color-divider));
     }
     .controls:not(:has(> *)) { padding: 0; }
-    .control {
+    en-toggle-button.control {
+      flex: none;
+      margin: 0;
+    }
+    en-toggle-button.control::part(control) {
+      display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: var(--music-ui-content-gap);
+      min-width: var(--music-toggle-button-size, var(--music-ui-control-size));
+      min-height: var(--music-toggle-button-size, var(--music-ui-control-size));
+      height: var(--music-toggle-button-size, var(--music-ui-control-size));
+      padding: var(--music-ui-control-padding-block) var(--music-ui-control-padding-inline);
+      border: var(--music-ui-border-width) solid transparent; border-radius: var(--music-ui-control-radius);
+      background: transparent; color: var(--music-ui-color-ink);
+      font: inherit; font-weight: var(--music-ui-control-weight); line-height: var(--music-ui-label-line-height);
+    }
+    .control-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+    .control:not(en-toggle-button) {
       display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center;
       gap: var(--music-ui-content-gap); min-width: var(--music-toggle-button-size, var(--music-ui-control-size));
       height: var(--music-toggle-button-size, var(--music-ui-control-size));
@@ -65,15 +82,16 @@ export class MusicToggleButtonGroup extends LitElement {
     }
     .control-label { white-space: nowrap; font-size: var(--music-toggle-label-size, var(--music-ui-label-size)); line-height: var(--music-ui-label-line-height); }
     .control svg, .overflow-face svg { flex: none; width: var(--music-icon-size, var(--music-ui-icon-size)); height: var(--music-icon-size, var(--music-ui-icon-size)); }
-    .control:hover:not(:disabled):not([aria-pressed='true']):not([data-selected='true']) {
+    en-toggle-button.control:hover:not([disabled]):not([pressed='true'])::part(control),
+    .control:not(en-toggle-button):hover:not(:disabled):not([data-selected='true']) {
       border-color: var(--music-ui-color-divider); background: var(--music-ui-color-active);
     }
-    .control[aria-pressed='true'], .overflow[data-selected='true'] {
+    en-toggle-button.control[pressed='true']::part(control), .overflow[data-selected='true'] {
       border-color: var(--music-ui-color-border); background: var(--music-ui-color-active);
     }
-    .control[aria-pressed='mixed'] { border-color: var(--music-ui-color-border); border-style: dashed; background: var(--music-ui-color-active); }
-    .control:disabled { opacity: var(--music-ui-disabled-opacity); cursor: not-allowed; }
-    .control:focus-visible { outline: var(--music-ui-focus-width) solid var(--music-ui-color-focus); outline-offset: calc(-1 * var(--music-ui-focus-width)); }
+    en-toggle-button.control[pressed='mixed']::part(control) { border-color: var(--music-ui-color-border); border-style: dashed; background: var(--music-ui-color-active); }
+    en-toggle-button.control[disabled]::part(control), .control:not(en-toggle-button):disabled { opacity: var(--music-ui-disabled-opacity); cursor: not-allowed; }
+    en-toggle-button.control::part(control):focus-visible, .control:not(en-toggle-button):focus-visible { outline: var(--music-ui-focus-width) solid var(--music-ui-color-focus); outline-offset: calc(-1 * var(--music-ui-focus-width)); }
     .overflow-wrap { position: relative; flex: none; width: var(--music-toggle-button-size, var(--music-ui-control-size)); max-width: 100%; }
     .overflow { display: block; width: 100%; min-width: 0; appearance: none; color: transparent; }
     .overflow > button { display: none; }
@@ -115,11 +133,11 @@ export class MusicToggleButtonGroup extends LitElement {
     }
     @media (forced-colors: active) {
       .controls { background: Canvas; box-shadow: none; outline: var(--music-ui-border-width) solid GrayText; outline-offset: calc(-1 * var(--music-ui-border-width)); }
-      .control { color: ButtonText; }
+      en-toggle-button.control::part(control), .control:not(en-toggle-button) { color: ButtonText; }
       .overflow { color: transparent; }
       .overflow-face { color: ButtonText; }
-      .control[aria-pressed='true'], .control[aria-pressed='mixed'], .overflow[data-selected='true'] { border-color: Highlight; outline: 2px solid Highlight; outline-offset: calc(-1 * var(--music-ui-focus-width)); }
-      .control:focus-visible { outline: var(--music-ui-focus-width) dashed Highlight; outline-offset: calc(-1 * var(--music-ui-focus-width)); }
+      en-toggle-button.control[pressed='true']::part(control), en-toggle-button.control[pressed='mixed']::part(control), .overflow[data-selected='true'] { border-color: Highlight; outline: 2px solid Highlight; outline-offset: calc(-1 * var(--music-ui-focus-width)); }
+      en-toggle-button.control::part(control):focus-visible, .control:not(en-toggle-button):focus-visible { outline: var(--music-ui-focus-width) dashed Highlight; outline-offset: calc(-1 * var(--music-ui-focus-width)); }
       @supports (appearance: base-select) and selector(::picker(select)) {
         .overflow { color: ButtonText; }
       }
@@ -193,6 +211,14 @@ export class MusicToggleButtonGroup extends LitElement {
     return this.parentElement ?? (this.getRootNode() as ShadowRoot).host;
   }
 
+  private focusedToggleHost(node: Element | null): HTMLElement | null {
+    if (!node) return null;
+    if (node.matches('.controls > en-toggle-button')) return node as HTMLElement;
+    const root = node.getRootNode();
+    if (root instanceof ShadowRoot && root.host.matches('.controls > en-toggle-button')) return root.host as HTMLElement;
+    return null;
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('options') || changed.has('value') || changed.has('toggleOffValue')) {
       if (!this.mixed && !this.choiceStates && this.value !== this.toggleOffValue && !this.options.some(option => option.value === this.value)) {
@@ -201,14 +227,15 @@ export class MusicToggleButtonGroup extends LitElement {
     }
     if (changed.has('options') || changed.has('overflowAt') || changed.has('minVisible')) {
       const focused = activeElement(this);
+      const focusedToggle = this.focusedToggleHost(focused);
       // Publishing new labels/icons must not briefly expand a collapsed row.
       // Measurement below can grow it again once those changes actually fit.
       const previous = changed.get('options') as readonly NativeOption[] | undefined;
       this.visibleCount = !this.hasUpdated || changed.has('options') && !previous?.length
         ? this.limit : Math.max(this.minVisibleCount, Math.min(this.visibleCount, this.limit));
-      if (focused?.matches('.controls > button')) {
+      if (focusedToggle) {
         this.restoreFocus = !this.options.slice(0, this.visibleCount)
-          .some(option => option.value === (focused as HTMLButtonElement).value && !option.disabled);
+          .some(option => option.value === focusedToggle.dataset.value && !option.disabled);
       } else if (focused?.matches('select')) this.restoreFocus = this.visibleCount === this.options.length;
     }
   }
@@ -218,12 +245,15 @@ export class MusicToggleButtonGroup extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    for (const host of this.renderRoot.querySelectorAll('en-toggle-button')) {
+      (host as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+    }
     const overflow = this.renderRoot.querySelector<HTMLSelectElement>('select');
     if (overflow) this.syncOverflow(overflow);
     if (this.restoreFocus) {
       this.restoreFocus = false;
-      const selected = [...this.renderRoot.querySelectorAll<HTMLButtonElement>('.controls > button')]
-        .find(button => button.value === this.value && !button.disabled);
+      const selected = [...this.renderRoot.querySelectorAll<HTMLElement & { disabled?: boolean }>('.controls > en-toggle-button')]
+        .find(button => button.dataset.value === this.value && !button.disabled);
       (selected ?? overflow)?.focus({ preventScroll: true });
     }
     if (changed.has('options') || changed.has('overflowAt') || changed.has('minVisible')) this.scheduleLayout();
@@ -306,8 +336,9 @@ export class MusicToggleButtonGroup extends LitElement {
   private setVisibleCount(count: number): void {
     if (count === this.visibleCount) return;
     const active = activeElement(this);
-    if (active?.matches('.controls > button')) {
-      const index = this.options.findIndex(option => option.value === (active as HTMLButtonElement).value);
+    const focusedToggle = this.focusedToggleHost(active);
+    if (focusedToggle) {
+      const index = this.options.findIndex(option => option.value === focusedToggle.dataset.value);
       this.restoreFocus = index >= count;
     } else if (active?.matches('select')) this.restoreFocus = count === this.options.length;
     this.visibleCount = count;
@@ -333,12 +364,19 @@ export class MusicToggleButtonGroup extends LitElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
+  private overflowSelectValue(): string {
+    const overflow = this.options.slice(this.visibleCount);
+    if (this.choiceStates) {
+      const active = overflow.filter(option => option.value !== this.toggleOffValue && this.pressed(option.value) === 'true');
+      const mixed = overflow.some(option => option.value !== this.toggleOffValue && this.pressed(option.value) === 'mixed');
+      return active.length === 1 && !mixed ? active[0].value : this.placeholderValue;
+    }
+    const selectedInOverflow = overflow.some(option => option.value === this.value);
+    return !this.mixed && selectedInOverflow ? this.value : this.placeholderValue;
+  }
+
   private syncOverflow(select: HTMLSelectElement): void {
-    const selectedInOverflow = this.options.slice(this.visibleCount).some(option => option.value === this.value);
-    // A native select emits no change for reselecting its current option. In
-    // toggle mode it acts as a choice picker: reset the native value so every
-    // choice can be committed again. The group owns the active value and label.
-    select.value = !this.choiceStates && !this.mixed && this.toggleOffValue == null && selectedInOverflow ? this.value : this.placeholderValue;
+    select.value = this.overflowSelectValue();
   }
 
   private readonly overflowInput = (event: Event): void => { event.stopPropagation(); };
@@ -351,12 +389,21 @@ export class MusicToggleButtonGroup extends LitElement {
   };
 
   private contents(option: NativeOption): TemplateResult {
-    return html`${iconGraphic(option.icon)}<span class="control-label">${option.label}</span>`;
+    return html`${option.icon ? html`<span class="control-icon" aria-hidden="true">${iconGraphic(option.icon)}</span>` : ''}<span class="control-label">${option.label}</span>`;
+  }
+
+  private toggleContents(option: NativeOption): TemplateResult {
+    return html`${option.icon ? html`<span slot="prefix" class="control-icon" aria-hidden="true">${iconGraphic(option.icon)}</span>` : ''}<span class="control-label">${option.label}</span>`;
   }
 
   private pressed(value: string): 'true' | 'false' | 'mixed' {
     if (this.choiceStates) return this.choiceStates[value] ?? 'false';
     return !this.mixed && this.value !== this.toggleOffValue && this.value === value ? 'true' : 'false';
+  }
+
+  private pressedState(value: string): boolean | 'mixed' {
+    const state = this.pressed(value);
+    return state === 'mixed' ? 'mixed' : state === 'true';
   }
 
   protected override render(): TemplateResult {
@@ -374,19 +421,19 @@ export class MusicToggleButtonGroup extends LitElement {
     return html`
       <div class="controls" part="group" role="group" aria-label=${this.label}>
         ${repeat(visible, option => option.value, option => html`
-          <button id=${ifDefined(this.buttonIds?.[option.value])} class="control" part="button" type="button" value=${option.value} title=${option.title ?? option.label}
-            aria-label=${option.label} aria-pressed=${this.pressed(option.value)} ?disabled=${this.disabled || option.disabled}
-            @click=${() => this.choose(option.value)}>${this.contents(option)}</button>`)}
+          <en-toggle-button id=${ifDefined(this.buttonIds?.[option.value])} class="control" part="button" variant="ghost" data-value=${option.value} title=${option.title ?? option.label}
+            aria-label=${option.label} aria-pressed=${this.pressed(option.value)} .pressed=${this.pressedState(option.value)} ?disabled=${this.disabled || option.disabled}
+            @en-change=${(event: Event) => { event.preventDefault(); this.choose(option.value); }}>${this.toggleContents(option)}</en-toggle-button>`)}
         ${overflow.length ? html`
           <span class="overflow-wrap" part="overflow">
-            <select class="control overflow" part="select" aria-label=${overflowLabel} title=${overflowLabel}
+            <select class="control overflow" part="select" .value=${this.overflowSelectValue()} aria-label=${overflowLabel} title=${overflowLabel}
               data-selected=${selectedInOverflow} ?disabled=${this.disabled || overflow.every(option => option.disabled)}
               @input=${this.overflowInput} @change=${this.overflowChange}>
               <button type="button"><selectedcontent class="sr-only"></selectedcontent>${face}</button>
               <option value=${this.placeholderValue} disabled hidden>More ${this.label}</option>
               ${repeat(overflow, option => option.value, option => nativeOptionTemplate(
-                (this.choiceStates || this.toggleOffValue != null) && this.pressed(option.value) !== 'false'
-                  ? { ...option, label: `${option.label} (${this.pressed(option.value) === 'mixed' ? 'some' : 'selected'})` } : option,
+                this.choiceStates && this.pressed(option.value) === 'mixed'
+                  ? { ...option, label: `${option.label} (some)` } : option,
               ))}
             </select>
             <span class="overflow-face" aria-hidden="true">${face}</span>
@@ -401,7 +448,12 @@ export class MusicToggleButtonGroup extends LitElement {
   }
 
   /** Synchronous first render for owners that register the native control root. */
-  mount(): void { this.performUpdate(); }
+  mount(): void {
+    this.performUpdate();
+    for (const host of this.renderRoot.querySelectorAll('en-toggle-button')) {
+      (host as HTMLElement & { performUpdate?: () => void }).performUpdate?.();
+    }
+  }
 }
 
 if (!customElements.get('music-toggle-button-group')) customElements.define('music-toggle-button-group', MusicToggleButtonGroup);
