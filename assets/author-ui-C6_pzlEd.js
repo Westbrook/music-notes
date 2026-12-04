@@ -1,4 +1,4 @@
-import{i as m,a as w,b as o,A as we,c as P,D as $e}from"./ui-runtime-DZIFwxVs.js";import{b as e,p as ae,a as Oe,f as be,S as Ue}from"./button-content-B5asrp1f.js";import{p as He,a as ke,b as xe,c as Le,d as We,e as p,f as Be,g as ze,h as je,i as ne,j as d,k as Se,l as b,m as v,n as r,o as Ce,q as qe,r as he,s as Qe,t as Ge,u as Ke,v as Ae,w as c,x as N,y as Ve,z as Ye,A as g,B as Ze,C as t,D as $,E as k,F as x,G as S,H as C,I as q,J as A,K as R,L as y,M as T,N as z,O as Je,P as Re,Q as ie,R as Xe,S as _e,T as et,U as tt,V as Te,W as h,X as se,Y as Pe,Z as O,_ as ot,$ as le,a0 as M,a1 as l,a2 as at,a3 as nt,a4 as it,a5 as st,a6 as lt,a7 as Ne,a8 as F,a9 as I,aa as rt,ab as ct,ac as dt,ad as ve,ae as ut,af as pt,ag as bt,ah as ht,ai as vt,aj as Ee,ak as J,al as De,am as Z,an as j,ao as Q,ap as E,aq as G,ar as D,as as K,at as V,au as Y,av as mt,aw as ft,ax as gt,ay as yt,az as wt,aA as $t}from"./offline-status-CINUvLob.js";const L=class L extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return o`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};L.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},L.styles=w`
+import{i as m,a as w,b as o,A as we,c as P,D as $e}from"./ui-runtime-DZIFwxVs.js";import{b as e,p as ae,a as Oe,f as be,S as Ue}from"./button-content-D1QfdD6s.js";import{p as He,a as ke,b as xe,c as Le,d as We,e as p,f as Be,g as ze,h as je,i as ne,j as d,k as Se,l as b,m as v,n as r,o as Ce,q as qe,r as he,s as Qe,t as Ge,u as Ke,v as Ae,w as c,x as N,y as Ve,z as Ye,A as g,B as Ze,C as t,D as $,E as k,F as x,G as S,H as C,I as q,J as A,K as R,L as y,M as T,N as z,O as Je,P as Re,Q as ie,R as Xe,S as _e,T as et,U as tt,V as Te,W as h,X as se,Y as Pe,Z as O,_ as ot,$ as le,a0 as M,a1 as l,a2 as at,a3 as nt,a4 as it,a5 as st,a6 as lt,a7 as Ne,a8 as F,a9 as I,aa as rt,ab as ct,ac as dt,ad as ve,ae as ut,af as pt,ag as bt,ah as ht,ai as vt,aj as Ee,ak as J,al as De,am as Z,an as j,ao as Q,ap as E,aq as G,ar as D,as as K,at as V,au as Y,av as mt,aw as ft,ax as gt,ay as yt,az as wt,aA as $t}from"./offline-status-ClHYyCHM.js";const L=class L extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return o`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};L.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},L.styles=w`
     :host {
       box-sizing: border-box;
       display: grid;
@@ -679,6 +679,7 @@ import{i as m,a as w,b as o,A as we,c as P,D as $e}from"./ui-runtime-DZIFwxVs.js
         </div>
         <label class="check-field" for="tuplet-ratio">
           <input id="tuplet-ratio" name="tuplet-ratio" type="checkbox"> Print the full ratio</label>
+        <p id="tuplet-preview" class="field-help" role="status" aria-live="polite"></p>
         <div class="button-row">
           <button id="wrap-tuplet" type="button" class="primary-button">${e(et,"Make tuplet")}</button>
           <button id="update-tuplet" type="button">${e(r,"Apply group settings")}</button>
@@ -911,7 +912,7 @@ import{i as m,a as w,b as o,A as we,c as P,D as $e}from"./ui-runtime-DZIFwxVs.js
         <div id="entry-toolbar" class="entry-toolbar" aria-label="New notes">
           <section id="write-tools" class="entry-tools" aria-label="New-note recipe">
             <div class="entry-quick-tools" data-toggle-group-row aria-label="Quick choices for new notes">
-              <music-toggle-button-group id="entry-kind" label="Note or rest" .options=${[{value:"note",label:"Note",icon:c},{value:"rest",label:"Rest",icon:le}]} .buttonIds=${{note:"entry-choose-note",rest:"entry-choose-rest"}} value="note" overflow-at="2"></music-toggle-button-group>
+              <music-toggle-button-group id="entry-kind" label="Note or rest" .options=${[{value:"note",label:"Note",icon:c},{value:"rest",label:"Rest",icon:le}]} .buttonIds=${{note:"entry-choose-note",rest:"entry-choose-rest"}} value="note" overflow-at="2" min-visible="2"></music-toggle-button-group>
               <music-toggle-button-group id="entry-accidentals" label="Accidentals" .options=${nt} value="0" overflow-at="3" aria-describedby="event-alteration-status"></music-toggle-button-group>
               <music-toggle-button-group id="entry-duration" label="Duration" .options=${it} value="quarter" overflow-at="4"></music-toggle-button-group>
               <music-toggle-button-group id="entry-dots" label="Dots" .options=${st} value="0" overflow-at="1" toggle-off-value="0"></music-toggle-button-group>
@@ -936,11 +937,11 @@ import{i as m,a as w,b as o,A as we,c as P,D as $e}from"./ui-runtime-DZIFwxVs.js
           <div id="selection-controls-dock" class="selection-controls-dock">
             <div id="selection-controls" class="selection-controls" role="toolbar" aria-label="Selected music" aria-describedby="selection-controls-context" data-selection-placement="dock" data-selection-state="none" data-has-error="false">
               <div id="selection-quick-tools" class="selection-quick-tools" data-toggle-group-row aria-label="Quick choices for selected notes">
-                <music-toggle-button-group id="selection-kind" label="Note or rest" overflow-at="2"></music-toggle-button-group>
+                <music-toggle-button-group id="selection-kind" label="Note or rest" overflow-at="2" min-visible="2"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-accidentals" label="Accidentals" .buttonIds=${{"-1":"selection-flat",0:"selection-natural",1:"selection-sharp"}} overflow-at="3"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-quick-duration" label="Duration" overflow-at="4"></music-toggle-button-group>
                 <music-toggle-button-group id="selection-quick-dots" label="Dots" overflow-at="1" toggle-off-value="0"></music-toggle-button-group>
-                <music-toggle-button-group id="selection-quick-attack" label="Attack" overflow-at="2" aria-describedby="selection-attack-help"></music-toggle-button-group>
+                <music-toggle-button-group id="selection-quick-attack" label="Attack" overflow-at="2" toggle-off-value="none" aria-describedby="selection-attack-help"></music-toggle-button-group>
               </div>
               <p id="selection-attack-help" class="visually-hidden">Toggle each articulation or ornament independently. A mixed choice applies it to all selected events; None clears attacks and ornaments.</p>
               <div id="selection-actions" class="selection-actions">
