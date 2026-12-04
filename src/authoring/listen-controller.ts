@@ -2,35 +2,90 @@ import { buildProjection } from './projection.js';
 import { createPlaybackPlan } from './playback-plan.js';
 import type { PlaybackPlan } from './playback-plan.js';
 import { encodeWav, renderPlayback } from './playback-audio.js';
+import {
+  DeterministicMockProvider,
+  InfeasibleRangeError,
+  prepareRoadPlan,
+  roadStavesOf,
+  scoreHasRoadEvents,
+} from './road-realization-engine.js';
+import type {
+  ListenState,
+  RealizationConfig,
+  RealizationOverlay,
+  RoadPreparationPlan,
+} from './road-realization-engine.js';
+import {
+  DEFAULT_OLLAMA_BASE_URL,
+  DEFAULT_OLLAMA_MODEL,
+  EvalRecorder,
+  OllamaProvider,
+  ONSET_WARNING_THRESHOLD,
+  RealizationFailureError,
+  realizeScoreWithProvider,
+  validateOllamaBaseUrl,
+} from './road-realization-ollama.js';
+import type { RoadListenControls } from './road-listen-controls.js';
+import './road-listen-controls.js';
 import type { AuthorProject } from './types.js';
+import type { Score } from '../model/types.js';
 
 interface ListenSnapshot { project: AuthorProject; partId: string; active: boolean; hasDrafts: boolean }
 interface ListenOptions {
   control: <T extends HTMLElement = HTMLElement>(id: string) => T;
   snapshot: () => ListenSnapshot;
   highlight: (ids: readonly string[]) => void;
+  fetchImpl?: typeof fetch;
 }
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
 
 /** Owns ephemeral transport/cache only; never writes a project or reads recovery. */
 export class ListenController {
   private readonly abort = new AbortController();
+  private readonly evalRecorder = new EvalRecorder();
+  private prepareAbort?: AbortController;
+  private state: ListenState = { kind: 'idle', needsPrepare: false };
+  private config: RealizationConfig = {
+    provider: 'mock',
+    baseUrl: DEFAULT_OLLAMA_BASE_URL,
+    model: DEFAULT_OLLAMA_MODEL,
+    styleText: '',
+    staffRanges: new Map(),
+  };
+  private currentScore?: Score;
+  private roadStaves: readonly { readonly id: string; readonly label: string }[] = [];
+  private realization?: { readonly id: string; readonly overlay: RealizationOverlay; readonly notices: readonly string[] };
   private plan?: PlaybackPlan;
   private buffer?: AudioBuffer;
   private pending?: Promise<AudioBuffer>;
   private context?: AudioContext;
   private source?: AudioBufferSourceNode;
   private generation = 0;
+  private runSeq = 0;
   private action = 0;
-  private key = '';
+  private realizationKey = '';
+  private audioKey = '';
   private documentId = '';
   private tempo?: number;
   private offset = 0;
   private started = 0;
   private frame = 0;
-  private preparing = false;
   private disposed = false;
   private highlighted = '';
+  private lastAnnouncedMeasure = '';
+  private onsetWarning: string | null = null;
+  private nonLoopbackWarning = false;
 
   private readonly options: ListenOptions;
 
@@ -42,41 +97,344 @@ export class ListenController {
     bind('listen-download', 'click', () => { void this.download(); });
     bind('listen-tempo', 'change', () => {
       this.tempo = options.control<HTMLInputElement>('listen-tempo').valueAsNumber;
-      this.key = ''; this.refresh();
+      this.audioKey = '';
+      this.refresh();
     });
-    bind('listen-score-tempo', 'click', () => { this.tempo = undefined; this.key = ''; this.refresh(); });
-    window.addEventListener('pagehide', () => this.stop(), { signal: this.abort.signal });
+    bind('listen-score-tempo', 'click', () => {
+      this.tempo = undefined;
+      this.audioKey = '';
+      this.refresh();
+    });
+    const roadControls = this.roadControls();
+    if (roadControls) {
+      roadControls.addEventListener('road-prepare', () => { void this.startRoadPrepare(); }, { signal: this.abort.signal });
+      roadControls.addEventListener('road-cancel', () => this.cancelRoadPrepare(), { signal: this.abort.signal });
+      roadControls.addEventListener('road-restart', () => { this.stop(); void this.startRoadPrepare(true); }, { signal: this.abort.signal });
+      roadControls.addEventListener('road-use-mock', () => {
+        this.config = { ...this.config, provider: 'mock' };
+        this.realizationKey = '';
+        this.refresh();
+        void this.startRoadPrepare(true);
+      }, { signal: this.abort.signal });
+      roadControls.addEventListener('road-config-change', (event: Event) => {
+        const patch = (event as CustomEvent<Partial<RealizationConfig>>).detail;
+        this.config = { ...this.config, ...patch };
+        this.updateNonLoopbackWarning();
+        this.realizationKey = '';
+        this.refresh();
+      }, { signal: this.abort.signal });
+      roadControls.addEventListener('road-download-evals', () => this.downloadEvals(), { signal: this.abort.signal });
+    }
+    window.addEventListener('pagehide', () => { this.cancelRoadPrepare(true); this.stop(); }, { signal: this.abort.signal });
+  }
+
+  private roadControls(): RoadListenControls | null {
+    try {
+      return this.options.control<RoadListenControls>('listen-road-controls') ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private updateNonLoopbackWarning(): void {
+    if (this.config.provider !== 'ollama') {
+      this.nonLoopbackWarning = false;
+      return;
+    }
+    try {
+      this.nonLoopbackWarning = !validateOllamaBaseUrl(this.config.baseUrl).isLoopback;
+    } catch {
+      this.nonLoopbackWarning = false;
+    }
+  }
+
+  private serializeRealizationKey(snapshot: ListenSnapshot): string {
+    const ranges = [...this.config.staffRanges.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return JSON.stringify([
+      snapshot.project.id,
+      snapshot.project.sourceHtml,
+      snapshot.project.pendingSource,
+      snapshot.project.parts,
+      snapshot.project.instructionScopes,
+      snapshot.partId,
+      snapshot.hasDrafts,
+      this.config.provider,
+      this.config.baseUrl,
+      this.config.model,
+      this.config.styleText,
+      ranges,
+    ]);
   }
 
   refresh(): void {
     const snapshot = this.options.snapshot();
-    if (!snapshot.active) { this.stop(); return; }
-    if (snapshot.project.id !== this.documentId) { this.documentId = snapshot.project.id; this.tempo = undefined; }
-    const key = JSON.stringify([snapshot.project.id, snapshot.project.sourceHtml, snapshot.project.pendingSource, snapshot.project.parts, snapshot.project.instructionScopes, snapshot.partId, snapshot.hasDrafts, this.tempo]);
-    if (key === this.key) { this.controls(); return; }
-    this.key = key; this.generation++; this.stop(); this.buffer = undefined; this.pending = undefined; this.plan = undefined; this.preparing = false;
-    this.options.control('listen-notices').textContent = '';
+    if (!snapshot.active) {
+      this.cancelRoadPrepare(true);
+      this.stop();
+      return;
+    }
+    if (snapshot.project.id !== this.documentId) {
+      this.documentId = snapshot.project.id;
+      this.tempo = undefined;
+      this.config = { ...this.config, staffRanges: new Map() };
+    }
+    const nextRealizationKey = this.serializeRealizationKey(snapshot);
+    const realizationChanged = nextRealizationKey !== this.realizationKey;
+    const nextAudioKey = JSON.stringify([this.realization?.id ?? 'pitched', nextRealizationKey, this.tempo]);
+    const audioChanged = nextAudioKey !== this.audioKey;
+
+    if (!realizationChanged && !audioChanged) {
+      this.controls();
+      this.syncRoadControls();
+      return;
+    }
+
+    if (realizationChanged) {
+      this.realizationKey = nextRealizationKey;
+      this.cancelRoadPrepare(true);
+      this.stop();
+      this.realization = undefined;
+      this.currentScore = undefined;
+      this.roadStaves = [];
+      this.onsetWarning = null;
+      this.plan = undefined;
+      this.buffer = undefined;
+      this.pending = undefined;
+      this.generation++;
+      this.options.control('listen-notices').textContent = '';
+
+      try {
+        if (snapshot.project.pendingSource !== null) throw new Error('Source has unapplied changes. Return to Write and Apply or Revert before listening.');
+        if (snapshot.hasDrafts) throw new Error('There are unapplied form edits. Return to Write and apply or discard them before listening.');
+        const projection = buildProjection(snapshot.project, snapshot.partId);
+        const error = projection.diagnostics.find(item => item.severity === 'error');
+        if (error) throw new Error(error.message);
+        this.currentScore = projection.score;
+        this.roadStaves = roadStavesOf(projection.score);
+
+        if (scoreHasRoadEvents(projection.score)) {
+          this.updateNonLoopbackWarning();
+          this.state = { kind: 'idle', needsPrepare: true };
+          this.audioKey = JSON.stringify(['unprepared', nextRealizationKey, this.tempo]);
+          this.checkOnsetWarning(projection.score);
+          this.status('Choose Prepare to realize Three Roads playback (score unchanged).');
+        } else {
+          this.buildAudioPlan(projection.score, undefined, []);
+          this.state = { kind: 'ready', realizationId: 'pitched', isEphemeralRoad: false };
+          this.audioKey = JSON.stringify(['pitched', nextRealizationKey, this.tempo]);
+          this.status('Ready · current accepted music.');
+        }
+      } catch (error) {
+        this.state = { kind: 'failed', message: error instanceof Error ? error.message : String(error), cause: 'preflight', canSwitchToMock: false };
+        this.fail(error);
+      }
+      this.controls();
+      this.syncRoadControls();
+      this.updatePosition();
+      return;
+    }
+
+    // Only tempo changed: keep cached RealizationOverlay and rebuild PlaybackPlan + AudioBuffer only.
+    this.audioKey = nextAudioKey;
+    this.generation++;
+    this.stop();
+    this.buffer = undefined;
+    this.pending = undefined;
+    if (this.currentScore) {
+      try {
+        if (this.roadStaves.length > 0) {
+          if (this.realization) {
+            this.buildAudioPlan(this.currentScore, this.realization.overlay, this.realization.notices);
+            this.state = { kind: 'ready', realizationId: this.realization.id, isEphemeralRoad: true };
+            this.status('Ready · ephemeral realization (score unchanged).');
+          }
+        } else {
+          this.buildAudioPlan(this.currentScore, undefined, []);
+          this.state = { kind: 'ready', realizationId: 'pitched', isEphemeralRoad: false };
+          this.status('Ready · current accepted music.');
+        }
+      } catch (error) {
+        this.plan = undefined;
+        this.fail(error);
+      }
+    }
+    this.controls();
+    this.syncRoadControls();
+    this.updatePosition();
+  }
+
+  private checkOnsetWarning(score: Score): void {
     try {
-      if (snapshot.project.pendingSource !== null) throw new Error('Source has unapplied changes. Return to Write and Apply or Revert before listening.');
-      if (snapshot.hasDrafts) throw new Error('There are unapplied form edits. Return to Write and apply or discard them before listening.');
-      const projection = buildProjection(snapshot.project, snapshot.partId);
-      const error = projection.diagnostics.find(item => item.severity === 'error');
-      if (error) throw new Error(error.message);
-      this.plan = createPlaybackPlan(projection.score, this.tempo);
-      this.options.control<HTMLInputElement>('listen-tempo').value = String(Math.round(this.plan.startBpm * 100) / 100);
-      this.options.control('listen-notices').textContent = this.plan.notices.join(' ');
-      this.status('Ready · current accepted music.');
-    } catch (error) { this.fail(error); }
-    this.controls(); this.updatePosition();
+      const previewPlan = prepareRoadPlan(score, this.config.staffRanges);
+      this.onsetWarning = previewPlan.totalOnsets > ONSET_WARNING_THRESHOLD
+        ? `This score has ${previewPlan.totalOnsets} Three Roads onsets. Local Ollama preparation may take several minutes; select a single part for faster results.`
+        : null;
+    } catch {
+      this.onsetWarning = null;
+    }
+  }
+
+  private buildAudioPlan(score: Score, overlay: RealizationOverlay | undefined, extraNotices: readonly string[]): void {
+    this.plan = createPlaybackPlan(score, this.tempo, overlay, extraNotices);
+    this.options.control<HTMLInputElement>('listen-tempo').value = String(Math.round(this.plan.startBpm * 100) / 100);
+    this.options.control('listen-notices').textContent = this.plan.notices.join(' ');
+  }
+
+  private async startRoadPrepare(forceRestart = false): Promise<void> {
+    if (!forceRestart && this.state.kind === 'preparing') return;
+    const snapshot = this.options.snapshot();
+    if (!snapshot.active || !this.currentScore) return;
+    if (forceRestart) {
+      this.cancelRoadPrepare(true);
+      this.realization = undefined;
+      this.plan = undefined;
+      this.buffer = undefined;
+      this.pending = undefined;
+    }
+    const runId = `run-${++this.runSeq}`;
+    const abortController = new AbortController();
+    this.prepareAbort = abortController;
+    this.lastAnnouncedMeasure = '';
+    const score = this.currentScore;
+
+    let roadPlan: RoadPreparationPlan;
+    try {
+      roadPlan = prepareRoadPlan(score, this.config.staffRanges);
+    } catch (error) {
+      if (this.prepareAbort !== abortController) return;
+      this.prepareAbort = undefined;
+      const isInfeasible = error instanceof InfeasibleRangeError;
+      const message = error instanceof Error ? error.message : String(error);
+      this.state = {
+        kind: 'failed',
+        message,
+        cause: isInfeasible ? 'infeasible' : 'preflight',
+        measureNumber: isInfeasible ? error.measureNumber : undefined,
+        canSwitchToMock: false,
+      };
+      this.status(message);
+      this.controls();
+      this.syncRoadControls();
+      return;
+    }
+
+    let provider;
+    try {
+      provider = this.config.provider === 'ollama'
+        ? new OllamaProvider({ baseUrl: this.config.baseUrl, model: this.config.model, fetchImpl: this.options.fetchImpl })
+        : new DeterministicMockProvider();
+    } catch (error) {
+      if (this.prepareAbort !== abortController) return;
+      this.prepareAbort = undefined;
+      const message = error instanceof Error ? error.message : String(error);
+      this.state = { kind: 'failed', message, cause: 'preflight', canSwitchToMock: this.config.provider === 'ollama' };
+      this.status(message);
+      this.controls();
+      this.syncRoadControls();
+      return;
+    }
+
+    this.state = {
+      kind: 'preparing',
+      runId,
+      batchIndex: 0,
+      totalBatches: roadPlan.totalOnsets,
+      measureNumber: roadPlan.batches[0]?.measureNumber ?? '1',
+      attempt: 1,
+    };
+    this.status(this.config.provider === 'ollama' ? 'Connecting to local Ollama…' : 'Preparing Three Roads playback…');
+    this.controls();
+    this.syncRoadControls();
+
+    try {
+      const result = await realizeScoreWithProvider(roadPlan, this.config, provider, {
+        runId,
+        signal: abortController.signal,
+        evalRecorder: this.evalRecorder,
+        onProgress: progress => {
+          if (this.disposed || this.state.kind !== 'preparing' || this.state.runId !== runId) return;
+          this.state = {
+            kind: 'preparing',
+            runId,
+            batchIndex: progress.batchIndex,
+            totalBatches: progress.totalBatches,
+            measureNumber: progress.measureNumber,
+            attempt: progress.attempt,
+          };
+          if (progress.measureNumber !== this.lastAnnouncedMeasure) {
+            this.lastAnnouncedMeasure = progress.measureNumber;
+            this.status(`Preparing Three Roads… bar ${progress.measureNumber}`);
+          }
+          this.syncRoadControls();
+        },
+      });
+      if (this.disposed || this.state.kind !== 'preparing' || this.state.runId !== runId) return;
+      this.prepareAbort = undefined;
+      const realizationId = `realization-${runId}`;
+      this.realization = { id: realizationId, overlay: result.overlay, notices: result.notices };
+      this.buildAudioPlan(score, result.overlay, result.notices);
+      this.audioKey = JSON.stringify([realizationId, this.realizationKey, this.tempo]);
+      this.state = { kind: 'ready', realizationId, isEphemeralRoad: true };
+      this.status('Ready · ephemeral realization (score unchanged).');
+    } catch (error) {
+      if (this.disposed || this.state.kind !== 'preparing' || this.state.runId !== runId) return;
+      this.prepareAbort = undefined;
+      if (abortController.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+        this.state = { kind: 'idle', needsPrepare: true };
+        this.status('Preparation cancelled.');
+      } else {
+        const message = error instanceof Error ? error.message : String(error);
+        const cause = error instanceof RealizationFailureError ? error.causeKind : 'preflight';
+        const measureNumber = error instanceof RealizationFailureError ? error.measureNumber : undefined;
+        this.state = { kind: 'failed', message, cause, measureNumber, canSwitchToMock: this.config.provider === 'ollama' };
+        this.status(message);
+      }
+    }
+    this.controls();
+    this.syncRoadControls();
+    this.updatePosition();
+  }
+
+  private cancelRoadPrepare(silent = false): void {
+    if (this.prepareAbort) {
+      const active = this.prepareAbort;
+      this.prepareAbort = undefined;
+      active.abort(new DOMException('Preparation cancelled.', 'AbortError'));
+      if (!silent && this.state.kind === 'preparing') {
+        this.state = { kind: 'idle', needsPrepare: true };
+        this.status('Preparation cancelled.');
+        this.controls();
+        this.syncRoadControls();
+      }
+    }
+  }
+
+  private downloadEvals(): void {
+    if (this.evalRecorder.count() === 0) return;
+    triggerBlobDownload(new Blob([this.evalRecorder.toExportJson()], { type: 'application/json' }), 'three-roads-evals.json');
+    this.status(`Downloaded ${this.evalRecorder.count()} eval record(s).`);
+  }
+
+  private syncRoadControls(): void {
+    const el = this.roadControls();
+    if (!el) return;
+    el.state = this.state;
+    el.config = this.config;
+    el.staves = this.roadStaves;
+    el.evalCount = this.evalRecorder.count();
+    el.onsetWarning = this.onsetWarning;
+    el.nonLoopbackWarning = this.nonLoopbackWarning;
   }
 
   private status(message: string): void { this.options.control('listen-status').textContent = message; }
   private fail(error: unknown): void { this.status(error instanceof Error ? error.message : String(error)); }
   private controls(): void {
-    const enabled = !!this.plan && !this.preparing && this.options.snapshot().active;
+    const rendering = this.state.kind === 'rendering';
+    const preparing = this.state.kind === 'preparing';
+    const enabled = !!this.plan && !rendering && !preparing && this.options.snapshot().active;
     this.options.control<HTMLButtonElement>('listen-play').disabled = !enabled;
     this.options.control('listen-play').textContent = this.source ? 'Pause' : this.offset > 0 ? 'Resume' : 'Play';
-    this.options.control<HTMLButtonElement>('listen-stop').disabled = !this.source && this.offset === 0 && !this.preparing;
+    this.options.control<HTMLButtonElement>('listen-stop').disabled = !this.source && this.offset === 0 && !rendering;
     this.options.control<HTMLButtonElement>('listen-download').disabled = !enabled;
   }
   private position(): number { return this.source && this.context ? Math.min(this.plan?.duration ?? 0, this.offset + this.context.currentTime - this.started) : this.offset; }
@@ -91,38 +449,62 @@ export class ListenController {
     this.updatePosition();
     if (this.source) this.frame = requestAnimationFrame(this.tick);
   };
-  private async prepare(): Promise<AudioBuffer | undefined> {
+  private async prepareAudio(): Promise<AudioBuffer | undefined> {
     if (this.buffer) return this.buffer;
     if (!this.plan) return;
     const generation = this.generation;
-    this.preparing = true; this.status('Preparing audio…'); this.controls();
+    const realizationId = this.realization?.id ?? 'pitched';
+    const isEphemeralRoad = !!this.realization;
+    this.state = { kind: 'rendering', realizationId };
+    this.status('Preparing audio…');
+    this.controls();
+    this.syncRoadControls();
     this.pending ??= renderPlayback(this.plan);
     try {
       const buffer = await this.pending;
       if (this.disposed || generation !== this.generation || !this.options.snapshot().active) return;
-      this.buffer = buffer; this.status('Ready · current accepted music.'); return buffer;
+      this.buffer = buffer;
+      this.state = { kind: 'ready', realizationId, isEphemeralRoad };
+      this.status(isEphemeralRoad ? 'Ready · ephemeral realization (score unchanged).' : 'Ready · current accepted music.');
+      return buffer;
     } finally {
-      if (generation === this.generation) { this.preparing = false; this.pending = undefined; this.controls(); }
+      if (generation === this.generation) {
+        this.pending = undefined;
+        if (this.state.kind === 'rendering') {
+          this.state = { kind: 'ready', realizationId, isEphemeralRoad };
+        }
+        this.controls();
+        this.syncRoadControls();
+      }
     }
   }
   private async play(): Promise<void> {
     this.refresh();
-    if (!this.plan || this.preparing || this.source) return;
+    if (!this.plan || this.state.kind === 'rendering' || this.state.kind === 'preparing' || this.source) return;
     const action = ++this.action;
     try {
       if (typeof AudioContext === 'undefined') throw new Error('This browser does not support audio playback.');
       this.context ??= new AudioContext();
       // Resume while still inside the deliberate user gesture, before rendering.
       await this.context.resume();
-      const buffer = await this.prepare();
+      const buffer = await this.prepareAudio();
       if (!buffer || action !== this.action || !this.options.snapshot().active) return;
       if (this.context.state !== 'running') throw new Error('Audio is suspended. Press Play again to resume audio in this browser.');
       if (this.offset >= this.plan.duration) this.offset = 0;
       const source = this.context.createBufferSource(); source.buffer = buffer; source.connect(this.context.destination);
       this.source = source; this.started = this.context.currentTime;
-      source.onended = () => { if (this.source === source) { source.disconnect(); this.source = undefined; this.offset = 0; cancelAnimationFrame(this.frame); this.updatePosition(); this.controls(); this.status('Finished.'); } };
-      source.start(0, this.offset); this.controls(); this.status('Playing.'); this.tick();
-    } catch (error) { if (action === this.action && !this.disposed) { this.fail(error); this.controls(); } }
+      const realizationId = this.realization?.id ?? 'pitched';
+      const isEphemeralRoad = !!this.realization;
+      this.state = { kind: 'playing', realizationId, isEphemeralRoad };
+      source.onended = () => {
+        if (this.source === source) {
+          source.disconnect(); this.source = undefined; this.offset = 0; cancelAnimationFrame(this.frame);
+          this.state = { kind: 'ready', realizationId, isEphemeralRoad };
+          this.updatePosition(); this.controls(); this.syncRoadControls(); this.status('Finished.');
+        }
+      };
+      source.start(0, this.offset); this.controls(); this.syncRoadControls(); this.status('Playing.'); this.tick();
+    } catch (error) { if (action === this.action && !this.disposed) { this.fail(error); this.controls(); this.syncRoadControls(); } }
   }
   private disconnect(): void {
     const source = this.source; this.source = undefined;
@@ -130,27 +512,34 @@ export class ListenController {
     cancelAnimationFrame(this.frame);
   }
   private pause(): void {
-    this.offset = this.position(); this.action++; this.disconnect(); this.updatePosition(); this.controls(); this.status('Paused.');
+    this.offset = this.position(); this.action++; this.disconnect();
+    const realizationId = this.realization?.id ?? 'pitched';
+    this.state = { kind: 'paused', realizationId, isEphemeralRoad: !!this.realization };
+    this.updatePosition(); this.controls(); this.syncRoadControls(); this.status('Paused.');
   }
   stop(): void {
-    this.action++; this.disconnect(); this.offset = 0; this.updatePosition(); this.controls();
-    if (this.plan && !this.preparing) this.status('Stopped.');
+    this.action++; this.disconnect(); this.offset = 0;
+    if (this.plan && (this.state.kind === 'playing' || this.state.kind === 'paused')) {
+      this.state = { kind: 'ready', realizationId: this.realization?.id ?? 'pitched', isEphemeralRoad: !!this.realization };
+    }
+    this.updatePosition(); this.controls(); this.syncRoadControls();
+    if (this.plan && this.state.kind !== 'rendering' && this.state.kind !== 'preparing') this.status('Stopped.');
   }
   private async download(): Promise<void> {
-    this.refresh(); if (!this.plan || this.preparing) return;
+    this.refresh(); if (!this.plan || this.state.kind === 'rendering' || this.state.kind === 'preparing') return;
     const generation = this.generation;
     try {
-      const buffer = await this.prepare();
+      const buffer = await this.prepareAudio();
       if (!buffer || this.disposed || generation !== this.generation || !this.options.snapshot().active) return;
       const { project, partId } = this.options.snapshot();
       const part = partId === 'score' ? '' : `-${project.parts.find(part => part.id === partId)?.label ?? 'part'}`;
       const name = `${project.metadata.title || 'score'}${part}`.replace(/[^a-z0-9_-]+/gi, '-');
-      const url = URL.createObjectURL(new Blob([encodeWav(buffer)], { type: 'audio/wav' }));
-      const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${name}-${this.plan.startBpm}bpm.wav`;
-      document.body.append(anchor); anchor.click(); anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      triggerBlobDownload(new Blob([encodeWav(buffer)], { type: 'audio/wav' }), `${name}-${this.plan.startBpm}bpm.wav`);
       this.status('WAV download requested · same audio as this preview.');
     } catch (error) { if (generation === this.generation && !this.disposed) this.fail(error); }
   }
-  dispose(): void { this.disposed = true; this.generation++; this.stop(); this.abort.abort(); void this.context?.close(); this.buffer = undefined; this.pending = undefined; }
+  dispose(): void {
+    this.disposed = true; this.generation++; this.cancelRoadPrepare(true); this.stop(); this.abort.abort();
+    void this.context?.close(); this.buffer = undefined; this.pending = undefined;
+  }
 }

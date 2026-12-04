@@ -22,7 +22,9 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // add about 0.7 kB gzip; Author measures about 642.3 kB gzip.
 // Offline update-available banner and explicit reload-to-update action add about
 // 1.0 kB gzip; Author measures about 643.6 kB gzip.
-const budgets = { 'index.html': 51_000, 'author.html': 644_000 };
+// Live tuplet unit/duration readout in Relationships adds about 0.8 kB gzip;
+// Author measures about 644.6 kB gzip.
+const budgets = { 'index.html': 51_000, 'author.html': 645_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;

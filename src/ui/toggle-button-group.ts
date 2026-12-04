@@ -33,6 +33,7 @@ export class MusicToggleButtonGroup extends LitElement {
     value: { type: String, reflect: true },
     label: { type: String, reflect: true },
     overflowAt: { type: Number, attribute: 'overflow-at', reflect: true },
+    minVisible: { type: Number, attribute: 'min-visible', reflect: true },
     toggleOffValue: { type: String, attribute: 'toggle-off-value', reflect: true },
     disabled: { type: Boolean, reflect: true },
     mixed: { type: Boolean, reflect: true },
@@ -129,6 +130,8 @@ export class MusicToggleButtonGroup extends LitElement {
   value = '';
   label = 'Options';
   overflowAt?: number;
+  /** Minimum number of direct buttons kept visible before collapsing into overflow. */
+  minVisible?: number;
   /** Omit to require a selection; set to the value used when toggled off. */
   toggleOffValue?: string;
   disabled = false;
@@ -181,6 +184,11 @@ export class MusicToggleButtonGroup extends LitElement {
       : Math.min(this.options.length, Math.max(0, Math.floor(this.overflowAt)));
   }
 
+  private get minVisibleCount(): number {
+    return this.minVisible === undefined || !Number.isFinite(this.minVisible) ? 0
+      : Math.min(this.limit, Math.max(0, Math.floor(this.minVisible)));
+  }
+
   private get container(): Element | undefined {
     return this.parentElement ?? (this.getRootNode() as ShadowRoot).host;
   }
@@ -191,13 +199,13 @@ export class MusicToggleButtonGroup extends LitElement {
         this.value = this.toggleOffValue ?? (this.options.find(option => !option.disabled) ?? this.options[0])?.value ?? '';
       }
     }
-    if (changed.has('options') || changed.has('overflowAt')) {
+    if (changed.has('options') || changed.has('overflowAt') || changed.has('minVisible')) {
       const focused = activeElement(this);
       // Publishing new labels/icons must not briefly expand a collapsed row.
       // Measurement below can grow it again once those changes actually fit.
       const previous = changed.get('options') as readonly NativeOption[] | undefined;
       this.visibleCount = !this.hasUpdated || changed.has('options') && !previous?.length
-        ? this.limit : Math.min(this.visibleCount, this.limit);
+        ? this.limit : Math.max(this.minVisibleCount, Math.min(this.visibleCount, this.limit));
       if (focused?.matches('.controls > button')) {
         this.restoreFocus = !this.options.slice(0, this.visibleCount)
           .some(option => option.value === (focused as HTMLButtonElement).value && !option.disabled);
@@ -218,7 +226,7 @@ export class MusicToggleButtonGroup extends LitElement {
         .find(button => button.value === this.value && !button.disabled);
       (selected ?? overflow)?.focus({ preventScroll: true });
     }
-    if (changed.has('options') || changed.has('overflowAt')) this.scheduleLayout();
+    if (changed.has('options') || changed.has('overflowAt') || changed.has('minVisible')) this.scheduleLayout();
   }
 
   private readonly scheduleLayout = (): void => {
@@ -266,10 +274,10 @@ export class MusicToggleButtonGroup extends LitElement {
       const groups = [...container.children].flatMap(group => {
         if (!(group instanceof MusicToggleButtonGroup)) return [];
         const widths = group.measuredWidths();
-        return widths ? [{ group, widths, count: 0 }] : [];
+        return widths ? [{ group, widths, count: group.minVisibleCount }] : [];
       });
       let remaining = available - (parseFloat(style.columnGap) || 0) * Math.max(0, groups.length - 1)
-        - groups.reduce((sum, group) => sum + group.widths[0], 0);
+        - groups.reduce((sum, group) => sum + group.widths[group.count], 0);
       // Allocate complete buttons, not fractional slots. A stable sequence of
       // the smallest next steps reclaims spare space and only adds buttons as
       // the row grows; fitted host sizes never feed back into this decision.
@@ -290,7 +298,7 @@ export class MusicToggleButtonGroup extends LitElement {
       const widths = this.measuredWidths();
       if (!widths) return;
       let count = this.limit;
-      while (count > 0 && widths[count] > available + WIDTH_EPSILON) count--;
+      while (count > this.minVisibleCount && widths[count] > available + WIDTH_EPSILON) count--;
       this.setVisibleCount(count);
     }
   }
@@ -356,7 +364,7 @@ export class MusicToggleButtonGroup extends LitElement {
     const overflow = this.options.slice(this.visibleCount);
     const selected = this.options.find(option => option.value === this.value);
     const active = !this.mixed && this.value !== this.toggleOffValue;
-    const selectedInOverflow = overflow.some(option => this.pressed(option.value) !== 'false');
+    const selectedInOverflow = overflow.some(option => option.value !== this.toggleOffValue && this.pressed(option.value) !== 'false');
     const overflowIcon = this.visibleCount === 0 ? this.options[0]?.icon ?? phDotsThree : phDotsThree;
     const stateLabel = this.choiceStates ? this.options.filter(option => this.pressed(option.value) !== 'false')
       .map(option => `${option.label}${this.pressed(option.value) === 'mixed' ? ' (some)' : ''}`).join(', ') || 'None'

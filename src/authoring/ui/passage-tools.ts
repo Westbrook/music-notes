@@ -88,6 +88,7 @@ export function passageTools(): TemplateResult {
         </div>
         <label class="check-field" for="tuplet-ratio">
           <input id="tuplet-ratio" name="tuplet-ratio" type="checkbox"> Print the full ratio</label>
+        <p id="tuplet-preview" class="field-help" role="status" aria-live="polite"></p>
         <div class="button-row">
           <button id="wrap-tuplet" type="button" class="primary-button">${buttonContent(bravuraTuplet3, 'Make tuplet')}</button>
           <button id="update-tuplet" type="button">${buttonContent(phCheck, 'Apply group settings')}</button>

@@ -1445,7 +1445,7 @@ export class AuthorWorkspace {
       : `${nominal ? 'Nominal span' : 'Written value'} for new ${kind === 'rest' ? 'rests' : 'notes'}: ${durationName}, ${dots} dots`);
     const entryKind = this.el<MusicToggleButtonGroup>('entry-kind');
     entryKind.options = [
-      { value: 'note', label: notation === 'three-roads' ? '3 roads note' : notation === 'rhythm' ? 'Rhythm note' : 'Note', icon: notation === 'three-roads' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
+      { value: 'note', label: 'Note', title: notation === 'three-roads' ? '3 roads note' : notation === 'rhythm' ? 'Rhythm note' : 'Note', icon: notation === 'three-roads' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
       { value: 'rest', label: 'Rest', icon: bravuraRestQuarter },
     ];
     entryKind.value = kind === defaultEntryKind[notation] ? 'note' : kind === 'rest' && !measureRest ? 'rest' : '';
@@ -1558,15 +1558,33 @@ export class AuthorWorkspace {
       ...(attack ? { attack } : {}),
     };
   }
+  private static readonly revealCommands: ReadonlySet<AuthorCommand['type']> = new Set([
+    'insert-event', 'paste-music', 'append-and-insert', 'continue-piece',
+    'remove-event', 'remove-events', 'fill-rests',
+    'append-measure', 'duplicate-measures', 'move-measure', 'remove-measure',
+    'add-staff', 'add-voice',
+    'add-annotation', 'remove-annotation',
+    'add-event-marking', 'remove-event-marking',
+  ]);
   private execute(command: AuthorCommand): void {
     this.requireWriting();
     if (this.entryMode || command.type === 'insert-event') this.session.setCursor(this.cursor);
     const advancing = ['insert-event', 'paste-music', 'append-and-insert', 'continue-piece', 'append-measure'].includes(command.type);
+    const previousReveal = this.revealAfterRender;
+    if (AuthorWorkspace.revealCommands.has(command.type)) this.revealAfterRender = true;
     this.advancingWriting = advancing;
     let result: ReturnType<EditorSession['execute']>;
-    try { result = this.session.execute(command); } finally { this.advancingWriting = false; }
+    try { result = this.session.execute(command); }
+    catch (error) { this.revealAfterRender = previousReveal; throw error; }
+    finally { this.advancingWriting = false; }
     if (result.cursor) this.cursor = { ...result.cursor };
     this.status(result.message);
+  }
+  private runHistory(direction: 'undo' | 'redo'): void {
+    if (this.mode !== 'write') return;
+    if (direction === 'undo' ? !this.session.canUndo : !this.session.canRedo) return;
+    this.revealAfterRender = true;
+    if (direction === 'undo') this.session.undo(); else this.session.redo();
   }
   private closeDocumentMenu(): void {
     this.surfaces.close('document-menu');
@@ -1577,7 +1595,7 @@ export class AuthorWorkspace {
       const mode = (event as CustomEvent<{ mode: ViewMode }>).detail?.mode;
       if (mode === 'write' || mode === 'read' || mode === 'listen' || mode === 'pages') this.setMode(mode);
     });
-    this.on('undo', 'click', () => { if (this.mode === 'write') this.session.undo(); }); this.on('redo', 'click', () => { if (this.mode === 'write') this.session.redo(); });
+    this.on('undo', 'click', () => this.runHistory('undo')); this.on('redo', 'click', () => this.runHistory('redo'));
     for (const id of ['project-title', 'project-composer', 'project-subtitle']) this.on(id, 'input', () => {
       this.metadataDirty = true;
       document.body.dataset.authorPrintReady = 'false';
@@ -2286,7 +2304,7 @@ export class AuthorWorkspace {
         this.listen = new ListenController({
           control: <T extends HTMLElement = HTMLElement>(id: string) => this.el<T>(id),
           snapshot: () => ({ project: this.session.project, partId: this.partId, active: this.mode === 'listen', hasDrafts: this.dirtyInspectorCount() > 0 }),
-          highlight: ids => { this.playingIds = ids; this.drawSelection(); },
+          highlight: ids => { this.playingIds = ids; if (this.mode === 'listen' && ids.length) this.revealPlaying(ids); this.drawSelection(); },
         });
       });
       await this.listenLoading;
@@ -2429,6 +2447,10 @@ export class AuthorWorkspace {
     if (!this.revealAfterRender) this.viewport.reveal();
     this.syncReturnControl();
   }
+  private revealPlaying(ids: readonly string[]): void {
+    if (document.body.dataset.renderState === 'rendering' || !ids.length) return;
+    if (!ids.some(id => this.viewport.isVisible({ sourceId: id }))) this.viewport.reveal({ sourceId: ids[0] });
+  }
   private moveReading(direction: number): void {
     const location = this.location(); const measures = location.staff.measures;
     const layout = this.surface?.getLayoutGeometry();
@@ -2498,7 +2520,7 @@ export class AuthorWorkspace {
     const owner = classifyAuthorInput(event, { host: this.el('score-host'), surface: this.surface });
     const scoreFocus = ['score-editor', 'score-scroll', 'score-host'].some(id => path[0] === this.el(id)) || path[0] === this.surface;
     if (!scoreFocus && owner.owner !== 'notation') return;
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); if (this.mode === 'write') { if (event.shiftKey) this.session.redo(); else this.session.undo(); } return; }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); this.runHistory(event.shiftKey ? 'redo' : 'undo'); return; }
     if (event.key === 'Escape') {
       event.preventDefault();
       if (this.selectionControls.interacting) { this.selectionControls.cancel('escape'); return; }

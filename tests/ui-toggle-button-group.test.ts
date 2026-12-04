@@ -363,4 +363,31 @@ describe('accepted selection values', () => {
     expect(group.choiceStates).toEqual({'-1':'true','0':'mixed','-2':'true'});
     expect(picker(group)!.getAttribute('aria-label')).toContain('(some)');
   });
+  it('does not highlight More when only the toggleOffValue choice in overflow is active or mixed', async () => {
+    const group = await mount(500, 3);
+    group.toggleOffValue = '2';
+    group.choiceStates = { '-1': 'false', '0': 'false', '1': 'false', '-2': 'false', '2': 'true' };
+    await settle(group);
+    expect(picker(group)!.dataset.selected).toBe('false');
+    group.choiceStates = { '-1': 'mixed', '0': 'false', '1': 'false', '-2': 'false', '2': 'mixed' };
+    await settle(group);
+    expect(picker(group)!.dataset.selected).toBe('false');
+    group.choiceStates = { '-1': 'false', '0': 'false', '1': 'false', '-2': 'true', '2': 'false' };
+    await settle(group);
+    expect(picker(group)!.dataset.selected).toBe('true');
+  });
+  it('keeps minVisible direct buttons visible even when space is narrow', async () => {
+    const group = await mount(44, 2);
+    group.options = [
+      { value: 'note', label: 'Note', icon: alterationIcon(0) },
+      { value: 'rest', label: 'Rest', icon: alterationIcon(1) },
+    ];
+    group.minVisible = 2;
+    group.value = 'note';
+    await settle(group);
+    expect(buttons(group).map(button => button.value)).toEqual(['note', 'rest']);
+    expect(picker(group)).toBeNull();
+    expect(buttons(group)[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons(group)[1].getAttribute('aria-pressed')).toBe('false');
+  });
 });

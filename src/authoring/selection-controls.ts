@@ -664,9 +664,9 @@ export class SelectionControls {
     const group = this.el('selection-kind') as MusicToggleButtonGroup;
     const kind = this.noteKind(state);
     group.options = [
-      { value: 'note', label: kind === 'road' ? '3 roads note' : kind === 'rhythm' ? 'Rhythm note' : 'Note', icon: kind === 'road' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
+      { value: 'note', label: 'Note', title: kind === 'road' ? '3 roads note' : kind === 'rhythm' ? 'Rhythm note' : 'Note', icon: kind === 'road' ? bravuraNoteheadSlashHorizontalEnds : bravuraNoteQuarterUp },
       { value: 'rest', label: 'Rest', icon: bravuraRestQuarter },
-    ].map(option => ({ ...option, disabled: !!this.kindReason(state, option.value), title: this.kindReason(state, option.value) ?? option.label }));
+    ].map(option => ({ ...option, disabled: !!this.kindReason(state, option.value), title: this.kindReason(state, option.value) ?? option.title ?? option.label }));
     group.value = common(events.map(event => isNote(event) ? 'note' : event.kind === 'rest' ? 'rest' : ''));
     group.mixed = false;
     group.choiceStates = Object.fromEntries(['note', 'rest'].map(value => {
