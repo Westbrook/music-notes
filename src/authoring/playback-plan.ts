@@ -26,6 +26,26 @@ function attack(event: MusicEvent): { gate: number; gain: number } {
     gain: marks.has('marcato') ? 1.3 : marks.has('accent') ? 1.2 : 1 };
 }
 
+/** Expand repeat-start / repeat-end barlines into the played measure-index sequence. */
+export function expandRepeatOrder(measureCount: number, isRepeatStart: (index: number) => boolean, isRepeatEnd: (index: number) => boolean): number[] {
+  const order: number[] = [];
+  const taken = new Set<number>();
+  let repeatAnchor = 0;
+  let index = 0;
+  while (index < measureCount) {
+    if (isRepeatStart(index)) repeatAnchor = index;
+    order.push(index);
+    if (isRepeatEnd(index) && !taken.has(index)) {
+      taken.add(index);
+      index = repeatAnchor;
+      continue;
+    }
+    if (isRepeatEnd(index)) repeatAnchor = index + 1;
+    index++;
+  }
+  return order;
+}
+
 /** Musical timing comes from the accepted model, never SVG positions or saved files. */
 export function createPlaybackPlan(score: Score, startingBpm?: number, realization?: ReadonlyMap<string, number>, extraNotices: readonly string[] = []): PlaybackPlan {
   if (startingBpm !== undefined && (!Number.isFinite(startingBpm) || startingBpm < 20 || startingBpm > 300)) throw new Error('Choose a starting tempo from 20 to 300 quarter notes per minute.');
@@ -34,23 +54,36 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   if (error) throw new Error(`Correct the music before listening. ${error.message}`);
   const reference = score.staves[0];
   if (!reference?.measures.length) throw new Error('Write some music before listening.');
-  const offsets: number[] = [];
+  const notices = new Set<string>(extraNotices);
+  const measureCount = reference.measures.length;
+  const repeatStarts = Array.from({ length: measureCount }, (_, i) => score.staves.some(staff => staff.measures[i]?.repeatStart));
+  const repeatEnds = Array.from({ length: measureCount }, (_, i) => score.staves.some(staff => staff.measures[i]?.endBar === 'repeat-end'));
+  if (score.staves.length > 1 && (
+    repeatStarts.some((flag, i) => flag && score.staves.some(staff => !staff.measures[i]?.repeatStart))
+    || repeatEnds.some((flag, i) => flag && score.staves.some(staff => staff.measures[i]?.endBar !== 'repeat-end'))
+  )) {
+    notices.add('Repeat markers differ across staves; playback repeats all staves together at each marked repeat barline.');
+  }
+  const sequence = expandRepeatOrder(measureCount, i => repeatStarts[i], i => repeatEnds[i]);
+  const stepOffsets: number[] = [];
   let total = 0;
-  for (const measure of reference.measures) {
-    offsets.push(total);
+  for (const measureIndex of sequence) {
+    stepOffsets.push(total);
+    const measure = reference.measures[measureIndex];
     const length = measure.pickup ? measure.voices[0].events.reduce((sum, event) => sum + toNumber(event.time) * 4, 0) : toNumber(meterTime(measure.meter)) * 4;
     total += length;
   }
-  const notices = new Set<string>(extraNotices);
   const tempos = new Map<number, number>();
   const notes: RawNote[] = [];
   const cues: PlaybackCue[] = [];
   for (const staff of score.staves) {
     let level = .8;
     const ties = new Map<string, RawNote>();
-    staff.measures.forEach((measure, index) => {
-      const offset = offsets[index];
-      if (measure.repeatStart || measure.endBar === 'repeat-end') notices.add('Repeat signs are not expanded yet; this preview plays the written measures once.');
+    sequence.forEach((measureIndex, step) => {
+      const measure = staff.measures[measureIndex];
+      const offset = stepOffsets[step];
+      const jumped = step > 0 && measureIndex !== sequence[step - 1] + 1;
+      if (jumped) ties.clear();
       const changes: { beat: number; gain: number }[] = [{ beat: 0, gain: level }];
       for (const annotation of [...measure.annotations].sort((a, b) => toNumber(a.onset) - toNumber(b.onset))) {
         const beat = toNumber(annotation.onset) * 4;
@@ -108,9 +141,16 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
             const key = `${voiceIndex}:${midi}`;
             if (event.tie === 'continue' || event.tie === 'end') {
               const previous = ties.get(key);
-              if (!previous || !near(previous.end, start)) throw new Error('A tie cannot be played without its adjacent starting note.');
-              previous.end = end; previous.off = start + length * articulation.gate;
-              if (event.tie === 'end') ties.delete(key);
+              if (previous && near(previous.end, start)) {
+                previous.end = end; previous.off = start + length * articulation.gate;
+                if (event.tie === 'end') ties.delete(key);
+              } else if (jumped && near(local, 0)) {
+                const note = { midi, start, end, off: start + length * articulation.gate, gain };
+                notes.push(note);
+                if (event.tie === 'continue') ties.set(key, note);
+              } else {
+                throw new Error('A tie cannot be played without its adjacent starting note.');
+              }
             } else {
               const note = { midi, start, end, off: start + length * articulation.gate, gain };
               notes.push(note);

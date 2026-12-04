@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readScore } from '../src/dom/index.js';
 import { parseSource } from '../src/authoring/project.js';
-import { createPlaybackPlan } from '../src/authoring/playback-plan.js';
+import { createPlaybackPlan, expandRepeatOrder } from '../src/authoring/playback-plan.js';
 import { encodeWav } from '../src/authoring/playback-audio.js';
 
 function plan(contents: string, bpm?: number) {
@@ -144,6 +144,75 @@ describe('accepted score playback', () => {
     expect(() => createPlaybackPlan(roadScore, 120, new Map([['r1', 120]]))).toThrow(/outside playable MIDI range/);
     const slashScore = readScore(parseSource('<music-staff><music-measure><music-slash id="s1" duration="whole"></music-slash></music-measure></music-staff>')).score;
     expect(() => createPlaybackPlan(slashScore, 120, new Map([['s1', 60]]))).toThrow(/written pitches/);
+  });
+
+  it('expands repeat-start and repeat-end markers in standard musical order', () => {
+    // 0 |: 1 2 :| 3
+    expect(expandRepeatOrder(4, i => i === 1, i => i === 2)).toEqual([0, 1, 2, 1, 2, 3]);
+    // Implicit start from bar 0: 0 1 :| 2
+    expect(expandRepeatOrder(3, () => false, i => i === 1)).toEqual([0, 1, 0, 1, 2]);
+    // Single-bar repeat: 0 |: 1 :| 2
+    expect(expandRepeatOrder(3, i => i === 1, i => i === 1)).toEqual([0, 1, 1, 2]);
+    // Back-to-back sections without explicit second repeat-start: |: 0 1 :| 2 3 :|
+    expect(expandRepeatOrder(4, i => i === 0, i => i === 1 || i === 3)).toEqual([0, 1, 0, 1, 2, 3, 2, 3]);
+  });
+
+  it('plays repeated sections twice with matching audio, cues, tempos, and no unexpanded-repeat notice', () => {
+    const score = readScore(parseSource(`<music-staff clef="treble">
+      <music-measure><music-note id="m1" pitch="C4" duration="whole"></music-note></music-measure>
+      <music-measure repeat-start><music-note id="m2" pitch="D4" duration="whole"></music-note></music-measure>
+      <music-measure end-bar="repeat-end"><music-note id="m3" pitch="E4" duration="whole"></music-note></music-measure>
+      <music-measure end-bar="final"><music-note id="m4" pitch="F4" duration="whole"></music-note></music-measure>
+    </music-staff>`)).score;
+    const result = createPlaybackPlan(score, 120);
+    // 6 played measures × 2 seconds each at 120 BPM = 12 seconds
+    expect(result.duration).toBe(12);
+    expect(result.notes.map(note => Math.round(69 + 12 * Math.log2(note.frequency / 440)))).toEqual([60, 62, 64, 62, 64, 65]);
+    expect(result.cues.map(cue => cue.id)).toEqual(['m1', 'm2', 'm3', 'm2', 'm3', 'm4']);
+    expect(result.cues[3]).toEqual({ id: 'm2', start: 6, end: 8 });
+    expect(result.notices).toEqual([]);
+  });
+
+  it('handles ties inside, entering, and exiting repeated sections cleanly', () => {
+    const score = readScore(parseSource(`<music-staff clef="treble">
+      <music-measure><music-note id="a" pitch="C4" duration="whole" tie="start"></music-note></music-measure>
+      <music-measure repeat-start><music-note id="b" pitch="C4" duration="whole" tie="end"></music-note></music-measure>
+      <music-measure end-bar="repeat-end"><music-note id="c" pitch="D4" duration="whole" tie="start"></music-note></music-measure>
+      <music-measure end-bar="final"><music-note id="d" pitch="D4" duration="whole" tie="end"></music-note></music-measure>
+    </music-staff>`)).score;
+    const result = createPlaybackPlan(score, 120);
+    // Pass 1: a+b tied (C4 0..4s), c (D4 4..6s) -> jump to b: b fresh (C4 6..8s), c+d tied (D4 8..12s)
+    expect(result.duration).toBe(12);
+    expect(result.notes).toHaveLength(4);
+    expect(result.notes.map(n => Math.round(69 + 12 * Math.log2(n.frequency / 440)))).toEqual([60, 62, 60, 62]);
+    expect(result.notes[0].start).toBe(0);
+    expect(result.notes[0].end).toBeCloseTo(3.88);
+    expect(result.notes[2].start).toBe(6);
+    expect(result.notes[3].start).toBe(8);
+    expect(result.notes[3].end).toBeCloseTo(11.88);
+  });
+
+  it('repeats Three Roads realized pitches and aligns multi-staff repeats with a mismatch notice when needed', () => {
+    const roadScore = readScore(parseSource(`<music-staff notation="three-roads">
+      <music-measure repeat-start end-bar="repeat-end">
+        <music-road id="r1" direction="same" duration="half"></music-road>
+        <music-road id="r2" direction="higher" duration="half"></music-road>
+      </music-measure>
+    </music-staff>`)).score;
+    const overlay = new Map([['r1', 60], ['r2', 64]]);
+    const roadPlan = createPlaybackPlan(roadScore, 120, overlay);
+    expect(roadPlan.duration).toBe(4);
+    expect(roadPlan.notes.map(n => Math.round(69 + 12 * Math.log2(n.frequency / 440)))).toEqual([60, 64, 60, 64]);
+    expect(roadPlan.cues.map(c => c.id)).toEqual(['r1', 'r2', 'r1', 'r2']);
+
+    const mismatched = readScore(parseSource(`<music-system>
+      <music-staff clef="treble"><music-measure end-bar="repeat-end"><music-note id="t1" pitch="C4" duration="whole"></music-note></music-measure></music-staff>
+      <music-staff clef="bass"><music-measure><music-note id="b1" pitch="C3" duration="whole"></music-note></music-measure></music-staff>
+    </music-system>`)).score;
+    const mixedPlan = createPlaybackPlan(mismatched, 120);
+    expect(mixedPlan.duration).toBe(4);
+    expect(mixedPlan.notes).toHaveLength(4);
+    expect(mixedPlan.notices.join(' ')).toMatch(/Repeat markers differ across staves/);
   });
 });
 
