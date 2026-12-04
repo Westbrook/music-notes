@@ -1,5 +1,5 @@
-import { durationTime, meterTime, toNumber, validateScore } from '../model/index.js';
-import type { MusicEvent, Score } from '../model/types.js';
+import { durationTime, harmonyIntervalOffset, meterTime, toNumber, validateScore } from '../model/index.js';
+import type { MusicEvent, Pitch, Score } from '../model/types.js';
 
 export interface PlaybackNote { readonly frequency: number; readonly start: number; readonly end: number; readonly gain: number }
 export interface PlaybackCue { readonly id: string; readonly start: number; readonly end: number }
@@ -16,6 +16,10 @@ const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const dynamics: Record<string, number> = { pppp: .2, ppp: .3, pp: .4, p: .5, mp: .65, mf: .8, f: .95, ff: 1.1, fff: 1.2, ffff: 1.3, sfz: 1.15, sf: 1.1, fp: .8 };
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-8;
 
+export function pitchToMidi(pitch: Pitch): number {
+  return (pitch.octave + 1) * 12 + semitones[pitch.step] + pitch.alter;
+}
+
 function attack(event: MusicEvent): { gate: number; gain: number } {
   const marks = new Set(event.markings?.filter(mark => mark.kind === 'articulation').map(mark => mark.type));
   return { gate: marks.has('staccatissimo') ? .25 : marks.has('staccato') ? .5 : marks.has('tenuto') ? 1 : marks.has('marcato') ? .75 : .94,
@@ -23,7 +27,7 @@ function attack(event: MusicEvent): { gate: number; gain: number } {
 }
 
 /** Musical timing comes from the accepted model, never SVG positions or saved files. */
-export function createPlaybackPlan(score: Score, startingBpm?: number): PlaybackPlan {
+export function createPlaybackPlan(score: Score, startingBpm?: number, realization?: ReadonlyMap<string, number>, extraNotices: readonly string[] = []): PlaybackPlan {
   if (startingBpm !== undefined && (!Number.isFinite(startingBpm) || startingBpm < 20 || startingBpm > 300)) throw new Error('Choose a starting tempo from 20 to 300 quarter notes per minute.');
   const diagnostics = validateScore(score);
   const error = diagnostics.find(item => item.severity === 'error');
@@ -37,7 +41,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number): Playback
     const length = measure.pickup ? measure.voices[0].events.reduce((sum, event) => sum + toNumber(event.time) * 4, 0) : toNumber(meterTime(measure.meter)) * 4;
     total += length;
   }
-  const notices = new Set<string>();
+  const notices = new Set<string>(extraNotices);
   const tempos = new Map<number, number>();
   const notes: RawNote[] = [];
   const cues: PlaybackCue[] = [];
@@ -76,11 +80,31 @@ export function createPlaybackPlan(score: Score, startingBpm?: number): Playback
           cues.push({ id: event.id, start, end });
           for (const mark of event.markings ?? []) if (mark.kind === 'ornament' || mark.kind === 'articulation' && mark.type === 'fermata') notices.add('Ornaments and fermatas are shown in the score but are not interpreted in this preview.');
           if (event.kind === 'rest') continue;
-          if (event.kind !== 'note' && event.kind !== 'chord') throw new Error('Listen needs written pitches. Rhythm, slash and 3 roads events do not yet have a playback interpretation. Choose a pitched part.');
+          let midis: number[];
+          if (event.kind === 'note' || event.kind === 'chord') {
+            midis = event.pitches.map(pitchToMidi);
+          } else if (event.kind === 'road') {
+            if (!realization) throw new Error('Listen needs written pitches. Rhythm, slash and 3 roads events do not yet have a playback interpretation. Choose a pitched part.');
+            const mainMidi = realization.get(event.id);
+            if (mainMidi === undefined || !Number.isInteger(mainMidi) || mainMidi < 0 || mainMidi > 127) {
+              throw new Error(`Missing or invalid realized pitch for 3 roads event ${event.id}. Prepare the piece before listening.`);
+            }
+            const expanded = new Set<number>([mainMidi]);
+            for (const mark of event.markings ?? []) {
+              if (mark.kind !== 'interval') continue;
+              const harmonyMidi = mainMidi + harmonyIntervalOffset(mark.interval, mark.placement);
+              if (harmonyMidi < 0 || harmonyMidi > 127) {
+                throw new Error(`Realized harmony pitch (${harmonyMidi}) for 3 roads event ${event.id} is outside playable MIDI range 0–127.`);
+              }
+              expanded.add(harmonyMidi);
+            }
+            midis = [...expanded];
+          } else {
+            throw new Error('Listen needs written pitches. Rhythm, slash and 3 roads events do not yet have a playback interpretation. Choose a pitched part.');
+          }
           const articulation = attack(event);
           const gain = changes.filter(change => change.beat <= local).at(-1)!.gain * articulation.gain;
-          for (const pitch of event.pitches) {
-            const midi = (pitch.octave + 1) * 12 + semitones[pitch.step] + pitch.alter;
+          for (const midi of midis) {
             const key = `${voiceIndex}:${midi}`;
             if (event.tie === 'continue' || event.tie === 'end') {
               const previous = ties.get(key);

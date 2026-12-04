@@ -14,12 +14,13 @@ export function listeningTools(): TemplateResult {
         <button id="listen-score-tempo" type="button" class="quiet-button">Use score tempo</button>
         <button id="listen-download" type="button" disabled>Download WAV</button>
       </div>
+      <music-road-listen-controls id="listen-road-controls" hidden></music-road-listen-controls>
       <div class="listen-feedback">
         <p id="listen-status" class="field-help" role="status">Preparing Listen…</p>
         <p id="listen-notices" class="field-help"></p>
         <details class="listen-details"><summary>Playback details</summary>
           <p id="listen-tempo-help">Tempo changes keep their proportions. Without a written tempo, playback starts at 80 BPM. Tempo controls affect playback only.</p>
-          <p>Plays the current score or selected part using a synthesized brass-like sound. WAV downloads contain the same audio. Sound stays in this browser.</p>
+          <p>Plays the current score or selected part using a synthesized brass-like sound. WAV downloads contain the same audio. Built-in playback stays in this browser; selecting a local Ollama endpoint sends Three Roads score context to the configured URL only when you click Prepare.</p>
         </details>
       </div>
     </section>

@@ -18,12 +18,12 @@ class FakeContext {
 const buffer = { duration: 3.12 } as AudioBuffer;
 let controller: ListenController | undefined;
 async function settle() { for (let i = 0; i < 10; i++) await Promise.resolve(); }
-function fixture(source = '<music-staff><music-measure><music-note pitch="G3" duration="whole"></music-note></music-measure></music-staff>') {
-  document.body.innerHTML = '<button id="listen-play"></button><button id="listen-stop"></button><button id="listen-download"></button><button id="listen-score-tempo"></button><input id="listen-tempo" type="number"><p id="listen-status"></p><p id="listen-notices"></p><output id="listen-time"></output>';
+function fixture(source = '<music-staff><music-measure><music-note pitch="G3" duration="whole"></music-note></music-measure></music-staff>', fetchImpl?: typeof fetch) {
+  document.body.innerHTML = '<button id="listen-play"></button><button id="listen-stop"></button><button id="listen-download"></button><button id="listen-score-tempo"></button><input id="listen-tempo" type="number"><music-road-listen-controls id="listen-road-controls" hidden></music-road-listen-controls><p id="listen-status"></p><p id="listen-notices"></p><output id="listen-time"></output>';
   const snapshot = { project: createProject(source), partId: 'score', active: true, hasDrafts: false };
   const control = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
   const highlight = vi.fn();
-  controller = new ListenController({ control, snapshot: () => snapshot, highlight }); controller.refresh();
+  controller = new ListenController({ control, snapshot: () => snapshot, highlight, fetchImpl }); controller.refresh();
   return { snapshot, control, highlight, controller };
 }
 afterEach(() => { controller?.dispose(); controller = undefined; document.body.replaceChildren(); vi.unstubAllGlobals(); vi.clearAllMocks(); contexts.length = 0; });
@@ -98,5 +98,92 @@ describe('Listen lifecycle and current-score ownership', () => {
     expect(f.control<HTMLButtonElement>('listen-download').disabled).toBe(true);
     expect(f.control('listen-status').textContent).toMatch(/form edits/);
     expect(renderPlayback).not.toHaveBeenCalled();
+  });
+});
+
+describe('Three Roads Listen realization lifecycle', () => {
+  const roadSource = '<music-staff id="roads" notation="three-roads" label="Lead"><music-measure><music-road id="r1" direction="same" duration="half"></music-road><music-road id="r2" direction="higher" duration="half"></music-road></music-measure></music-staff>';
+
+  it('requires Prepare for Three Roads scores, leaves authored project untouched, and reuses realization across tempo edits', async () => {
+    vi.stubGlobal('AudioContext', FakeContext); vi.mocked(renderPlayback).mockResolvedValue(buffer);
+    const f = fixture(roadSource);
+    const before = structuredClone(f.snapshot.project);
+    const roadControls = f.control('listen-road-controls') as HTMLElement & { updateComplete: Promise<boolean> };
+    await roadControls.updateComplete;
+
+    expect(roadControls.hidden).toBe(false);
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(true);
+    expect(f.control<HTMLButtonElement>('listen-download').disabled).toBe(true);
+
+    // Prepare with built-in realizer
+    roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-prepare')!.click();
+    await settle();
+    await roadControls.updateComplete;
+
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(false);
+    expect(f.control<HTMLButtonElement>('listen-download').disabled).toBe(false);
+    expect(f.control('listen-status').textContent).toContain('ephemeral realization');
+
+    // Play at default 80 BPM
+    f.control('listen-play').click(); await settle();
+    const firstPlan = vi.mocked(renderPlayback).mock.calls[0][0];
+    expect(firstPlan.notes).toHaveLength(2);
+    expect(firstPlan.notes[1].frequency).toBeGreaterThan(firstPlan.notes[0].frequency);
+
+    // Change tempo to 120 BPM: Play stays enabled (no re-Prepare needed) and pitches stay identical.
+    const tempoInput = f.control<HTMLInputElement>('listen-tempo');
+    tempoInput.value = '120';
+    tempoInput.dispatchEvent(new Event('change'));
+    await settle();
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(false);
+    f.control('listen-play').click(); await settle();
+    const secondPlan = vi.mocked(renderPlayback).mock.calls[1][0];
+    expect(secondPlan.notes.map(n => n.frequency)).toEqual(firstPlan.notes.map(n => n.frequency));
+    expect(secondPlan.duration).toBeLessThan(firstPlan.duration);
+
+    // Authored project sourceHtml was never mutated.
+    expect(f.snapshot.project).toEqual(before);
+  });
+
+  it('invalidates realization on score edit and keeps road controls hidden for pitched-only scores', async () => {
+    const pitched = fixture();
+    const pitchedControls = pitched.control('listen-road-controls') as HTMLElement & { updateComplete: Promise<boolean> };
+    await pitchedControls.updateComplete;
+    expect(pitchedControls.hidden).toBe(true);
+    pitched.controller.dispose();
+
+    const f = fixture(roadSource);
+    const roadControls = f.control('listen-road-controls') as HTMLElement & { updateComplete: Promise<boolean> };
+    await roadControls.updateComplete;
+    roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-prepare')!.click();
+    await settle();
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(false);
+
+    // Editing score invalidates realization and disables Play until re-prepared.
+    f.snapshot.project = { ...f.snapshot.project, sourceHtml: f.snapshot.project.sourceHtml.replace('direction="higher"', 'direction="lower"') };
+    f.controller.refresh();
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(true);
+  });
+
+  it('supports local Ollama realization, CORS failure recovery, and eval download', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const f = fixture(roadSource, fetchImpl);
+    const roadControls = f.control('listen-road-controls') as HTMLElement & { updateComplete: Promise<boolean> };
+    await roadControls.updateComplete;
+
+    // Switch provider to Ollama
+    roadControls.dispatchEvent(new CustomEvent('road-config-change', { detail: { provider: 'ollama' }, bubbles: true, composed: true }));
+    await roadControls.updateComplete;
+    roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-prepare')!.click();
+    await settle();
+    await roadControls.updateComplete;
+
+    expect(f.control('listen-status').textContent).toMatch(/OLLAMA_ORIGINS/);
+    const useMock = roadControls.shadowRoot!.querySelector<HTMLButtonElement>('#road-use-mock');
+    expect(useMock).not.toBeNull();
+    useMock!.click();
+    await settle();
+    expect(f.control<HTMLButtonElement>('listen-play').disabled).toBe(false);
   });
 });

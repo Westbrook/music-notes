@@ -111,6 +111,40 @@ describe('accepted score playback', () => {
     const result = plan('<music-note pitch="C3" duration="whole"><music-articulation type="fermata"></music-articulation></music-note>');
     expect(result.notices.join(' ')).toMatch(/fermata/);
   });
+  it('realizes Three Roads events with deterministic interval harmonies and deduplicates unison/enharmonic ties before merging', () => {
+    const score = readScore(parseSource(`<music-staff notation="three-roads">
+      <music-measure>
+        <music-road id="r1" direction="higher" duration="half" tie="start">
+          <music-interval value="1" placement="above"></music-interval>
+          <music-interval value="#4" placement="above"></music-interval>
+          <music-interval value="b5" placement="above"></music-interval>
+        </music-road>
+        <music-road id="r2" direction="higher" duration="half" tie="end">
+          <music-interval value="1" placement="above"></music-interval>
+          <music-interval value="#4" placement="above"></music-interval>
+          <music-interval value="b5" placement="above"></music-interval>
+        </music-road>
+      </music-measure>
+    </music-staff>`)).score;
+    const before = structuredClone(score);
+    const overlay = new Map([['r1', 60], ['r2', 60]]);
+    const result = createPlaybackPlan(score, 120, overlay, ['Expanded range notice.']);
+    // Unison (60) and enharmonic #4/b5 (66) deduplicate to 2 sustained notes across the tie.
+    expect(result.notes).toHaveLength(2);
+    expect(result.notes.map(n => Math.round(69 + 12 * Math.log2(n.frequency / 440))).sort((a, b) => a - b)).toEqual([60, 66]);
+    expect(result.notes[0].end).toBeCloseTo(1.94);
+    expect(result.cues).toHaveLength(2);
+    expect(result.notices).toContain('Expanded range notice.');
+    expect(score).toEqual(before);
+  });
+  it('rejects missing road overlay entries, out-of-range harmonies, and rhythm/slash events even with a realization map', () => {
+    const roadScore = readScore(parseSource('<music-staff notation="three-roads"><music-measure><music-road id="r1" direction="same" duration="whole"><music-interval value="#13" placement="above"></music-interval></music-road></music-measure></music-staff>')).score;
+    expect(() => createPlaybackPlan(roadScore)).toThrow(/written pitches/);
+    expect(() => createPlaybackPlan(roadScore, 120, new Map())).toThrow(/Missing or invalid realized pitch/);
+    expect(() => createPlaybackPlan(roadScore, 120, new Map([['r1', 120]]))).toThrow(/outside playable MIDI range/);
+    const slashScore = readScore(parseSource('<music-staff><music-measure><music-slash id="s1" duration="whole"></music-slash></music-measure></music-staff>')).score;
+    expect(() => createPlaybackPlan(slashScore, 120, new Map([['s1', 60]]))).toThrow(/written pitches/);
+  });
 });
 
 describe('portable WAV output', () => {
