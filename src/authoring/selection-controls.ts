@@ -139,7 +139,7 @@ function writingReason(state: SelectionControlsState): string | undefined {
 
 function roadReason(event: MusicEvent | undefined, value: PitchDirection): string | undefined {
   if (event?.kind !== 'road') return 'Choose one 3 roads note to change relative direction.';
-  if ((event.tie === 'continue' || event.tie === 'end') && value !== 'same') return 'A tied continuation sustains the previous pitch and must use Same.';
+  if (event.tie !== 'none' && value !== event.pitchDirection) return 'Tied 3 roads notes must stay on the same line. Clear connected ties before changing direction.';
   return undefined;
 }
 

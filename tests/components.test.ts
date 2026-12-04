@@ -393,7 +393,7 @@ describe('surface ownership and real DOM observation', () => {
   });
 
   it('describes relative road directions and observes edits without assigning a pitch', async () => {
-    const root = mount<MusicStaff>('<music-staff notation="three-roads" label="Explore"><music-measure><music-road id="road" direction="higher" duration="half" tie="start"></music-road><music-road direction="same" duration="half" tie="end"></music-road></music-measure><music-measure><music-rest duration="half"></music-rest><music-road direction="lower" duration="half"></music-road></music-measure></music-staff>');
+    const root = mount<MusicStaff>('<music-staff notation="three-roads" label="Explore"><music-measure><music-road id="road" direction="higher" duration="half" tie="start"></music-road><music-road direction="higher" duration="half" tie="end"></music-road></music-measure><music-measure><music-rest duration="half"></music-rest><music-road direction="lower" duration="half"></music-road></music-measure></music-staff>');
     await root.renderComplete;
     expect(root.diagnostics).toEqual([]);
     expect(root.notation).toBe('three-roads');
@@ -402,12 +402,13 @@ describe('surface ownership and real DOM observation', () => {
     expect(transcript()).toContain('Choose a starting reference pitch for each voice');
     expect(transcript()).toContain('rests preserve the reference');
     expect(transcript()).toContain('higher, top road, half');
-    expect(transcript()).toContain('same, middle road; sustain without a new attack, half');
+    expect(transcript()).toContain('higher, top road; sustain without a new attack, half');
     expect(transcript()).toContain('lower, bottom road, half');
     expect(transcript()).not.toMatch(/treble|key C|B4|F5|E4|improvised beat slash/);
-    const road = root.querySelector('music-road')!;
+    const [road, tiedEnd] = root.querySelectorAll('music-road');
     const source = root.getSource('road');
     road.direction = 'lower';
+    tiedEnd.direction = 'lower';
     expect(road.getAttribute('direction')).toBe('lower');
     await root.renderComplete;
     expect(root.diagnostics).toEqual([]);
@@ -418,6 +419,7 @@ describe('surface ownership and real DOM observation', () => {
     expect(root.diagnostics.some(issue => issue.code === 'invalid-road-direction')).toBe(true);
     expect(root.shadowRoot!.querySelector('.screen svg')).toBeNull();
     road.direction = 'higher';
+    tiedEnd.direction = 'higher';
     await root.renderComplete;
     expect(root.diagnostics).toEqual([]);
     expect(root.toHTML()).toContain('direction="higher"');

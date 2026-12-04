@@ -153,36 +153,36 @@ describe('3 roads music model and DOM grammar', () => {
 });
 
 describe('3 roads sustained pitch ties', () => {
-  it.each(['higher', 'same', 'lower'] as const)('sustains a %s attack into same continuations across barlines and a system break', direction => {
+  it.each(['higher', 'same', 'lower'] as const)('sustains a %s tie on the same line across barlines and a system break', direction => {
     const result = roads(`<music-measure><music-road direction="${direction}" duration="whole" tie="start"></music-road></music-measure>
-      <music-measure break-before="line"><music-road direction="same" duration="half" tie="continue"></music-road>
-        <music-road direction="same" duration="half" tie="end"></music-road></music-measure>`);
+      <music-measure break-before="line"><music-road direction="${direction}" duration="half" tie="continue"></music-road>
+        <music-road direction="${direction}" duration="half" tie="end"></music-road></music-measure>`);
     expect(errors(result)).toEqual([]);
     roundTrip(result.score);
   });
 
-  it.each(['higher', 'lower'])('rejects a %s continuation, even when both tied heads would use the same road', direction => {
-    const result = roads(`<music-measure><music-road direction="${direction}" duration="half" tie="start"></music-road>
-      <music-road direction="${direction}" duration="half" tie="end"></music-road></music-measure>`);
+  it.each([['higher', 'same'], ['lower', 'same'], ['higher', 'lower'], ['same', 'higher']] as const)('rejects tying %s to %s across different lines', (start, end) => {
+    const result = roads(`<music-measure><music-road direction="${start}" duration="half" tie="start"></music-road>
+      <music-road direction="${end}" duration="half" tie="end"></music-road></music-measure>`);
     expect(errors(result)).toContain('invalid-road-tie-direction');
-    expect(() => serializeScore(result.score)).toThrow(/sustain/);
+    expect(() => serializeScore(result.score)).toThrow(/same line/i);
   });
 
   it('requires consecutive continuations in the same voice, not across a rest or another voice', () => {
     const throughRest = roads(`<music-measure><music-road direction="higher" tie="start"></music-road>
-      <music-rest></music-rest><music-road direction="same" duration="half" tie="end"></music-road></music-measure>`);
+      <music-rest></music-rest><music-road direction="higher" duration="half" tie="end"></music-road></music-measure>`);
     expect(errors(throughRest)).toContain('unclosed-tie');
     expect(errors(throughRest)).toContain('orphan-tie');
     const acrossVoices = roads(`<music-measure><music-voice><music-road direction="higher" duration="whole" tie="start"></music-road></music-voice>
-      <music-voice><music-road direction="same" duration="whole" tie="end"></music-road></music-voice></music-measure>`);
+      <music-voice><music-road direction="higher" duration="whole" tie="end"></music-road></music-voice></music-measure>`);
     expect(errors(acrossVoices)).toContain('unclosed-tie');
     expect(errors(acrossVoices)).toContain('orphan-tie');
   });
 
   it('keeps independent road tie chains in their own voices', () => {
     const result = roads(`<music-measure>
-      <music-voice><music-road direction="higher" duration="half" tie="start"></music-road><music-road direction="same" duration="half" tie="end"></music-road></music-voice>
-      <music-voice><music-road direction="lower" duration="half" tie="start"></music-road><music-road direction="same" duration="half" tie="end"></music-road></music-voice>
+      <music-voice><music-road direction="higher" duration="half" tie="start"></music-road><music-road direction="higher" duration="half" tie="end"></music-road></music-voice>
+      <music-voice><music-road direction="lower" duration="half" tie="start"></music-road><music-road direction="lower" duration="half" tie="end"></music-road></music-voice>
     </music-measure>`);
     expect(errors(result)).toEqual([]);
     roundTrip(result.score);

@@ -386,8 +386,8 @@ describe('three-roads admission and deliberate conversions', () => {
 });
 
 describe('road ties and written rhythmic value', () => {
-  it.each(['higher', 'same', 'lower'] as const)('allows a %s tie start followed by same directions across a barline', direction => {
-    const editor = session(`<music-staff id="staff" notation="three-roads"><music-measure id="m1">${road('a', direction)}</music-measure><music-measure id="m2">${road('b', 'same', 'half')}${road('c', 'same', 'half')}</music-measure></music-staff>`);
+  it.each(['higher', 'same', 'lower'] as const)('allows a %s tie across a barline when every segment stays on the same line', direction => {
+    const editor = session(`<music-staff id="staff" notation="three-roads"><music-measure id="m1">${road('a', direction)}</music-measure><music-measure id="m2">${road('b', direction, 'half')}${road('c', direction, 'half')}</music-measure></music-staff>`);
     const before = editor.project.sourceHtml;
     editor.execute({ type: 'tie-events', eventIds: ['c', 'a', 'b'] });
     expect(['a', 'b', 'c'].map(id => event(editor, id).tie)).toEqual(['start', 'continue', 'end']);
@@ -399,38 +399,41 @@ describe('road ties and written rhythmic value', () => {
     expect(editor.canUndo).toBe(false);
   });
 
-  it('rejects a changing direction after the tie start and does not consume accepted redo history', () => {
-    const editor = session(staffSource(road('a', 'higher', 'quarter', 'tie="start"') + road('b', 'same', 'half', 'tie="continue"') + road('c', 'same', 'quarter', 'tie="end"')));
+  it('rejects changing direction on any tied segment without consuming accepted redo history', () => {
+    const editor = session(staffSource(road('a', 'higher', 'quarter', 'tie="start"') + road('b', 'higher', 'half', 'tie="continue"') + road('c', 'higher', 'quarter', 'tie="end"')));
     editor.select('b');
-    editor.execute({ type: 'update-event', eventId: 'a', value: input({ pitchDirection: 'lower' }), fields: ['pitchDirection'] });
+    editor.execute({ type: 'set-event-rhythm', eventId: 'b', duration: 'half', dots: 0 });
+    editor.execute({ type: 'clear-ties', eventIds: ['a'] });
     editor.undo();
-    for (const [eventId, pitchDirection] of [['b', 'higher'], ['c', 'lower']] as const) {
+    for (const [eventId, pitchDirection] of [['a', 'lower'], ['b', 'same'], ['c', 'lower']] as const) {
       expectRejected(editor, { type: 'update-event', eventId, value: input({ pitchDirection }), fields: ['pitchDirection'] });
     }
     expect(['a', 'b', 'c'].map(id => event(editor, id).tie)).toEqual(['start', 'continue', 'end']);
     expect(editor.canRedo).toBe(true);
     editor.redo();
-    expect(event(editor, 'a').pitchDirection).toBe('lower');
+    expect(['a', 'b', 'c'].map(id => event(editor, id).tie)).toEqual(['none', 'none', 'none']);
     expectValid(editor);
   });
 
-  it('rejects ties that imply a new direction or cross silence', () => {
+  it('rejects ties across different lines or crossing silence', () => {
     const changing = session(staffSource(road('a', 'higher', 'half') + road('b', 'lower', 'half')));
     expectRejected(changing, { type: 'tie-events', eventIds: ['a', 'b'] });
+    const toSame = session(staffSource(road('a', 'higher', 'half') + road('b', 'same', 'half')));
+    expectRejected(toSame, { type: 'tie-events', eventIds: ['a', 'b'] });
     const silence = session(staffSource(road('a', 'higher', 'half') + '<music-rest id="b" duration="half"></music-rest>'));
     expectRejected(silence, { type: 'tie-events', eventIds: ['a', 'b'] });
   });
 
   it('retains road direction, ties, beams, source identity, and exact tuplet time during duration and dot edits', () => {
-    const editor = session(staffSource(`<music-tuplet id="triplet" actual="3" normal="2">${road('a', 'higher', '8', 'tie="start" beam="start"')}${road('n', 'same', '8', 'tie="continue" beam="continue" data-user="sustain"')}${road('c', 'same', '8', 'tie="end" beam="end"')}</music-tuplet>`, 'three-roads', 'meter="1/4"'));
+    const editor = session(staffSource(`<music-tuplet id="triplet" actual="3" normal="2">${road('a', 'higher', '8', 'tie="start" beam="start"')}${road('n', 'higher', '8', 'tie="continue" beam="continue" data-user="sustain"')}${road('c', 'higher', '8', 'tie="end" beam="end"')}</music-tuplet>`, 'three-roads', 'meter="1/4"'));
     const before = editor.project.sourceHtml;
     const node = editor.source.querySelector('#n')!;
     const group = node.parentElement;
     const tuplets = editor.score.staves[0].measures[0].voices[0].tuplets;
     editor.execute({ type: 'update-event', eventId: 'n', value: input({ pitchDirection: 'lower', duration: 'sixteenth' }), fields: ['duration'] });
-    expect(event(editor)).toMatchObject({ pitchDirection: 'same', time: rational(1, 24), tie: 'continue', beam: 'continue' });
+    expect(event(editor)).toMatchObject({ pitchDirection: 'higher', time: rational(1, 24), tie: 'continue', beam: 'continue' });
     editor.execute({ type: 'set-event-rhythm', eventId: 'n', duration: 'sixteenth', dots: 1 });
-    expect(event(editor)).toMatchObject({ kind: 'road', pitchDirection: 'same', time: rational(1, 16), tie: 'continue', tupletIds: ['triplet'] });
+    expect(event(editor)).toMatchObject({ kind: 'road', pitchDirection: 'higher', time: rational(1, 16), tie: 'continue', tupletIds: ['triplet'] });
     expect(editor.source.querySelector('#n')).toBe(node);
     expect(node.parentElement).toBe(group);
     expect(node.getAttribute('data-user')).toBe('sustain');

@@ -348,7 +348,7 @@ describe('ordinary event edits and conversion retain attached source', () => {
 function tiedRoadSource(tied = true, continuationIntervals = true): string {
   const first = '<music-interval id="a-third" value="b3" placement="below"></music-interval><music-interval id="a-fifth" value="5" placement="above"></music-interval>';
   const second = continuationIntervals ? '<music-interval id="b-fifth" value="5" placement="above"></music-interval><music-interval id="b-third" value="b3" placement="below"></music-interval>' : '';
-  return staff(`<music-road id="a" direction="higher" duration="half"${tied ? ' tie="start"' : ''}>${first}</music-road><music-road id="b" direction="same" duration="half"${tied ? ' tie="end"' : ''}>${second}</music-road>`, 'three-roads');
+  return staff(`<music-road id="a" direction="higher" duration="half"${tied ? ' tie="start"' : ''}>${first}</music-road><music-road id="b" direction="higher" duration="half"${tied ? ' tie="end"' : ''}>${second}</music-road>`, 'three-roads');
 }
 
 describe('attached markings and tie meaning', () => {

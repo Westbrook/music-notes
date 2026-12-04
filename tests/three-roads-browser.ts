@@ -274,20 +274,20 @@ const tests: Test[] = [
     },
   },
   {
-    name: 'Lower and higher road ties continue on the middle road across systems',
+    name: 'Lower and higher road ties stay on their own line across systems',
     run: async () => {
-      const { root } = await mount('Held pitch: lower → same and higher → same across systems', `
+      const { root } = await mount('Held pitch: lower → lower and higher → higher across systems', `
         <music-staff id="road-ties" notation="three-roads" label="Hold">
           <music-measure meter="4/4">
             <music-road direction="same" duration="half"></music-road>
             <music-road id="road-lower-start" direction="lower" duration="half" tie="start"></music-road>
           </music-measure>
           <music-measure break-before="line">
-            <music-road id="road-lower-end" direction="same" duration="half" tie="end"></music-road>
+            <music-road id="road-lower-end" direction="lower" duration="half" tie="end"></music-road>
             <music-road id="road-higher-start" direction="higher" duration="half" tie="start"></music-road>
           </music-measure>
           <music-measure break-before="line" end-bar="final">
-            <music-road id="road-higher-end" direction="same" duration="half" tie="end"></music-road>
+            <music-road id="road-higher-end" direction="higher" duration="half" tie="end"></music-road>
             <music-rest duration="half"></music-rest>
           </music-measure>
         </music-staff>`, 600);
@@ -310,14 +310,14 @@ const tests: Test[] = [
       const end = root.querySelector('#road-lower-end')!;
       end.setAttribute('direction', 'higher');
       await bounded(root.renderComplete, 'Reject contradictory tie endpoint');
-      assert(root.diagnostics.some(diagnostic => diagnostic.severity === 'error'), 'A tied higher direction was silently accepted.');
-      end.setAttribute('direction', 'same');
-      await bounded(root.renderComplete, 'Restore held middle-road continuation');
+      assert(root.diagnostics.some(diagnostic => diagnostic.severity === 'error'), 'A tied mismatched direction was silently accepted.');
+      end.setAttribute('direction', 'lower');
+      await bounded(root.renderComplete, 'Restore matching lower-road continuation');
       noErrors(root);
       checkRoads(root);
       sourceCoverage(root);
       checkBounds(root);
-      return 'Both outer-road starts retain matching split tie curves; tied middle-road events hold, and a tied higher endpoint is rejected.';
+      return 'Both outer-road ties retain matching split tie curves on their own line, and a mismatched tie endpoint is rejected.';
     },
   },
   {

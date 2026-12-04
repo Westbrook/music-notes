@@ -79,7 +79,7 @@ export const EVENT_CAPABILITIES = {
   rest: { label: 'Rest', entryChoices: ['rest'], staves: ['pitched', 'rhythm', 'three-roads'], routes: ['entry', 'fullRest', 'selected', 'quick'], limitation: 'An ordinary rest has written duration; a full-measure rest follows meter. Neither introduces a pitch.' },
   slash: { label: 'Improvisation slash', entryChoices: ['rhythmic-slash', 'slash'], staves: ['pitched', 'rhythm'], routes: ['entry', 'selected', 'annotation'], limitation: 'Rhythmic slashes prescribe attacks; open slashes leave attacks improvised. Neither is a road instruction.' },
   rhythm: { label: 'Rhythm note (no pitch)', entryChoices: ['rhythm'], staves: ['rhythm'], routes: ['entry', 'selected', 'quick'], limitation: 'Written time without pitch; Insert or Enter uses the exact recipe without inferring vertical pitch geometry.' },
-  road: { label: '3 roads note', entryChoices: ['road'], staves: ['three-roads'], routes: ['entry', 'direction', 'selected', 'quick', 'attached', 'interval', 'intervalChain'], limitation: 'Explicit higher/same/lower direction and written time; tied continuations are Same and retain the complete harmony.' },
+  road: { label: '3 roads note', entryChoices: ['road'], staves: ['three-roads'], routes: ['entry', 'direction', 'selected', 'quick', 'attached', 'interval', 'intervalChain'], limitation: 'Explicit higher/same/lower direction and written time; tied road notes stay on the same line and retain the complete harmony.' },
 } as const satisfies Readonly<Record<MusicEvent['kind'], EventCapability>>;
 
 export const PITCH_DIRECTION_CAPABILITIES = {

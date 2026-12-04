@@ -8,7 +8,7 @@ export function describeScore(score: Score): string {
     const rhythm = staff.notation === 'rhythm';
     const roads = staff.notation === 'three-roads';
     lines.push(`${staff.label || 'Staff'}; ${roads ? '3 roads music; top higher, middle same, bottom lower; pitch chosen by the performer' : rhythm ? 'single-line rhythm staff; pitch unspecified' : `${staff.clef} clef`}.`);
-    if (roads) lines.push('Choose a starting reference pitch for each voice. Each attack compares with the last main pitch in that voice; rests preserve the reference. Harmony tones and ornament auxiliaries do not change that reference. A tied same direction sustains the main pitch and its harmonies without a new attack.');
+    if (roads) lines.push('Choose a starting reference pitch for each voice. Each attack compares with the last main pitch in that voice; rests preserve the reference. Harmony tones and ornament auxiliaries do not change that reference. A tied road note stays on the same line and sustains the main pitch and its harmonies without a new attack.');
     for (const measure of staff.measures) {
       lines.push(`Measure ${measure.number}; ${measure.meter.display}, groups ${measure.meter.groups.join(' + ')}`
         + `${rhythm || roads ? '' : `; key ${measure.key}; ${measure.clef} clef`}${measure.pickup ? '; pickup' : ''}${measure.incomplete ? '; incomplete draft' : ''}.`);

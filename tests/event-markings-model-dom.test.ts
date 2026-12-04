@@ -237,7 +237,7 @@ describe('event-local markings and strict HTML grammar', () => {
 describe('tied road harmony consistency', () => {
   function tied(a: string, b: string) {
     return read(`<music-staff notation="three-roads"><music-measure><music-road direction="higher" duration="whole" tie="start">${a}</music-road></music-measure>
-      <music-measure break-before="line"><music-road direction="same" duration="whole" tie="end">${b}</music-road></music-measure></music-staff>`);
+      <music-measure break-before="line"><music-road direction="higher" duration="whole" tie="end">${b}</music-road></music-measure></music-staff>`);
   }
 
   it('sustains the whole harmony set regardless of child ID and source order', () => {
