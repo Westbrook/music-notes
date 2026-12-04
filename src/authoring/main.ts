@@ -1309,7 +1309,7 @@ export class AuthorWorkspace {
     const spelled = (event: MusicEvent) => event.pitches.map(pitchText).sort().join(' ');
     const compatible = pitched ? chosen.every(event => spelled(event) === spelled(chosen[0]))
       : chosen.length > 0 && (chosen.every(event => event.kind === 'rhythm')
-        || chosen.every((event, index) => event.kind === 'road' && (index === 0 || event.pitchDirection === 'same')));
+        || chosen.every(event => event.kind === 'road' && event.pitchDirection === chosen[0].pitchDirection));
     let tieReason = !ids.length ? 'Select events to work on their relationships.'
       : !contiguous ? 'Separated events are selected. Ties and tuplets require consecutive events; no gaps will be filled.'
         : ids.length < 2 ? 'A tie needs at least two consecutive events.'

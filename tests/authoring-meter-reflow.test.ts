@@ -77,7 +77,7 @@ describe('shorter meter preserves overflowing music', () => {
     expect(events[1].tie).toBe(tie === 'none' ? 'none' : 'end');
     expect(events[1].pitches).toEqual(events[0].pitches);
     if (notation === 'three-roads') {
-      expect(events[1].pitchDirection).toBe('same');
+      expect(events[1].pitchDirection).toBe(events[0].pitchDirection);
       expect(events[1].markings?.[0]).toMatchObject({ ...events[0].markings![0], id: expect.any(String) });
       expect(events[1].markings?.[0].id).not.toBe('harmony');
     }

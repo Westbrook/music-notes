@@ -524,10 +524,10 @@ export class NoteEditor {
     this.directionHelp.hidden = !road;
     this.direction.disabled = !road;
     this.direction.value = road ? event.pitchDirection ?? '' : '';
-    const tiedContinuation = event.tie === 'continue' || event.tie === 'end';
-    for (const option of this.direction.options) option.disabled = road && tiedContinuation && option.value !== 'same';
-    this.directionHelp.textContent = !road ? '' : tiedContinuation
-      ? 'A tied continuation stays Same and sustains the previous main pitch. Higher or Lower cannot be applied while this tie is kept.'
+    const tied = event.tie !== 'none';
+    for (const option of this.direction.options) option.disabled = road && tied && option.value !== event.pitchDirection;
+    this.directionHelp.textContent = !road ? '' : tied
+      ? 'Tied 3 roads notes must stay on the same line. Clear connected ties before changing direction.'
       : 'Higher, Same, or Lower relative to the preceding main pitch in this voice. Rests keep the reference; ornaments and harmony tones do not replace it.';
     this.attachedMarks.hidden = !this.options.openAttachedMarks;
     this.attachedMarks.disabled = !this.options.openAttachedMarks;

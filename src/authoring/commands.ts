@@ -628,7 +628,6 @@ function splitFlowUnit(context: EditContext, unit: PasteUnit, remaining: Rationa
       const incoming = index > 0 || event.tie === 'end' || event.tie === 'continue';
       const outgoing = index < lengths.length - 1 || event.tie === 'start' || event.tie === 'continue';
       node.setAttribute('tie', incoming ? outgoing ? 'continue' : 'end' : outgoing ? 'start' : 'none');
-      if (event.kind === 'road' && incoming) node.setAttribute('direction', 'same');
     }
     return { ...unit, node, time: value.time, events: [{ ...event, duration: value.duration, dots: value.dots, time: value.time, measureRest: false,
       tie: (node.getAttribute('tie') ?? 'none') as MusicEvent['tie'] }] };
@@ -1140,8 +1139,8 @@ function tieEvents(context: EditContext, ids: readonly string[]): EditResult {
   const roads = selected.every(location => location.event.kind === 'road');
   requireCondition(rhythm || roads || (signature && selected.every(location => (location.event.kind === 'note' || location.event.kind === 'chord') && pitchSignature(location.event) === signature)),
     'Ties require exactly the same spelled pitches and octaves, including every chord pitch, consecutive rhythm notes, or consecutive road events. Rests and slashes cannot be tied. A tie is not a slur.');
-  requireCondition(!roads || selected.slice(1).every(location => location.event.pitchDirection === 'same'),
-    'A tied road continuation sustains the chosen pitch. Set every event after the first to Same (middle) before tying; higher and lower require a new attack.');
+  requireCondition(!roads || selected.every(location => location.event.pitchDirection === first.event.pitchDirection),
+    'Tied 3 roads notes must stay on the same line (higher to higher, same to same, or lower to lower).');
   for (let index = selected[0].measureIndex; index <= selected.at(-1)!.measureIndex; index++) {
     requireCondition(first.staff.measures[index].voices[first.voiceIndex], 'The tied voice must exist in every intervening measure.');
   }

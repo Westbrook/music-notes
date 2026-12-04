@@ -33,8 +33,8 @@ const source = `<!-- document before -->
    <music-voice id="p1">${road('parallel1', 'start', 'whole', 'lower')}</music-voice>
   </music-measure>
   <music-measure id="m2" number="B" break-before="line">
-   <music-voice id="v2">${road('r2', 'continue', 'half', 'same')}${road('r3', 'end', 'half', 'same')}</music-voice>
-   <music-voice id="p2">${road('parallel2', 'end', 'whole', 'same')}</music-voice>
+   <music-voice id="v2">${road('r2', 'continue', 'half', 'higher')}${road('r3', 'end', 'half', 'higher')}</music-voice>
+   <music-voice id="p2">${road('parallel2', 'end', 'whole', 'lower')}</music-voice>
   </music-measure>
   <music-measure id="m3" number="C">
    <music-voice id="v3">${road('r4', '', 'whole', 'lower')}</music-voice>
@@ -363,7 +363,7 @@ describe('complete road tie inspection and stricter scope preservation', () => {
     else if (change === 'new-start') modelEvent(score, 'r2').tie = 'start';
     else if (change === 'orphan') modelEvent(score, 'r1').tie = 'continue';
     else if (change === 'unclosed') modelEvent(score, 'r3').tie = 'continue';
-    else modelEvent(score, 'r2').pitchDirection = 'higher';
+    else modelEvent(score, 'r2').pitchDirection = 'lower';
     expect(() => inspectRoadTieChain(score, 'r1')).toThrow();
     if (change !== 'missing-voice') expect(() => inspectRoadTieChain(score, 'r3')).toThrow();
   });
@@ -403,8 +403,8 @@ describe('complete road tie inspection and stricter scope preservation', () => {
   });
 
   it('keeps nested tuplets, written time, ties, scalar attributes, and local markings unchanged', () => {
-    const nested = `<music-tuplet id="outer" actual="3" normal="2" data-user="outer"><music-tuplet id="inner" actual="5" normal="4" data-user="inner">${road('r2', 'continue', 'eighth', 'same')}${road('r3', 'end', 'eighth', 'same')}<music-rest id="inner-rest1" duration="eighth"></music-rest><music-rest id="inner-rest2" duration="eighth"></music-rest><music-rest id="inner-rest3" duration="eighth"></music-rest></music-tuplet><music-rest id="outer-rest" duration="quarter"></music-rest></music-tuplet><music-rest id="after-group" duration="half"></music-rest>`;
-    const html = source.replace(`<music-voice id="v2">${road('r2', 'continue', 'half', 'same')}${road('r3', 'end', 'half', 'same')}</music-voice>`, `<music-voice id="v2">${nested}</music-voice>`);
+    const nested = `<music-tuplet id="outer" actual="3" normal="2" data-user="outer"><music-tuplet id="inner" actual="5" normal="4" data-user="inner">${road('r2', 'continue', 'eighth', 'higher')}${road('r3', 'end', 'eighth', 'higher')}<music-rest id="inner-rest1" duration="eighth"></music-rest><music-rest id="inner-rest2" duration="eighth"></music-rest><music-rest id="inner-rest3" duration="eighth"></music-rest></music-tuplet><music-rest id="outer-rest" duration="quarter"></music-rest></music-tuplet><music-rest id="after-group" duration="half"></music-rest>`;
+    const html = source.replace(`<music-voice id="v2">${road('r2', 'continue', 'half', 'higher')}${road('r3', 'end', 'half', 'higher')}</music-voice>`, `<music-voice id="v2">${nested}</music-voice>`);
     const session = fixture(html); const before = session.score.staves[0].measures[1].voices[0];
     const tuplets = ['outer', 'inner'].map(id => session.source.querySelector(`#${id}`)!); const attributes = tuplets.map(attrs);
     session.execute(command([{ type: 'update', markingId: 'r2-a', value: { kind: 'interval', value: '#9', placement: 'above' } }]));

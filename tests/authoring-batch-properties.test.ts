@@ -293,7 +293,7 @@ describe('BATCH-ARTICULATION: add missing and remove only the named type', () =>
     const root = score('<music-road id="n1" direction="higher" duration="half" tie="start">'
       + '<music-interval id="i1" value="b3" placement="below"></music-interval>'
       + '<music-ornament id="orn" type="turn" placement="below"></music-ornament></music-road>'
-      + '<music-road id="n2" direction="same" duration="half" tie="end">'
+      + '<music-road id="n2" direction="higher" duration="half" tie="end">'
       + '<music-interval id="i2" value="b3" placement="below"></music-interval></music-road>', '', 'notation="three-roads"');
     const before = root.querySelector('#n1')!.outerHTML;
     const interval = root.querySelector('#i2')!.outerHTML;

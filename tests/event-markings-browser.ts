@@ -329,7 +329,7 @@ async function denseFixture(): Promise<Fixture> {
         </music-road>
       </music-measure>
       <music-measure break-before="line" end-bar="final">
-        <music-road id="dense-tie-end" direction="same" duration="half" tie="end">
+        <music-road id="dense-tie-end" direction="lower" duration="half" tie="end">
           <music-interval id="dense-end-third" value="b3" placement="below"></music-interval>
           <music-interval id="dense-end-five" value="5" placement="above"></music-interval>
           <music-articulation id="dense-release" type="tenuto" placement="below"></music-articulation>

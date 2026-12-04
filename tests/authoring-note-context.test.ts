@@ -47,7 +47,7 @@ function roadTuplet(): string {
 }
 
 function tiedRoads(): string {
-  return staff('<music-road id="n1" direction="higher" duration="quarter" tie="start"></music-road><music-road id="n2" direction="same" duration="half" tie="continue"></music-road><music-road id="n3" direction="same" duration="quarter" tie="end"></music-road>', 'three-roads', '');
+  return staff('<music-road id="n1" direction="higher" duration="quarter" tie="start"></music-road><music-road id="n2" direction="higher" duration="half" tie="continue"></music-road><music-road id="n3" direction="higher" duration="quarter" tie="end"></music-road>', 'three-roads', '');
 }
 
 function control<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -452,36 +452,21 @@ describe('contextual quick direction on accepted three-roads music', () => {
     expect(h.undoButton.disabled).toBe(true);
   });
 
-  it.each(['n2', 'n3'])('keeps tied continuation %s on Same and rejects a fabricated new attack', selectedId => {
+  it.each(['n1', 'n2', 'n3'])('keeps tied road %s on its current line and rejects changing to a different line', selectedId => {
     const h = fixture(tiedRoads(), { selectedId });
     h.editor.open();
     const before = snapshot(h);
-    expect(h.direction.value).toBe('same');
-    expect(control('note-direction-help').textContent).toMatch(/same|sustain|tie/i);
-    change(h.direction, 'same');
+    expect(h.direction.value).toBe('higher');
+    expect(control('note-direction-help').textContent).toMatch(/same line|tie/i);
+    change(h.direction, 'higher');
     expect(h.execute).not.toHaveBeenCalled();
-    for (const direction of ['higher', 'lower']) {
+    for (const direction of ['same', 'lower']) {
       change(h.direction, direction);
       expect(snapshot(h)).toEqual(before);
-      expect(h.direction.value).toBe('same');
+      expect(h.direction.value).toBe('higher');
       expect(h.error.hidden).toBe(false);
-      expect(h.error.textContent).toMatch(/same|sustain|tie/i);
+      expect(h.error.textContent).toMatch(/same line|tie/i);
     }
-    expect(h.session.canUndo).toBe(false);
-  });
-
-  it('allows the attack direction at a tie start without changing its continuations', () => {
-    const h = fixture(tiedRoads());
-    const before = snapshot(h);
-    const expected = structuredClone(before.score);
-    Object.assign(musicEvent(expected), { pitchDirection: 'lower' });
-    h.editor.open();
-    expect(h.direction.disabled).toBe(false);
-    change(h.direction, 'lower');
-    expect(h.session.score).toEqual(expected);
-    expect(h.session.revision).toBe(1);
-    h.undoButton.click();
-    expect(h.session.project.sourceHtml).toBe(before.project.sourceHtml);
     expect(h.session.canUndo).toBe(false);
   });
 

@@ -38,7 +38,7 @@ The renderer uses actual slash noteheads for the written values, including disti
 
 Two consecutive top-road attacks each move higher; their shared printed position does not mean the same pitch. An untied middle-road slash reattacks the last main pitch. Every slash carries a prescribed written rhythm, unlike an open improvisation slash whose nominal duration leaves attacks to the performer.
 
-A tie continues the already chosen pitch without a new attack. A road tie may start on any road, but every `tie="continue"` or `tie="end"` event must be on the **same/middle** road. A higher/lower continuation would contradict holding the pitch and is rejected. Road ties remain within the same voice and may cross bars and systems; rests and other event kinds cannot become endpoints of a road tie.
+A tie continues the already chosen pitch without a new attack. A road tie may occur on any road, and every `tie="continue"` or `tie="end"` event must stay on the **same line** as the tie's starting note (`higher` to `higher`, `same` to `same`, or `lower` to `lower`). Tying across different lines is rejected. Road ties remain within the same voice and may cross bars and systems; rests and other event kinds cannot become endpoints of a road tie.
 
 When a road event has interval harmonies, every segment of its tie must explicitly carry the same complete interval set, including above/below placement. Child IDs and source order need not match, but there is no silent inheritance or implicit attack of a changed harmony. The tie holds the main pitch and those harmonies. Articulations and ornaments remain on the segment where they are authored; see [event markings and interval harmonies](event-markings.md) for placement advice and supported types.
 

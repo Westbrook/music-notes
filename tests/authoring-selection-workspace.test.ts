@@ -41,7 +41,7 @@ const selectionSource = `<music-system id="selection-score">
   </music-staff>
 </music-system>`;
 const roadSource = `<music-staff id="road-staff" label="Relative melody" notation="three-roads">
-  <music-measure id="road-bar"><music-road id="road-a" direction="lower" duration="half" tie="start"><music-interval id="road-fifth-a" value="5" placement="above"></music-interval></music-road><music-road id="road-b" direction="same" duration="half" tie="end"><music-interval id="road-fifth-b" value="5" placement="above"></music-interval></music-road></music-measure>
+  <music-measure id="road-bar"><music-road id="road-free" direction="lower" duration="quarter"></music-road><music-road id="road-a" direction="lower" duration="quarter" tie="start"><music-interval id="road-fifth-a" value="5" placement="above"></music-interval></music-road><music-road id="road-b" direction="lower" duration="half" tie="end"><music-interval id="road-fifth-b" value="5" placement="above"></music-interval></music-road></music-measure>
 </music-staff>`;
 function writingSource(): string {
   return `<music-staff id="writing-staff" label="Writing study">${Array.from({ length: 20 }, (_, index) =>
@@ -320,13 +320,15 @@ describe('direct common actions use accepted music, never the next-entry recipe'
     await click('selection-pitch'); expect(control('selection-inspector').hidden).toBe(false); expect(authorActiveElement(document)).toBe(control('selected-pitches'));
     expect(control<HTMLInputElement>('selected-pitches').value).toBe('C4 Eqs4 G4'); noEdit(before);
   });
-  it('the road toolbar changes direction without inventing pitches and refuses a held continuation direction', async () => {
-    mount(roadSource); await chooseSource('road-a'); const before = accepted(), original = eventById('road-a');
+  it('the road toolbar changes direction without inventing pitches and locks tied road notes to their current line', async () => {
+    mount(roadSource); await chooseSource('road-free'); const before = accepted(), original = eventById('road-free');
     expect(control('selection-controls').dataset.selectionState).toBe('road'); await click('selection-higher');
-    expect(eventById('road-a').pitchDirection).toBe('higher'); expect(eventById('road-a').pitches).toEqual([]);
-    expect(structuralState(eventById('road-a'))).toEqual(structuralState(original)); expect(app!.session.revision).toBe(before.revision + 1);
-    await chooseSource('road-b'); expect(control<HTMLButtonElement>('selection-higher').disabled).toBe(true); expect(control<HTMLButtonElement>('selection-lower').disabled).toBe(true);
-    const guarded = accepted(); await deliverStaleClick(control('selection-higher')); noEdit(guarded); expect(eventById('road-b').pitchDirection).toBe('same');
+    expect(eventById('road-free').pitchDirection).toBe('higher'); expect(eventById('road-free').pitches).toEqual([]);
+    expect(structuralState(eventById('road-free'))).toEqual(structuralState(original)); expect(app!.session.revision).toBe(before.revision + 1);
+    for (const id of ['road-a', 'road-b'] as const) {
+      await chooseSource(id); expect(control<HTMLButtonElement>('selection-higher').disabled).toBe(true); expect(control<HTMLButtonElement>('selection-same').disabled).toBe(true);
+      const guarded = accepted(); await deliverStaleClick(control('selection-higher')); noEdit(guarded); expect(eventById(id).pitchDirection).toBe('lower');
+    }
   });
   it.each([
     { source: '<music-staff id="staff"><music-measure id="bar"><music-rest id="target" measure></music-rest></music-measure></music-staff>', state: 'rest', label: /meter|full.measure/i },

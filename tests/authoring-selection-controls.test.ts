@@ -983,16 +983,19 @@ describe('SelectionControls kind and child-target gates', () => {
     expect(h.success).toHaveBeenCalledTimes(2); expect(h.execute).toHaveBeenCalledOnce(); expect(h.session.revision).toBe(1);
   });
 
-  it('keeps a tied road continuation on Same and explains disabled direction changes', () => {
-    const html = scoreHtml('<music-road id="n1" direction="higher" duration="quarter" tie="start"></music-road><music-road id="n2" direction="same" duration="quarter" tie="end"></music-road>', 'incomplete', 'notation="three-roads"');
-    const h = fixture(html, { ids: ['n2'] });
-    expect(h.button('selection-same').getAttribute('aria-checked')).toBe('true');
-    for (const id of ['selection-higher', 'selection-lower']) {
-      expect(h.button(id).disabled).toBe(true); expect(described(h.button(id))).toMatch(/tie|continuation/i);
-      h.button(id).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+  it('keeps tied road notes on the same line and explains disabled direction changes', () => {
+    const html = scoreHtml('<music-road id="n1" direction="higher" duration="quarter" tie="start"></music-road><music-road id="n2" direction="higher" duration="quarter" tie="end"></music-road>', 'incomplete', 'notation="three-roads"');
+    for (const selectedId of ['n1', 'n2'] as const) {
+      const h = fixture(html, { ids: [selectedId] });
+      expect(h.button('selection-higher').getAttribute('aria-checked')).toBe('true');
+      for (const id of ['selection-same', 'selection-lower']) {
+        expect(h.button(id).disabled).toBe(true); expect(described(h.button(id))).toMatch(/tie|same line/i);
+        h.button(id).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      }
+      h.open('pitch'); change(h.field('selection-direction'), 'lower');
+      expect(h.execute).not.toHaveBeenCalled(); expect(h.event().pitchDirection).toBe('higher');
+      expect(h.event().tie).toBe(selectedId === 'n1' ? 'start' : 'end');
     }
-    h.open('pitch'); change(h.field('selection-direction'), 'lower');
-    expect(h.execute).not.toHaveBeenCalled(); expect(h.event().pitchDirection).toBe('same'); expect(h.event().tie).toBe('end');
   });
 
   it('edits and removes the exact selected child without borrowing a sibling or changing its owner', () => {

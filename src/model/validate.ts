@@ -227,7 +227,7 @@ class ScoreValidator {
         return durationTime(event.duration, event.dots);
       }, 'invalid-duration', id, measureId),
       tieSignature: event.kind === 'rhythm' && pitches.length === 0 ? 'rhythm'
-        : event.kind === 'road' && pitches.length === 0 && pitchDirection !== undefined ? 'road'
+        : event.kind === 'road' && pitches.length === 0 && pitchDirection !== undefined ? `road:${pitchDirection}`
         : pitches.length > 0 && pitchNames.every(name => name !== undefined) ? `pitch:${[...pitchNames].sort().join('|')}` : undefined,
       harmonySignature,
       tupletIds: ids.filter(value => typeof value === 'string'),
@@ -488,12 +488,14 @@ class ScoreValidator {
           const policy = event.event.tie;
           const tieable = (event.event.kind === 'note' || event.event.kind === 'chord' || event.event.kind === 'rhythm' || event.event.kind === 'road') && event.tieSignature !== undefined;
           if (policy !== 'none' && !tieable) this.issue('invalid-tie', 'Ties require pitched notes, complete pitched chords, rhythm notes, or road events; rest and slash ties are not supported.', event.id, measure.id);
-          if (event.event.kind === 'road' && (policy === 'continue' || policy === 'end') && event.event.pitchDirection !== 'same') {
-            this.issue('invalid-road-tie-direction', 'A tied road continuation must use direction="same" on the middle line: sustain the previous pitch without a new attack or pitch change.', event.id, measure.id);
-          }
           const previous = pending.get(voiceIndex);
           if (previous && (policy === 'end' || policy === 'continue')) {
-            if (!tieable || event.tieSignature !== previous.event.tieSignature) this.issue('tie-pitch-mismatch', 'Tied events must both be rhythm notes, both be road events with a same-direction continuation, or have exactly the same spelled pitches and octaves, including every chord pitch.', event.id, measure.id);
+            if (event.event.kind === 'road' && previous.event.event.kind === 'road'
+              && event.event.pitchDirection !== previous.event.event.pitchDirection) {
+              this.issue('invalid-road-tie-direction', 'Tied 3 roads events must stay on the same line: tie higher to higher, same to same, or lower to lower.', event.id, measure.id);
+            } else if (!tieable || event.tieSignature !== previous.event.tieSignature) {
+              this.issue('tie-pitch-mismatch', 'Tied events must both be rhythm notes, both be road events on the same line, or have exactly the same spelled pitches and octaves, including every chord pitch.', event.id, measure.id);
+            }
             if (event.event.kind === 'road' && previous.event.event.kind === 'road'
               && event.harmonySignature !== previous.event.harmonySignature) {
               this.issue('road-tie-harmony-mismatch', 'A road tie sustains the main pitch and its complete harmony. Repeat the same intervals and above/below directions on every tied segment; do not add, remove, or change harmony tones inside the tie.', event.id, measure.id);

@@ -111,8 +111,9 @@ export function inspectRoadTieChain(score: Score, eventId: string): RoadTieChain
     requireCondition(!ids.has(event.id), 'A road tie chain needs distinct source identities.'); ids.add(event.id);
     const policy: TiePolicy = chain.length === 1 ? 'none' : index === 0 ? 'start' : index === chain.length - 1 ? 'end' : 'continue';
     requireCondition(event.tie === policy, incomplete);
-    requireCondition(index === 0 ? event.pitchDirection === 'higher' || event.pitchDirection === 'same' || event.pitchDirection === 'lower'
-      : event.pitchDirection === 'same', 'Every road tie continuation must keep direction="same"; do not imply a new attack or pitch change.');
+    const firstDirection = chain[0]!.event.pitchDirection;
+    requireCondition((event.pitchDirection === 'higher' || event.pitchDirection === 'same' || event.pitchDirection === 'lower')
+      && event.pitchDirection === firstDirection, 'Every segment of a road tie must stay on the same line (higher to higher, same to same, or lower to lower).');
     const intervals = eventIntervals(event).map(intervalData);
     const keys = intervals.map(intervalKey);
     requireCondition(new Set(keys).size === keys.length, 'A road event cannot repeat the same harmony interval on the same side.');
