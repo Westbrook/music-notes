@@ -230,4 +230,143 @@ describe('OllamaProvider and realizeScoreWithProvider', () => {
     expect(recorder.entries()[0].promptPayload.endsWith('…[truncated]')).toBe(true);
     expect(recorder.entries()[0].rawResponse.length).toBe(MAX_FIELD_CHARS);
   });
+
+  it('surfaces full-composition parts, sustained notes, and resolved performance in onset-full-context mode even for a single-part projection', async () => {
+    const fullHtml = `<music-system><music-staff id="s1" notation="three-roads" label="Lead">
+      <music-measure>
+        <music-road id="r1" direction="same" duration="quarter"></music-road>
+        <music-road id="r2" direction="higher" duration="quarter"></music-road>
+        <music-rest duration="half"></music-rest>
+      </music-measure>
+    </music-staff>
+    <music-staff id="s2" clef="bass" label="Cello">
+      <music-measure>
+        <music-note id="n1" pitch="C3" duration="half"></music-note>
+        <music-note id="n2" pitch="G3" duration="half"></music-note>
+      </music-measure>
+    </music-staff></music-system>`;
+    const partOnlyHtml = `<music-staff id="s1" notation="three-roads" label="Lead">
+      <music-measure>
+        <music-road id="r1" direction="same" duration="quarter"></music-road>
+        <music-road id="r2" direction="higher" duration="quarter"></music-road>
+        <music-rest duration="half"></music-rest>
+      </music-measure>
+    </music-staff>`;
+
+    const calls: SystemOneRequestBody[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/api/tags')) return jsonResponse({ models: [{ name: DEFAULT_OLLAMA_MODEL }] });
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as SystemOneRequestBody;
+      calls.push(parsed);
+      if (calls.length === 1) return jsonResponse(systemOneAnswer({ r1: '60' }));
+      return jsonResponse(systemOneAnswer({ r2: '64' }));
+    });
+
+    const provider = new OllamaProvider({ baseUrl: DEFAULT_OLLAMA_BASE_URL, fetchImpl });
+    const plan = prepareRoadPlan(parse(partOnlyHtml), new Map([['s1', DEFAULT_STAFF_RANGE]]), parse(fullHtml));
+    const { overlay, metrics } = await realizeScoreWithProvider(
+      plan,
+      config({ strategy: 'onset-full-context' }),
+      provider,
+      { runId: 'run-full', signal: new AbortController().signal },
+    );
+
+    expect(overlay.get('r1')).toBe(60);
+    expect(overlay.get('r2')).toBe(64);
+    expect(calls).toHaveLength(2);
+    expect(metrics.strategy).toBe('onset-full-context');
+    expect(metrics.requestCount).toBe(2);
+    expect(metrics.questionCount).toBe(2);
+    expect(metrics.resolvedEventCount).toBe(2);
+
+    // Beat 2 request includes both composition parts, sustained C3 (MIDI 48) from beat 1,
+    // all measure pitched notes, and the resolved performance of r1 (MIDI 60 / C4).
+    const beat2State = calls[1].state;
+    expect(beat2State.strategy).toBe('onset-full-context');
+    expect(beat2State.compositionParts).toEqual([
+      { staff: 'Lead', notation: 'three-roads' },
+      { staff: 'Cello', notation: 'standard', clef: 'bass' },
+    ]);
+    expect(beat2State.currentlySounding).toEqual([
+      { source: 'pitched', staff: 'Cello', midiPitches: [48], pitchNames: ['C3'] },
+    ]);
+    expect(beat2State.measurePitchedNotes).toHaveLength(2);
+    expect(beat2State.resolvedPerformance).toEqual([
+      { eventId: 'r1', staff: 'Lead', voice: 1, measure: '1', onset: '0', mainMidi: 60, pitchName: 'C4' },
+    ]);
+  });
+
+  it('batches a full measure into one /v1/systemone request with relative steps, clamps safely, and carries resolved performance across bars', async () => {
+    const twoBarHtml = `<music-system><music-staff id="s1" notation="three-roads" label="Lead">
+      <music-measure>
+        <music-road id="r1" direction="same" duration="quarter"></music-road>
+        <music-road id="r2" direction="higher" duration="quarter"></music-road>
+        <music-road id="r3" direction="lower" duration="quarter"></music-road>
+        <music-road id="r4" direction="same" duration="quarter"></music-road>
+      </music-measure>
+      <music-measure>
+        <music-road id="r5" direction="higher" duration="half"></music-road>
+        <music-road id="r6" direction="lower" duration="half"></music-road>
+      </music-measure>
+    </music-staff>
+    <music-staff id="s2" clef="bass" label="Bass">
+      <music-measure>
+        <music-note id="b1" pitch="C3" duration="whole"></music-note>
+      </music-measure>
+      <music-measure>
+        <music-note id="b2" pitch="G2" duration="whole"></music-note>
+      </music-measure>
+    </music-staff></music-system>`;
+
+    const calls: SystemOneRequestBody[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/api/tags')) return jsonResponse({ models: [{ name: DEFAULT_OLLAMA_MODEL }] });
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as SystemOneRequestBody;
+      calls.push(parsed);
+      if (calls.length === 1) {
+        // Bar 1: r1=68 (near top of range 36..72), r2=+12 (would be 80 -> clamped to 72), r3=-5 (72-5=67); r4 is deterministic same (67).
+        return jsonResponse(systemOneAnswer({ r1: '68', r2: '+12', r3: '-5' }));
+      }
+      // Bar 2: r5=+3 (67+3=70), r6=-4 (70-4=66).
+      return jsonResponse(systemOneAnswer({ r5: '+3', r6: '-4' }));
+    });
+
+    const provider = new OllamaProvider({ baseUrl: DEFAULT_OLLAMA_BASE_URL, fetchImpl });
+    const plan = prepareRoadPlan(parse(twoBarHtml), new Map([['s1', DEFAULT_STAFF_RANGE]]));
+    const { overlay, metrics } = await realizeScoreWithProvider(
+      plan,
+      config({ strategy: 'measure-full-relative' }),
+      provider,
+      { runId: 'run-measure', signal: new AbortController().signal },
+    );
+
+    // Only 2 HTTP requests for 6 road attacks across 2 bars!
+    expect(calls).toHaveLength(2);
+    expect(Object.keys(calls[0].questions)).toEqual(['r1', 'r2', 'r3']); // r4 is deterministic `same`
+    expect(Object.keys(calls[1].questions)).toEqual(['r5', 'r6']);
+
+    // Check resolved pitches & contour compliance (including clamped r2).
+    expect(overlay.get('r1')).toBe(68);
+    expect(overlay.get('r2')).toBe(72); // clamped from 80 to range max 72, still > 68!
+    expect(overlay.get('r3')).toBe(67);
+    expect(overlay.get('r4')).toBe(67);
+    expect(overlay.get('r5')).toBe(70);
+    expect(overlay.get('r6')).toBe(66);
+
+    // Bar 2 state carries all 4 resolved notes from bar 1 + Bass part context.
+    expect(calls[1].state.strategy).toBe('measure-full-relative');
+    expect((calls[1].state.resolvedPerformance as unknown[]).length).toBe(4);
+    expect(calls[1].state.measurePitchedNotes).toEqual([
+      { staff: 'Bass', onset: '1', midiPitches: [43], pitchNames: ['G2'] },
+    ]);
+
+    // Telemetry accurately tracks request count, question count, and clamping.
+    expect(metrics.strategy).toBe('measure-full-relative');
+    expect(metrics.requestCount).toBe(2);
+    expect(metrics.questionCount).toBe(5);
+    expect(metrics.clampedCount).toBe(1);
+    expect(metrics.resolvedEventCount).toBe(6);
+  });
 });

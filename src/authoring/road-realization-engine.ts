@@ -11,6 +11,46 @@ export const DEFAULT_STAFF_RANGE: StaffRange = Object.freeze({ minMidi: 36, maxM
 export const SOFT_HEADSPACE_SEMITONES = 3;
 export const HISTORY_WINDOW = 16;
 export const LOOKAHEAD_WINDOW = 8;
+export const RESOLVED_PERFORMANCE_WINDOW = 48;
+
+export type RealizationStrategy =
+  | 'onset-local'
+  | 'onset-full-context'
+  | 'measure-full-relative';
+
+export const DEFAULT_REALIZATION_STRATEGY: RealizationStrategy = 'measure-full-relative';
+
+export interface RealizationStrategyInfo {
+  readonly id: RealizationStrategy;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly description: string;
+}
+
+export const REALIZATION_STRATEGIES: readonly RealizationStrategyInfo[] = Object.freeze([
+  {
+    id: 'measure-full-relative',
+    label: 'Measure-batched relative steps + full composition',
+    shortLabel: 'Measure-batched',
+    description: 'Sends one /v1/systemone request per measure with relative interval choices and full-composition + resolved-performance state.',
+  },
+  {
+    id: 'onset-full-context',
+    label: 'Onset-by-onset + full composition state',
+    shortLabel: 'Onset + full state',
+    description: 'Sends one /v1/systemone request per onset with absolute MIDI choices, full-composition parts, sustained notes, and resolved performance.',
+  },
+  {
+    id: 'onset-local',
+    label: 'Onset-by-onset (baseline, active view)',
+    shortLabel: 'Onset baseline',
+    description: 'Original baseline: one /v1/systemone request per onset with absolute MIDI choices and only the active Listen view.',
+  },
+]);
+
+export function strategyInfoOf(strategy: RealizationStrategy): RealizationStrategyInfo {
+  return REALIZATION_STRATEGIES.find(item => item.id === strategy) ?? REALIZATION_STRATEGIES[0];
+}
 
 export interface RealizationConfig {
   readonly provider: 'mock' | 'ollama';
@@ -18,9 +58,74 @@ export interface RealizationConfig {
   readonly model: string;
   readonly styleText: string;
   readonly staffRanges: ReadonlyMap<string, StaffRange>;
+  readonly strategy?: RealizationStrategy;
 }
 
 export type RealizationOverlay = ReadonlyMap<string, number>;
+
+export interface CompositionPartSummary {
+  readonly staffId: string;
+  readonly staffLabel: string;
+  readonly notation: string;
+  readonly clef?: string;
+}
+
+export interface PitchedNoteSpan {
+  readonly staffId: string;
+  readonly staffLabel: string;
+  readonly measureNumber: string;
+  readonly onset: Rational;
+  readonly end: Rational;
+  readonly onsetKey: string;
+  readonly midiPitches: readonly number[];
+}
+
+export interface CompositionContext {
+  readonly parts: readonly CompositionPartSummary[];
+  readonly pitchedSpans: readonly PitchedNoteSpan[];
+}
+
+export interface SoundingNoteContext {
+  readonly source: 'pitched' | 'road-resolved';
+  readonly staffId: string;
+  readonly staffLabel: string;
+  readonly voiceIndex?: number;
+  readonly midiPitches: readonly number[];
+  readonly pitchNames: readonly string[];
+}
+
+export interface MeasurePitchedNote {
+  readonly staffId: string;
+  readonly staffLabel: string;
+  readonly onsetRational: string;
+  readonly midiPitches: readonly number[];
+  readonly pitchNames: readonly string[];
+}
+
+export interface ResolvedPerformanceEntry {
+  readonly eventId: string;
+  readonly staffId: string;
+  readonly staffLabel: string;
+  readonly voiceIndex: number;
+  readonly measureNumber: string;
+  readonly onset: Rational;
+  readonly end: Rational;
+  readonly onsetRational: string;
+  readonly mainMidi: number;
+  readonly pitchName: string;
+  readonly harmonyMidis: readonly number[];
+}
+
+export interface ResolvedPerformanceSnapshot {
+  readonly eventId: string;
+  readonly staff: string;
+  readonly voice: number;
+  readonly measure: string;
+  readonly onset: string;
+  readonly mainMidi: number;
+  readonly pitchName: string;
+  readonly harmonyMidis?: readonly number[];
+}
 
 export interface BatchTarget {
   readonly eventId: string;
@@ -59,6 +164,7 @@ export interface PlannedAttack {
   readonly voiceIndex: number;
   readonly measureNumber: string;
   readonly onset: Rational;
+  readonly end: Rational;
   readonly onsetKey: string;
   readonly direction: PitchDirection;
   readonly intervalOffsets: readonly number[];
@@ -82,6 +188,7 @@ export interface RoadPreparationPlan {
   readonly voiceDirections: ReadonlyMap<string, readonly PitchDirection[]>;
   readonly notices: readonly string[];
   readonly totalOnsets: number;
+  readonly composition: CompositionContext;
 }
 
 export interface BatchRequest {
@@ -94,6 +201,11 @@ export interface BatchRequest {
   readonly simultaneousPitched: readonly FixedPitchContext[];
   readonly recentHistory: readonly HistoryEntry[];
   readonly lookahead: readonly LookaheadEntry[];
+  readonly strategy?: RealizationStrategy;
+  readonly compositionParts?: readonly CompositionPartSummary[];
+  readonly currentlySounding?: readonly SoundingNoteContext[];
+  readonly measurePitchedNotes?: readonly MeasurePitchedNote[];
+  readonly resolvedPerformance?: readonly ResolvedPerformanceSnapshot[];
   readonly styleText?: string;
   readonly attempt: number;
   readonly retryNonce: string;
@@ -106,7 +218,35 @@ export interface BatchResult {
   readonly httpStatus: number | null;
   readonly latencyMs: number;
   readonly promptPayload?: string;
+  readonly questionCount?: number;
   readonly sampling?: { readonly temperature: number; readonly seed: number };
+}
+
+export interface RealizationMetrics {
+  readonly runId: string;
+  readonly timestamp: string;
+  readonly provider: 'mock' | 'ollama';
+  readonly model: string;
+  readonly strategy: RealizationStrategy;
+  readonly totalDurationMs: number;
+  readonly firstMeasureReadyMs: number;
+  readonly requestCount: number;
+  readonly questionCount: number;
+  readonly retryCount: number;
+  readonly clampedCount: number;
+  readonly totalPayloadBytes: number;
+  readonly avgRequestMs: number;
+  readonly avgPayloadBytes: number;
+  readonly resolvedEventCount: number;
+}
+
+export interface RealizationRunRecord {
+  readonly id: string;
+  readonly partId: string;
+  readonly partLabel: string;
+  readonly metrics: RealizationMetrics;
+  readonly overlay: RealizationOverlay;
+  readonly notices: readonly string[];
 }
 
 export interface RealizationProvider {
@@ -190,9 +330,71 @@ interface RawVoiceAttack {
   readonly voiceIndex: number;
   readonly measureNumber: string;
   readonly onset: Rational;
+  end: Rational;
   readonly onsetKey: string;
   readonly direction: PitchDirection;
   readonly intervalOffsets: readonly number[];
+}
+
+function computeMeasureOffsets(score: Score): Rational[] {
+  const reference = score.staves[0];
+  if (!reference?.measures.length) return [];
+  const measureOffsets: Rational[] = [];
+  let cursor = rational(0);
+  for (const measure of reference.measures) {
+    measureOffsets.push(cursor);
+    const length = measure.pickup
+      ? measure.voices[0].events.reduce((sum, event) => add(sum, event.time), rational(0))
+      : meterTime(measure.meter);
+    cursor = add(cursor, length);
+  }
+  return measureOffsets;
+}
+
+/**
+ * Extracts read-only part summaries and written pitched note spans across the
+ * full composition (skipping non-pitched rhythm/slash staves cleanly).
+ */
+export function extractCompositionContext(score: Score): CompositionContext {
+  const measureOffsets = computeMeasureOffsets(score);
+  const parts: CompositionPartSummary[] = [];
+  const pitchedSpans: PitchedNoteSpan[] = [];
+
+  score.staves.forEach((staff, staffIndex) => {
+    const staffLabel = staff.label || `Staff ${staffIndex + 1}`;
+    const notation = staff.notation ?? 'standard';
+    parts.push({
+      staffId: staff.id,
+      staffLabel,
+      notation,
+      ...(notation === 'standard' && staff.clef ? { clef: staff.clef } : {}),
+    });
+    staff.measures.forEach((measure, measureIndex) => {
+      const barOffset = measureOffsets[measureIndex];
+      if (!barOffset) return;
+      measure.voices.forEach(voice => {
+        for (const event of voice.events) {
+          if (event.kind !== 'note' && event.kind !== 'chord') continue;
+          const onset = add(barOffset, event.onset);
+          const end = add(onset, event.time);
+          const midiPitches = [...new Set(event.pitches.map(pitchToMidi))].sort((a, b) => a - b);
+          if (!midiPitches.length) continue;
+          pitchedSpans.push({
+            staffId: staff.id,
+            staffLabel,
+            measureNumber: measure.number,
+            onset,
+            end,
+            onsetKey: formatRational(onset),
+            midiPitches,
+          });
+        }
+      });
+    });
+  });
+
+  pitchedSpans.sort((a, b) => compare(a.onset, b.onset));
+  return { parts, pitchedSpans };
 }
 
 function solveBackwardBounds(
@@ -233,28 +435,25 @@ function solveBackwardBounds(
  * Validates the score, computes exact-Rational chronological onset batches,
  * and runs the mandatory O(N) backward feasible-range pass per voice.
  */
-export function prepareRoadPlan(score: Score, staffRanges: ReadonlyMap<string, StaffRange> = new Map()): RoadPreparationPlan {
+export function prepareRoadPlan(
+  score: Score,
+  staffRanges: ReadonlyMap<string, StaffRange> = new Map(),
+  fullScore?: Score,
+): RoadPreparationPlan {
   const diagnostics = validateScore(score);
   const error = diagnostics.find(item => item.severity === 'error');
   if (error) throw new Error(`Correct the music before listening. ${error.message}`);
   const reference = score.staves[0];
   if (!reference?.measures.length) throw new Error('Write some music before listening.');
 
-  // Compute exact Rational measure offsets from the reference staff.
-  const measureOffsets: Rational[] = [];
-  let cursor = rational(0);
-  for (const measure of reference.measures) {
-    measureOffsets.push(cursor);
-    const length = measure.pickup
-      ? measure.voices[0].events.reduce((sum, event) => add(sum, event.time), rational(0))
-      : meterTime(measure.meter);
-    cursor = add(cursor, length);
-  }
+  const measureOffsets = computeMeasureOffsets(score);
+  const composition = extractCompositionContext(fullScore ?? score);
 
   const voiceAttacks = new Map<string, RawVoiceAttack[]>();
   const tieChains = new Map<string, string[]>();
   const pitchedByOnset = new Map<string, Map<string, { staffId: string; staffLabel: string; midis: Set<number> }>>();
   const staffLabels = new Map<string, string>();
+  const attackByEventId = new Map<string, RawVoiceAttack>();
 
   score.staves.forEach((staff, staffIndex) => {
     const label = staff.label || `Staff ${staffIndex + 1}`;
@@ -269,6 +468,7 @@ export function prepareRoadPlan(score: Score, staffRanges: ReadonlyMap<string, S
             throw new Error('Listen needs written pitches or 3 roads notation. Rhythm and slash staves do not have a playback interpretation.');
           }
           const onset = add(barOffset, event.onset);
+          const end = add(onset, event.time);
           const onsetKey = formatRational(onset);
           if (event.kind === 'note' || event.kind === 'chord') {
             let atOnset = pitchedByOnset.get(onsetKey);
@@ -285,6 +485,8 @@ export function prepareRoadPlan(score: Score, staffRanges: ReadonlyMap<string, S
                 const chain = tieChains.get(startId) ?? [];
                 chain.push(event.id);
                 tieChains.set(startId, chain);
+                const startAttack = attackByEventId.get(startId);
+                if (startAttack && compare(end, startAttack.end) > 0) startAttack.end = end;
               }
               if (event.tie === 'end') activeTieStart.delete(voiceIndex);
               continue;
@@ -298,17 +500,20 @@ export function prepareRoadPlan(score: Score, staffRanges: ReadonlyMap<string, S
             const key = voiceKey(staff.id, voiceIndex);
             let list = voiceAttacks.get(key);
             if (!list) { list = []; voiceAttacks.set(key, list); }
-            list.push({
+            const rawAttack: RawVoiceAttack = {
               eventId: event.id,
               staffId: staff.id,
               staffLabel: label,
               voiceIndex,
               measureNumber: measure.number,
               onset,
+              end,
               onsetKey,
               direction: event.pitchDirection ?? 'same',
               intervalOffsets: intervalOffsetsOf(event),
-            });
+            };
+            list.push(rawAttack);
+            attackByEventId.set(event.id, rawAttack);
           }
         }
       });
@@ -378,7 +583,84 @@ export function prepareRoadPlan(score: Score, staffRanges: ReadonlyMap<string, S
     };
   });
 
-  return { batches, tieChains, voiceDirections, notices: [...notices], totalOnsets: batches.length };
+  return { batches, tieChains, voiceDirections, notices: [...notices], totalOnsets: batches.length, composition };
+}
+
+export function buildSoundingContext(
+  composition: CompositionContext,
+  resolvedPerformance: readonly ResolvedPerformanceEntry[],
+  onset: Rational,
+): readonly SoundingNoteContext[] {
+  const sounding: SoundingNoteContext[] = [];
+  const pitchedByStaff = new Map<string, { staffLabel: string; midis: Set<number> }>();
+  for (const span of composition.pitchedSpans) {
+    if (compare(span.onset, onset) <= 0 && compare(onset, span.end) < 0) {
+      let entry = pitchedByStaff.get(span.staffId);
+      if (!entry) {
+        entry = { staffLabel: span.staffLabel, midis: new Set() };
+        pitchedByStaff.set(span.staffId, entry);
+      }
+      for (const midi of span.midiPitches) entry.midis.add(midi);
+    }
+  }
+  for (const [staffId, entry] of pitchedByStaff) {
+    const midiPitches = [...entry.midis].sort((a, b) => a - b);
+    sounding.push({
+      source: 'pitched',
+      staffId,
+      staffLabel: entry.staffLabel,
+      midiPitches,
+      pitchNames: midiPitches.map(midiToPitchName),
+    });
+  }
+  for (const resolved of resolvedPerformance) {
+    if (compare(resolved.onset, onset) <= 0 && compare(onset, resolved.end) < 0) {
+      const midiPitches = [resolved.mainMidi, ...resolved.harmonyMidis].sort((a, b) => a - b);
+      sounding.push({
+        source: 'road-resolved',
+        staffId: resolved.staffId,
+        staffLabel: resolved.staffLabel,
+        voiceIndex: resolved.voiceIndex,
+        midiPitches,
+        pitchNames: midiPitches.map(midiToPitchName),
+      });
+    }
+  }
+  return sounding;
+}
+
+export function buildMeasurePitchedContext(
+  composition: CompositionContext,
+  measureNumber: string,
+): readonly MeasurePitchedNote[] {
+  return composition.pitchedSpans
+    .filter(span => span.measureNumber === measureNumber)
+    .map(span => ({
+      staffId: span.staffId,
+      staffLabel: span.staffLabel,
+      onsetRational: span.onsetKey,
+      midiPitches: span.midiPitches,
+      pitchNames: span.midiPitches.map(midiToPitchName),
+    }));
+}
+
+export function snapshotResolvedPerformance(
+  resolvedPerformance: readonly ResolvedPerformanceEntry[],
+  maxEntries = RESOLVED_PERFORMANCE_WINDOW,
+): readonly ResolvedPerformanceSnapshot[] {
+  const slice = resolvedPerformance.length > maxEntries
+    ? resolvedPerformance.slice(resolvedPerformance.length - maxEntries)
+    : resolvedPerformance;
+  return slice.map(entry => ({
+    eventId: entry.eventId,
+    staff: entry.staffLabel,
+    voice: entry.voiceIndex + 1,
+    measure: entry.measureNumber,
+    onset: entry.onsetRational,
+    mainMidi: entry.mainMidi,
+    pitchName: entry.pitchName,
+    ...(entry.harmonyMidis.length ? { harmonyMidis: entry.harmonyMidis } : {}),
+  }));
 }
 
 export function validateBatchPitches(
@@ -421,7 +703,7 @@ export class DeterministicMockProvider implements RealizationProvider {
     for (const target of request.targets) {
       pitches[target.eventId] = Math.round((target.liveLo + target.liveHi) / 2);
     }
-    return { pitches, rawResponse: JSON.stringify({ pitches }), httpStatus: null, latencyMs: 0 };
+    return { pitches, rawResponse: JSON.stringify({ pitches }), httpStatus: null, latencyMs: 0, questionCount: request.targets.length };
   }
 }
 
@@ -476,6 +758,7 @@ export function applyResolvedBatch(
   lastMainByVoice: Map<string, number>,
   tieChains: ReadonlyMap<string, readonly string[]>,
   history: HistoryEntry[],
+  resolvedPerformance?: ResolvedPerformanceEntry[],
 ): void {
   const notes: { staffId: string; voiceIndex: number; mainMidi: number }[] = [];
   for (const attack of batch.attacks) {
@@ -486,6 +769,21 @@ export function applyResolvedBatch(
       overlay.set(continuationId, mainMidi);
     }
     notes.push({ staffId: attack.staffId, voiceIndex: attack.voiceIndex, mainMidi });
+    if (resolvedPerformance) {
+      resolvedPerformance.push({
+        eventId: attack.eventId,
+        staffId: attack.staffId,
+        staffLabel: attack.staffLabel,
+        voiceIndex: attack.voiceIndex,
+        measureNumber: attack.measureNumber,
+        onset: attack.onset,
+        end: attack.end,
+        onsetRational: attack.onsetKey,
+        mainMidi,
+        pitchName: midiToPitchName(mainMidi),
+        harmonyMidis: attack.intervalOffsets.map(offset => mainMidi + offset),
+      });
+    }
   }
   history.push({ onsetRational: batch.onsetKey, notes });
   if (history.length > HISTORY_WINDOW) history.splice(0, history.length - HISTORY_WINDOW);

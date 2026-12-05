@@ -3,16 +3,19 @@ import { createPlaybackPlan } from './playback-plan.js';
 import type { PlaybackPlan } from './playback-plan.js';
 import { encodeWav, renderPlayback } from './playback-audio.js';
 import {
+  DEFAULT_REALIZATION_STRATEGY,
   DeterministicMockProvider,
   InfeasibleRangeError,
   prepareRoadPlan,
   roadStavesOf,
   scoreHasRoadEvents,
+  strategyInfoOf,
 } from './road-realization-engine.js';
 import type {
   ListenState,
   RealizationConfig,
   RealizationOverlay,
+  RealizationRunRecord,
   RoadPreparationPlan,
 } from './road-realization-engine.js';
 import {
@@ -38,6 +41,7 @@ interface ListenOptions {
   highlight: (ids: readonly string[]) => void;
   fetchImpl?: typeof fetch;
 }
+const MAX_COMPARISON_RUNS = 20;
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -63,10 +67,14 @@ export class ListenController {
     model: DEFAULT_OLLAMA_MODEL,
     styleText: '',
     staffRanges: new Map(),
+    strategy: DEFAULT_REALIZATION_STRATEGY,
   };
   private currentScore?: Score;
+  private fullScore?: Score;
   private roadStaves: readonly { readonly id: string; readonly label: string }[] = [];
   private realization?: { readonly id: string; readonly overlay: RealizationOverlay; readonly notices: readonly string[] };
+  private runs: RealizationRunRecord[] = [];
+  private sourceScoreKey = '';
   private plan?: PlaybackPlan;
   private buffer?: AudioBuffer;
   private pending?: Promise<AudioBuffer>;
@@ -125,6 +133,15 @@ export class ListenController {
         this.refresh();
       }, { signal: this.abort.signal });
       roadControls.addEventListener('road-download-evals', () => this.downloadEvals(), { signal: this.abort.signal });
+      roadControls.addEventListener('road-load-run', (event: Event) => {
+        const runId = (event as CustomEvent<{ runId: string }>).detail?.runId;
+        if (runId) this.loadRecordedRun(runId);
+      }, { signal: this.abort.signal });
+      roadControls.addEventListener('road-export-comparison', () => this.exportComparison(), { signal: this.abort.signal });
+      roadControls.addEventListener('road-clear-runs', () => {
+        this.runs = [];
+        this.syncRoadControls();
+      }, { signal: this.abort.signal });
     }
     window.addEventListener('pagehide', () => { this.cancelRoadPrepare(true); this.stop(); }, { signal: this.abort.signal });
   }
@@ -163,6 +180,7 @@ export class ListenController {
       this.config.baseUrl,
       this.config.model,
       this.config.styleText,
+      this.config.strategy ?? DEFAULT_REALIZATION_STRATEGY,
       ranges,
     ]);
   }
@@ -178,6 +196,12 @@ export class ListenController {
       this.documentId = snapshot.project.id;
       this.tempo = undefined;
       this.config = { ...this.config, staffRanges: new Map() };
+      this.runs = [];
+    }
+    const nextSourceKey = `${snapshot.project.id}::${snapshot.project.sourceHtml}`;
+    if (nextSourceKey !== this.sourceScoreKey) {
+      this.sourceScoreKey = nextSourceKey;
+      this.runs = [];
     }
     const nextRealizationKey = this.serializeRealizationKey(snapshot);
     const realizationChanged = nextRealizationKey !== this.realizationKey;
@@ -196,6 +220,7 @@ export class ListenController {
       this.stop();
       this.realization = undefined;
       this.currentScore = undefined;
+      this.fullScore = undefined;
       this.roadStaves = [];
       this.onsetWarning = null;
       this.plan = undefined;
@@ -211,6 +236,16 @@ export class ListenController {
         const error = projection.diagnostics.find(item => item.severity === 'error');
         if (error) throw new Error(error.message);
         this.currentScore = projection.score;
+        if (snapshot.partId === 'score') {
+          this.fullScore = projection.score;
+        } else {
+          try {
+            const fullProjection = buildProjection(snapshot.project, 'score');
+            this.fullScore = fullProjection.score;
+          } catch {
+            this.fullScore = projection.score;
+          }
+        }
         this.roadStaves = roadStavesOf(projection.score);
 
         if (scoreHasRoadEvents(projection.score)) {
@@ -300,7 +335,7 @@ export class ListenController {
 
     let roadPlan: RoadPreparationPlan;
     try {
-      roadPlan = prepareRoadPlan(score, this.config.staffRanges);
+      roadPlan = prepareRoadPlan(score, this.config.staffRanges, this.fullScore);
     } catch (error) {
       if (this.prepareAbort !== abortController) return;
       this.prepareAbort = undefined;
@@ -372,6 +407,18 @@ export class ListenController {
       if (this.disposed || this.state.kind !== 'preparing' || this.state.runId !== runId) return;
       this.prepareAbort = undefined;
       const realizationId = `realization-${runId}`;
+      const partLabel = snapshot.partId === 'score'
+        ? 'Full score'
+        : snapshot.project.parts.find(part => part.id === snapshot.partId)?.label ?? snapshot.partId;
+      const record: RealizationRunRecord = {
+        id: realizationId,
+        partId: snapshot.partId,
+        partLabel,
+        metrics: result.metrics,
+        overlay: result.overlay,
+        notices: result.notices,
+      };
+      this.runs = [record, ...this.runs].slice(0, MAX_COMPARISON_RUNS);
       this.realization = { id: realizationId, overlay: result.overlay, notices: result.notices };
       this.buildAudioPlan(score, result.overlay, result.notices);
       this.audioKey = JSON.stringify([realizationId, this.realizationKey, this.tempo]);
@@ -416,6 +463,43 @@ export class ListenController {
     this.status(`Downloaded ${this.evalRecorder.count()} eval record(s).`);
   }
 
+  private loadRecordedRun(runId: string): void {
+    const record = this.runs.find(item => item.id === runId);
+    if (!record || !this.currentScore) return;
+    this.cancelRoadPrepare(true);
+    this.stop();
+    this.generation++;
+    this.buffer = undefined;
+    this.pending = undefined;
+    this.realization = { id: record.id, overlay: record.overlay, notices: record.notices };
+    this.buildAudioPlan(this.currentScore, record.overlay, record.notices);
+    this.audioKey = JSON.stringify([record.id, this.realizationKey, this.tempo]);
+    this.state = { kind: 'ready', realizationId: record.id, isEphemeralRoad: true };
+    const strategyLabel = strategyInfoOf(record.metrics.strategy).shortLabel;
+    this.status(`Loaded ${strategyLabel} (${record.metrics.totalDurationMs} ms, ${record.metrics.requestCount} req) · press Play to compare.`);
+    this.controls();
+    this.syncRoadControls();
+    this.updatePosition();
+  }
+
+  private exportComparison(): void {
+    if (this.runs.length === 0) return;
+    const payload = {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      count: this.runs.length,
+      runs: this.runs.map(run => ({
+        id: run.id,
+        partId: run.partId,
+        partLabel: run.partLabel,
+        metrics: run.metrics,
+        pitches: Object.fromEntries(run.overlay),
+      })),
+    };
+    triggerBlobDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'three-roads-comparison.json');
+    this.status(`Downloaded ${this.runs.length} realization comparison run(s).`);
+  }
+
   private syncRoadControls(): void {
     const el = this.roadControls();
     if (!el) return;
@@ -425,6 +509,9 @@ export class ListenController {
     el.evalCount = this.evalRecorder.count();
     el.onsetWarning = this.onsetWarning;
     el.nonLoopbackWarning = this.nonLoopbackWarning;
+    el.runs = this.runs;
+    el.activeRunId = this.realization?.id ?? null;
+    el.currentPartId = this.options.snapshot().partId;
   }
 
   private status(message: string): void { this.options.control('listen-status').textContent = message; }
