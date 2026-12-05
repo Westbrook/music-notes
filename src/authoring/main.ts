@@ -62,6 +62,8 @@ import { createSelectionHud } from './selection-hud.js';
 import type { SelectionHud, SelectionHudTarget } from './selection-hud.js';
 import type { ListenController } from './listen-controller.js';
 import type { ScoreContextMenuController } from './score-context-menu.js';
+import { pickOpenProjectFile, saveProjectWithHandle, supportsFileSystemOpen, supportsFileSystemSave } from './file-system.js';
+import type { FileSystemFileHandleLike } from './file-system.js';
 import { analyzeContinuation } from './continuation.js';
 import type { AuthorCommand, AuthorProject, Cursor, EventInput, LayoutProfile, MeasureInput, ViewMode } from './types.js';
 
@@ -190,6 +192,8 @@ export class AuthorWorkspace {
   private disposed = false;
   private scoreContextMenu?: ScoreContextMenuController;
   private scoreContextMenuEl?: HTMLElement;
+  private fileHandle?: FileSystemFileHandleLike;
+  private fileOpenSeq = 0;
 
   constructor(options: WorkspaceOptions = {}) {
     const shell = mountAuthorShell();
@@ -1621,20 +1625,29 @@ export class AuthorWorkspace {
       const templateName = this.el<HTMLSelectElement>('new-template').selectedOptions[0]?.textContent || 'a new composition';
       if (!await this.confirmAction('Start a new composition', `Replace “${this.session.signals.project.get().metadata.title || 'Untitled composition'}” with ${templateName}?${this.dirtyInspectorCount() || this.session.signals.pendingSource.get() !== null ? ' Unapplied Source and form drafts will be discarded.' : ''} Download this project first to keep a separate copy.`, 'Replace composition')) return;
       this.closeTransientSurfaces();
+      this.fileHandle = undefined; this.syncFileSystemControls();
       this.partId = 'score'; this.entryMode = false; this.rangeStart = ''; this.rangeEnd = '';
       this.session.replaceProject(createTemplate(template)); this.resetCursor(); this.inspectors.reset(); this.markings.reset(); this.eventMarkings.reset();
       this.setValue('event-kind', defaultEntryKind[this.location().staff.notation ?? 'pitched']); this.setValue('event-direction', 'same'); this.setValue('event-pitch', 'C4'); this.setValue('event-duration', 'quarter'); this.setValue('event-dots', '0'); this.check('event-measure-rest', false);
       this.el<MusicToggleButtonGroup>('entry-attack').value = 'none';
       this.setMode('write');
     });
-    this.on('open-project', 'click', () => { this.closeDocumentMenu(); this.el<HTMLInputElement>('project-file').click(); });
+    this.syncFileSystemControls();
+    this.on('open-project', 'click', () => {
+      this.closeDocumentMenu();
+      if (supportsFileSystemOpen()) void this.openProjectFromFileSystem();
+      else this.el<HTMLInputElement>('project-file').click();
+    });
     this.on('project-file', 'change', () => this.fileReader.read(async (file, text, isCurrent) => {
       const project = text.trimStart().startsWith('{') ? importProject(text) : createProject(text, file.name.replace(/\.[^.]+$/, ''));
       if (!isCurrent()) return;
       if (!await this.confirmAction('Open another composition', `Replace this workspace with “${project.metadata.title || file.name}”?${this.dirtyInspectorCount() || this.session.signals.pendingSource.get() !== null ? ' Unapplied Source and form drafts will be discarded.' : ''} Download the current project first to keep a separate copy.`, 'Open composition') || !isCurrent()) return;
       this.closeTransientSurfaces();
-        this.partId = 'score'; this.session.replaceProject(project); this.resetCursor(); this.inspectors.reset(); this.markings.reset(); this.eventMarkings.reset(); this.setMode('write');
+      this.fileHandle = undefined; this.syncFileSystemControls();
+      this.partId = 'score'; this.session.replaceProject(project); this.resetCursor(); this.inspectors.reset(); this.markings.reset(); this.eventMarkings.reset(); this.setMode('write');
     }));
+    this.on('save-project', 'click', () => { void this.saveProjectToFile(false); });
+    this.on('save-project-as', 'click', () => { void this.saveProjectToFile(true); });
     this.on('download-project', 'click', () => { this.closeDocumentMenu(); this.commitMetadata(); this.download(serializeProject(this.session.project), 'application/json', '.music-notes.json'); this.status('Project download requested, including layout settings and unapplied source drafts.'); });
     this.on('export-html', 'click', () => {
       this.closeDocumentMenu();
@@ -1957,6 +1970,11 @@ export class AuthorWorkspace {
     for (const id of ['score-editor', 'workspace-dock']) this.el(id).addEventListener('keydown', (event) => {
       void this.run(() => this.keyboard(event as KeyboardEvent));
     }, { signal: this.abort.signal });
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 's') return;
+      event.preventDefault();
+      void this.saveProjectToFile(event.shiftKey);
+    }, { signal: this.abort.signal });
     for (const kind of ['copy', 'paste'] as const) this.el('score-editor').addEventListener(kind, event => {
       const clipboard = event as ClipboardEvent;
       if (event.defaultPrevented || this.mode !== 'write' || this.isScoreInputBlocked() || isNativeAuthorInput(event)
@@ -2262,9 +2280,75 @@ export class AuthorWorkspace {
     });
     return this.saveWork;
   }
+  private suggestedFilename(suffix: string): string {
+    return `${(this.session.signals.project.get().metadata.title || 'music-notes').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 80) || 'music-notes'}${suffix}`;
+  }
+  private syncFileSystemControls(): void {
+    const canSave = supportsFileSystemSave();
+    const saveButton = this.controls.get('save-project');
+    const saveAsButton = this.controls.get('save-project-as');
+    if (saveButton) saveButton.hidden = !canSave;
+    if (saveAsButton) saveAsButton.hidden = !canSave;
+    const label = this.controls.get('save-project-label');
+    if (label) label.textContent = this.fileHandle ? `Save (${this.fileHandle.name})` : 'Save project';
+  }
+  private async openProjectFromFileSystem(): Promise<void> {
+    const seq = ++this.fileOpenSeq;
+    const isCurrent = () => !this.disposed && seq === this.fileOpenSeq;
+    try {
+      const opened = await pickOpenProjectFile();
+      if (!opened || !isCurrent()) return;
+      const project = opened.isProjectJson
+        ? importProject(opened.text)
+        : createProject(opened.text, opened.file.name.replace(/\.[^.]+$/, ''));
+      if (!isCurrent()) return;
+      const confirmed = await this.confirmAction(
+        'Open another composition',
+        `Replace this workspace with “${project.metadata.title || opened.file.name}”?${this.dirtyInspectorCount() || this.session.signals.pendingSource.get() !== null ? ' Unapplied Source and form drafts will be discarded.' : ''} Save or download the current project first to keep a separate copy.`,
+        'Open composition',
+      );
+      if (!confirmed || !isCurrent()) return;
+      this.closeTransientSurfaces();
+      this.fileHandle = opened.isProjectJson ? opened.handle : undefined;
+      this.syncFileSystemControls();
+      this.partId = 'score';
+      this.session.replaceProject(project);
+      this.resetCursor();
+      this.inspectors.reset();
+      this.markings.reset();
+      this.eventMarkings.reset();
+      this.setMode('write');
+      if (this.fileHandle) {
+        this.el('save-status').textContent = `Opened ${this.fileHandle.name}`;
+        this.status(`Opened ${this.fileHandle.name}. Press Save or Cmd/Ctrl+S to write changes back to this file.`);
+      }
+    } catch (error) {
+      if (isCurrent()) this.showError(error);
+    }
+  }
+  private async saveProjectToFile(saveAs: boolean): Promise<void> {
+    this.closeDocumentMenu();
+    this.commitMetadata();
+    const json = serializeProject(this.session.project);
+    if (!supportsFileSystemSave()) {
+      this.download(json, 'application/json', '.music-notes.json');
+      this.status('Project download requested, including layout settings and unapplied source drafts.');
+      return;
+    }
+    try {
+      const saved = await saveProjectWithHandle(this.fileHandle, this.suggestedFilename('.music-notes.json'), json, { saveAs });
+      if (!saved || this.disposed) return;
+      this.fileHandle = saved.handle;
+      this.syncFileSystemControls();
+      this.el('save-status').textContent = `Saved to ${saved.handle.name}`;
+      this.status(`Saved composition to ${saved.handle.name}, including layout settings and any source drafts.`);
+    } catch (error) {
+      if (!this.disposed) this.showError(error);
+    }
+  }
   private download(text: string, type: string, suffix: string): void {
     const url = URL.createObjectURL(new Blob([text], { type })); const link = node('a');
-    link.href = url; link.download = `${(this.session.signals.project.get().metadata.title || 'music-notes').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0,80) || 'music-notes'}${suffix}`;
+    link.href = url; link.download = this.suggestedFilename(suffix);
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 

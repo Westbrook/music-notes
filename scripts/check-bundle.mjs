@@ -31,7 +31,9 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // Atomic rebeam-events / restructure-events commands and lazy En Reve context-menu
 // wiring add about 2.6 kB gzip to Author (about 674.4 kB total; the en-context-menu,
 // en-menu, and en-menu-item bundle stays lazy in score-context-menu).
-const budgets = { 'index.html': 53_000, 'author.html': 676_000 };
+// File System Access API open/save/save-as and Cmd/Ctrl+S support add about 1.4 kB
+// gzip to Author (about 676.1 kB total).
+const budgets = { 'index.html': 53_000, 'author.html': 678_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;

@@ -38,6 +38,8 @@ export function documentMenu(): TemplateResult {
         <en-button id="new-project" variant="secondary">${buttonContent(phFilePlus, 'New composition', { layout: 'inline' })}</en-button>
         <en-button id="open-project" variant="secondary">${buttonContent(phFolderOpen, 'Open project or musical HTML…', { layout: 'inline' })}</en-button>
         <input id="project-file" type="file" accept=".json,.html,.htm,application/json,text/html" hidden="">
+        <en-button id="save-project" variant="secondary" hidden="">${buttonContent(phCheck, html`<span id="save-project-label">Save project</span>`, { layout: 'inline' })}</en-button>
+        <en-button id="save-project-as" variant="secondary" hidden="">${buttonContent(phDownloadSimple, 'Save project as…', { layout: 'inline' })}</en-button>
         <en-button id="download-project" variant="secondary">${buttonContent(phDownloadSimple, 'Download project', { layout: 'inline' })}</en-button>
         <en-button id="export-html" variant="secondary">${buttonContent(phCode, 'Export musical HTML', { layout: 'inline' })}</en-button>
         <p class="field-help">Local recovery stays on this device. Download a project for a portable copy.</p>
