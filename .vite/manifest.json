@@ -66,7 +66,7 @@
     "name": "ui-runtime"
   },
   "author.html": {
-    "file": "assets/author-6ZbGwgdO.js",
+    "file": "assets/author-D1lIXcGl.js",
     "name": "author",
     "src": "author.html",
     "isEntry": true,
@@ -103,7 +103,7 @@
     ]
   },
   "src/authoring/listen-controller.ts": {
-    "file": "assets/listen-controller-VnmcSyXZ.js",
+    "file": "assets/listen-controller-Bh5AfuZW.js",
     "name": "listen-controller",
     "src": "src/authoring/listen-controller.ts",
     "isDynamicEntry": true,
