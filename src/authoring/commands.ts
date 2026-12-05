@@ -1233,6 +1233,248 @@ function editEventMarkings(context: EditContext, eventId: string, edits: readonl
     : 'The attached event markings already match; nothing changed.' };
 }
 
+const BEAMABLE_DURATIONS = new Set<Duration>(['eighth', 'sixteenth', 'thirty-second', 'sixty-fourth', '128th']);
+
+function isBeamableEvent(event: MusicEvent): boolean {
+  return !event.measureRest && BEAMABLE_DURATIONS.has(event.duration) && !(event.kind === 'slash' && !event.rhythmic);
+}
+
+function isBeamableAttack(event: MusicEvent): boolean {
+  return event.kind !== 'rest' && isBeamableEvent(event);
+}
+
+function clearSpanningBeams(context: EditContext, voice: Voice, touchedIds: ReadonlySet<string>): void {
+  let group: MusicEvent[] | undefined;
+  for (const event of voice.events) {
+    if (event.beam === 'start') group = [];
+    if (group) group.push(event);
+    if (event.beam === 'end' && group) {
+      if (group.some(member => touchedIds.has(member.id)) && group.some(member => !touchedIds.has(member.id))) {
+        for (const member of group) {
+          if (!touchedIds.has(member.id)) context.node(member.id).removeAttribute('beam');
+        }
+      }
+      group = undefined;
+    }
+  }
+}
+
+function rebeamEvents(context: EditContext, command: Extract<AuthorCommand, { type: 'rebeam-events' }>): EditResult {
+  const selected = context.selected(command.eventIds);
+  requireCondition(selected.length >= 2, 'Select at least two consecutive beamable events in the same measure and voice to change beaming.');
+  const first = selected[0];
+  requireCondition(
+    selected.every(loc => loc.staff.id === first.staff.id && loc.measure.id === first.measure.id && loc.voiceIndex === first.voiceIndex),
+    'Beaming changes apply to consecutive events in the same staff, measure, and voice.',
+  );
+  selected.sort((a, b) => a.eventIndex - b.eventIndex);
+  const start = selected[0].eventIndex;
+  requireCondition(
+    selected.every((loc, index) => loc.eventIndex === start + index),
+    'Beaming changes require a contiguous selection with no skipped events.',
+  );
+  requireCondition(
+    selected.every(loc => isBeamableEvent(loc.event)),
+    'Only eighth notes or shorter (and interior short rests) can be rebeamed.',
+  );
+
+  clearSpanningBeams(context, first.voice, new Set(command.eventIds));
+
+  if (command.mode === 'auto') {
+    for (const loc of selected) context.node(loc.event.id).removeAttribute('beam');
+    return { message: `Reset beaming on ${selected.length} events to follow meter.` };
+  }
+  if (command.mode === 'none') {
+    for (const loc of selected) context.node(loc.event.id).setAttribute('beam', 'none');
+    return { message: `Broke beams on ${selected.length} events.` };
+  }
+
+  const groups = command.groups ?? [];
+  requireCondition(
+    groups.length > 0 && groups.every(size => Number.isInteger(size) && size >= 1),
+    'Specify positive integer beam group sizes.',
+  );
+  const sum = groups.reduce((acc, size) => acc + size, 0);
+  requireCondition(sum === selected.length, `Beam group sizes (${groups.join('+')}) must equal the ${selected.length} selected events.`);
+
+  let offset = 0;
+  for (const size of groups) {
+    const slice = selected.slice(offset, offset + size);
+    if (size === 1) {
+      context.node(slice[0].event.id).setAttribute('beam', 'none');
+    } else {
+      requireCondition(
+        isBeamableAttack(slice[0].event) && isBeamableAttack(slice[size - 1].event),
+        'Each beam group must begin and end on a beamable note, chord, rhythm note, road event, or rhythmic slash.',
+      );
+      slice.forEach((loc, index) => {
+        context.node(loc.event.id).setAttribute('beam', index === 0 ? 'start' : index === size - 1 ? 'end' : 'continue');
+      });
+    }
+    offset += size;
+  }
+  const label = groups.length === 1 ? `Beamed ${selected.length} events together.` : `Grouped beams as ${groups.join(' + ')}.`;
+  return { message: label };
+}
+
+function setSegmentRhythm(node: Element, duration: Duration, dots: number): void {
+  node.setAttribute('duration', duration);
+  node.removeAttribute('dotted');
+  if (dots > 0) node.setAttribute('dots', String(dots));
+  else node.removeAttribute('dots');
+}
+
+function restructureEvents(context: EditContext, command: Extract<AuthorCommand, { type: 'restructure-events' }>): EditResult {
+  const selected = context.selected(command.eventIds);
+  requireCondition(selected.length >= 1 && command.segments.length >= 1, 'Select at least one event and at least one target duration segment.');
+  requireCondition(
+    (selected.length === 1 && command.segments.length >= 2) || (selected.length >= 2 && command.segments.length === 1),
+    'Duration restructuring either splits one event into multiple segments or merges multiple events into one.',
+  );
+  for (const seg of command.segments) {
+    requireCondition(DURATIONS.includes(seg.duration), `Unsupported duration "${seg.duration}".`);
+    requireCondition(Number.isSafeInteger(seg.dots) && seg.dots >= 0 && seg.dots <= 3, 'Dots must be an integer between 0 and 3.');
+  }
+
+  const first = selected[0];
+  requireCondition(
+    selected.every(loc => loc.staff.id === first.staff.id && loc.measure.id === first.measure.id && loc.voiceIndex === first.voiceIndex),
+    'Duration restructuring applies to contiguous events in the same staff, measure, and voice.',
+  );
+  selected.sort((a, b) => a.eventIndex - b.eventIndex);
+  const start = selected[0].eventIndex;
+  requireCondition(
+    selected.every((loc, index) => loc.eventIndex === start + index),
+    'Duration restructuring requires contiguous events.',
+  );
+  const firstNode = context.node(selected[0].event.id);
+  const parent = firstNode.parentElement;
+  requireCondition(
+    parent && selected.every(loc => context.node(loc.event.id).parentElement === parent),
+    'Duration restructuring cannot cross a tuplet boundary.',
+  );
+
+  let tupletScale = rational(1);
+  for (const tupletId of first.event.tupletIds) {
+    const tuplet = first.voice.tuplets.find(t => t.id === tupletId);
+    if (tuplet) tupletScale = multiply(tupletScale, rational(tuplet.normal, tuplet.actual));
+  }
+  const oldTotal = selected.reduce((sum, loc) => add(sum, loc.event.time), ZERO);
+  const newTotal = command.segments.reduce((sum, seg) => add(sum, multiply(durationTime(seg.duration, seg.dots), tupletScale)), ZERO);
+  requireCondition(compare(oldTotal, newTotal) === 0, 'Duration restructuring must preserve the exact total written duration.');
+
+  clearSpanningBeams(context, first.voice, new Set(command.eventIds));
+
+  if (selected.length === 1) {
+    // Split 1 -> N
+    const event = selected[0].event;
+    requireCondition(!event.measureRest, 'Replace a full-measure rest with an explicit duration before splitting it.');
+    requireCondition(
+      event.kind === 'note' || event.kind === 'chord' || event.kind === 'rest' || event.kind === 'rhythm' || event.kind === 'road',
+      'Only notes, chords, rests, rhythm notes, and road events can be split.',
+    );
+    const hasTieIn = event.tie === 'continue' || event.tie === 'end';
+    const hasTieOut = event.tie === 'start' || event.tie === 'continue';
+    const tag = `music-${event.kind}`;
+
+    setSegmentRhythm(firstNode, command.segments[0].duration, command.segments[0].dots);
+    firstNode.removeAttribute('beam');
+    if (event.kind !== 'rest') {
+      firstNode.setAttribute('tie', hasTieIn ? 'continue' : 'start');
+    }
+
+    let anchor: Element = firstNode;
+    for (let i = 1; i < command.segments.length; i++) {
+      const seg = command.segments[i];
+      const next = context.create(tag);
+      setSegmentRhythm(next, seg.duration, seg.dots);
+      if (event.kind === 'note') {
+        const pitch = firstNode.getAttribute('pitch');
+        if (pitch) next.setAttribute('pitch', pitch);
+        const acc = firstNode.getAttribute('accidental');
+        if (acc) next.setAttribute('accidental', acc);
+        const disp = firstNode.getAttribute('accidental-display');
+        if (disp) next.setAttribute('accidental-display', disp);
+      } else if (event.kind === 'chord') {
+        const pitches = firstNode.getAttribute('pitches');
+        if (pitches) next.setAttribute('pitches', pitches);
+        const disp = firstNode.getAttribute('accidental-display');
+        if (disp) next.setAttribute('accidental-display', disp);
+      } else if (event.kind === 'road') {
+        if (event.pitchDirection) next.setAttribute('direction', event.pitchDirection);
+      }
+      const stem = firstNode.getAttribute('stem');
+      if (stem) next.setAttribute('stem', stem);
+      if (event.kind !== 'rest') {
+        const isLast = i === command.segments.length - 1;
+        next.setAttribute('tie', isLast ? (hasTieOut ? 'continue' : 'end') : 'continue');
+      }
+      anchor.after(next);
+      anchor = next;
+    }
+    context.changedBar(first.measure);
+    return {
+      selectionId: first.event.id,
+      message: `Split into ${command.segments.length} duration-preserving ${event.kind === 'rest' ? 'rests' : 'tied events'}.`,
+    };
+  }
+
+  // Merge N -> 1
+  const allRests = selected.every(loc => loc.event.kind === 'rest' && !loc.event.measureRest);
+  if (!allRests) {
+    const kind = selected[0].event.kind;
+    requireCondition(
+      kind === 'note' || kind === 'chord' || kind === 'rhythm' || kind === 'road',
+      'Only consecutive rests or tied notes, chords, rhythm notes, or road events can be combined.',
+    );
+    const sig = pitchSignature(selected[0].event);
+    requireCondition(
+      selected.every(loc => loc.event.kind === kind),
+      'Combined events must have the same musical kind.',
+    );
+    if (kind === 'note' || kind === 'chord') {
+      requireCondition(
+        sig !== '' && selected.every(loc => pitchSignature(loc.event) === sig),
+        'Combined pitched events must share the exact same spelled pitch or chord.',
+      );
+    } else if (kind === 'road') {
+      requireCondition(
+        selected.every(loc => loc.event.pitchDirection === selected[0].event.pitchDirection),
+        'Combined 3 roads events must stay on the same line.',
+      );
+    }
+    for (let i = 0; i < selected.length; i++) {
+      const tie = selected[i].event.tie;
+      if (i < selected.length - 1) {
+        requireCondition(tie === 'start' || tie === 'continue', 'Combine pitched or road events only when they are tied together.');
+      }
+      if (i > 0) {
+        requireCondition(tie === 'continue' || tie === 'end', 'Combine pitched or road events only when they are tied together.');
+      }
+    }
+  }
+
+  const target = command.segments[0];
+  setSegmentRhythm(firstNode, target.duration, target.dots);
+  firstNode.removeAttribute('beam');
+  if (!allRests) {
+    const hasTieIn = selected[0].event.tie === 'continue' || selected[0].event.tie === 'end';
+    const hasTieOut = selected.at(-1)!.event.tie === 'start' || selected.at(-1)!.event.tie === 'continue';
+    if (hasTieIn && hasTieOut) firstNode.setAttribute('tie', 'continue');
+    else if (hasTieIn) firstNode.setAttribute('tie', 'end');
+    else if (hasTieOut) firstNode.setAttribute('tie', 'start');
+    else firstNode.removeAttribute('tie');
+  }
+  for (let i = 1; i < selected.length; i++) {
+    context.node(selected[i].event.id).remove();
+  }
+  context.changedBar(first.measure);
+  return {
+    selectionId: first.event.id,
+    message: `Combined ${selected.length} events into one ${target.dots ? `${target.dots === 1 ? 'dotted ' : 'double-dotted '}` : ''}${target.duration}.`,
+  };
+}
+
 /**
  * Edit an isolated source tree. The caller validates and commits the whole transaction.
  * Existing ties are retained by event updates; invalid tie/beam edits are never repaired.
@@ -1496,6 +1738,8 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
     case 'tie-events': result = tieEvents(context, command.eventIds); break;
     case 'clear-ties': result = clearTies(context, command.eventIds); break;
     case 'convert-events': result = convertEvents(context, command); break;
+    case 'rebeam-events': result = rebeamEvents(context, command); break;
+    case 'restructure-events': result = restructureEvents(context, command); break;
   }
   return context.finish(result);
 }
