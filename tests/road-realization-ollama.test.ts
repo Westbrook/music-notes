@@ -4,15 +4,18 @@ import { parseSource } from '../src/authoring/project.js';
 import { DEFAULT_STAFF_RANGE, prepareRoadPlan } from '../src/authoring/road-realization-engine.js';
 import type { RealizationConfig } from '../src/authoring/road-realization-engine.js';
 import {
+  buildChoiceCandidates,
   DEFAULT_OLLAMA_BASE_URL,
   DEFAULT_OLLAMA_MODEL,
   EvalRecorder,
   MAX_FIELD_CHARS,
+  MAX_SYSTEMONE_CHOICES,
   OllamaProvider,
   RealizationFailureError,
   realizeScoreWithProvider,
   validateOllamaBaseUrl,
 } from '../src/authoring/road-realization-ollama.js';
+import type { SystemOneRequestBody } from '../src/authoring/road-realization-ollama.js';
 
 function parse(html: string) {
   return readScore(parseSource(html)).score;
@@ -33,13 +36,57 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
+function systemOneAnswer(choices: Record<string, string>) {
+  return {
+    model: DEFAULT_OLLAMA_MODEL,
+    answers: Object.fromEntries(
+      Object.entries(choices).map(([key, choice]) => [key, { type: 'choice', choice, confidence: 0.9, probabilities: { [choice]: 0.9 } }]),
+    ),
+  };
+}
+
 describe('validateOllamaBaseUrl', () => {
   it('normalizes origin, strips credentials/path/query, detects loopback, and rejects bad schemes', () => {
-    expect(validateOllamaBaseUrl('http://user:pass@localhost:11434/api/chat?x=1#hash')).toEqual({ origin: 'http://localhost:11434', isLoopback: true });
+    expect(validateOllamaBaseUrl('http://user:pass@localhost:11434/v1/systemone?x=1#hash')).toEqual({ origin: 'http://localhost:11434', isLoopback: true });
     expect(validateOllamaBaseUrl('http://127.0.0.1:11434')).toEqual({ origin: 'http://127.0.0.1:11434', isLoopback: true });
     expect(validateOllamaBaseUrl('https://ollama.example.com/v1')).toEqual({ origin: 'https://ollama.example.com', isLoopback: false });
     expect(() => validateOllamaBaseUrl('file:///etc/passwd')).toThrow(RealizationFailureError);
     expect(() => validateOllamaBaseUrl('not-a-url')).toThrow(RealizationFailureError);
+  });
+});
+
+describe('buildChoiceCandidates', () => {
+  const baseTarget = {
+    eventId: 'r1',
+    staffId: 's1',
+    staffLabel: 'Lead',
+    measureNumber: '1',
+    voiceIndex: 0,
+    intervalOffsets: [],
+    preferredLo: 36,
+    preferredHi: 72,
+    headspaceLo: 33,
+    headspaceHi: 75,
+  };
+
+  it('caps wide ranges to at most 26 legal choices anchored by direction and returns 1 for exact bounds', () => {
+    const opening = buildChoiceCandidates({ ...baseTarget, direction: 'same', prevMainMidi: null, liveLo: 36, liveHi: 72 });
+    expect(opening).toHaveLength(MAX_SYSTEMONE_CHOICES);
+    expect(opening[0]).toBeGreaterThanOrEqual(36);
+    expect(opening[opening.length - 1]).toBeLessThanOrEqual(72);
+
+    const higher = buildChoiceCandidates({ ...baseTarget, direction: 'higher', prevMainMidi: 40, liveLo: 41, liveHi: 72 });
+    expect(higher).toHaveLength(MAX_SYSTEMONE_CHOICES);
+    expect(higher[0]).toBe(41);
+    expect(higher[higher.length - 1]).toBe(66);
+
+    const lower = buildChoiceCandidates({ ...baseTarget, direction: 'lower', prevMainMidi: 70, liveLo: 36, liveHi: 69 });
+    expect(lower).toHaveLength(MAX_SYSTEMONE_CHOICES);
+    expect(lower[0]).toBe(44);
+    expect(lower[lower.length - 1]).toBe(69);
+
+    const exact = buildChoiceCandidates({ ...baseTarget, direction: 'same', prevMainMidi: 60, liveLo: 60, liveHi: 60 });
+    expect(exact).toEqual([60]);
   });
 });
 
@@ -61,22 +108,22 @@ describe('OllamaProvider and realizeScoreWithProvider', () => {
     await expect(p2.preflight(new AbortController().signal)).rejects.toThrow(/OLLAMA_ORIGINS=https:\/\/westbrook\.github\.io/);
   });
 
-  it('sends static system prefix, retries invalid pitch with attempt-2 corrective turn and attempt-3 clean seed retry, and logs evals', async () => {
-    const calls: { url: string; body?: Record<string, unknown> }[] = [];
+  it('calls /v1/systemone with compliant state and choice questions, retries invalid answers, and logs evals', async () => {
+    const calls: { url: string; body: SystemOneRequestBody & Record<string, unknown> }[] = [];
     const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
       if (url.endsWith('/api/tags')) return jsonResponse({ models: [{ name: DEFAULT_OLLAMA_MODEL }] });
-      const parsed = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as SystemOneRequestBody & Record<string, unknown>;
       calls.push({ url, body: parsed });
       // Batch 0 (r1): valid immediately (MIDI 55)
-      if (calls.length === 1) return jsonResponse({ message: { content: JSON.stringify({ pitches: { r1: 55 } }) } });
+      if (calls.length === 1) return jsonResponse(systemOneAnswer({ r1: '55' }));
       // Batch 1 (r2, must be > 55):
       // Attempt 1: invalid direction (50 <= 55)
-      if (calls.length === 2) return jsonResponse({ message: { content: JSON.stringify({ pitches: { r2: 50 } }) } });
-      // Attempt 2 (corrective turn): invalid JSON
-      if (calls.length === 3) return jsonResponse({ message: { content: 'not valid json' } });
-      // Attempt 3 (clean-context seed retry): valid (60 > 55)
-      return jsonResponse({ message: { content: JSON.stringify({ pitches: { r2: 60 } }) } });
+      if (calls.length === 2) return jsonResponse(systemOneAnswer({ r2: '50' }));
+      // Attempt 2: malformed response (missing answers)
+      if (calls.length === 3) return jsonResponse({ invalid: true });
+      // Attempt 3: valid (60 > 55)
+      return jsonResponse(systemOneAnswer({ r2: '60' }));
     });
 
     const recorder = new EvalRecorder();
@@ -91,12 +138,31 @@ describe('OllamaProvider and realizeScoreWithProvider', () => {
 
     expect(overlay.get('r1')).toBe(55);
     expect(overlay.get('r2')).toBe(60);
-    // Attempt 1 had 2 messages (system + user), Attempt 2 had 4 messages (system + user + assistant + corrective user), Attempt 3 had 2 messages with temp 0.4, seed 3.
-    expect((calls[1].body!.messages as unknown[]).length).toBe(2);
-    expect((calls[2].body!.messages as unknown[]).length).toBe(4);
-    expect((calls[2].body!.options as { temperature: number; seed: number })).toEqual({ temperature: 0.2, seed: 2 });
-    expect((calls[3].body!.messages as unknown[]).length).toBe(2);
-    expect((calls[3].body!.options as { temperature: number; seed: number })).toEqual({ temperature: 0.4, seed: 3 });
+
+    // Every realization request targets /v1/systemone with System 1 payload (no System 2 chat/generation fields).
+    for (const call of calls) {
+      expect(call.url).toBe(`${DEFAULT_OLLAMA_BASE_URL}/v1/systemone`);
+      expect(call.body.model).toBe(DEFAULT_OLLAMA_MODEL);
+      expect(call.body.state).toBeTypeOf('object');
+      expect(call.body.questions).toBeTypeOf('object');
+      expect('messages' in call.body).toBe(false);
+      expect('stream' in call.body).toBe(false);
+      expect('format' in call.body).toBe(false);
+      expect('options' in call.body).toBe(false);
+    }
+    const r1Criteria = Object.keys(calls[0].body.questions.r1.criteria);
+    expect(calls[0].body.questions.r1.type).toBe('choice');
+    expect(r1Criteria.length).toBeGreaterThanOrEqual(2);
+    expect(r1Criteria.length).toBeLessThanOrEqual(MAX_SYSTEMONE_CHOICES);
+    expect(calls[0].body.state.untrustedStyleMetadata).toBe('tango');
+
+    // Batch 1 (r2) only offers choices strictly above prevMainMidi (55) and <= 26 options.
+    const r2Criteria = Object.keys(calls[1].body.questions.r2.criteria).map(Number);
+    expect(r2Criteria.length).toBeGreaterThanOrEqual(2);
+    expect(r2Criteria.length).toBeLessThanOrEqual(MAX_SYSTEMONE_CHOICES);
+    expect(r2Criteria.every(midi => midi > 55)).toBe(true);
+    // Attempt 2 includes validation note in state.
+    expect(calls[2].body.state.previousValidationNote).toMatch(/higher/);
 
     // EvalRecorder captured both failures with model category.
     expect(recorder.count()).toBe(2);
@@ -111,7 +177,7 @@ describe('OllamaProvider and realizeScoreWithProvider', () => {
     const fetchImpl = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
       if (url.endsWith('/api/tags')) return jsonResponse({ models: [{ name: DEFAULT_OLLAMA_MODEL }] });
-      return jsonResponse({ message: { content: JSON.stringify({ pitches: { r1: 999 } }) } });
+      return jsonResponse(systemOneAnswer({ r1: '999' }));
     });
     const recorder = new EvalRecorder();
     const provider = new OllamaProvider({ baseUrl: DEFAULT_OLLAMA_BASE_URL, fetchImpl });
