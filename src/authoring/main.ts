@@ -61,6 +61,7 @@ import { createViewportAnchor } from './viewport-anchor.js';
 import { createSelectionHud } from './selection-hud.js';
 import type { SelectionHud, SelectionHudTarget } from './selection-hud.js';
 import type { ListenController } from './listen-controller.js';
+import type { ScoreContextMenuController } from './score-context-menu.js';
 import { analyzeContinuation } from './continuation.js';
 import type { AuthorCommand, AuthorProject, Cursor, EventInput, LayoutProfile, MeasureInput, ViewMode } from './types.js';
 
@@ -187,6 +188,8 @@ export class AuthorWorkspace {
   private recoveryWarning = '';
   private printPreparing = false;
   private disposed = false;
+  private scoreContextMenu?: ScoreContextMenuController;
+  private scoreContextMenuEl?: HTMLElement;
 
   constructor(options: WorkspaceOptions = {}) {
     const shell = mountAuthorShell();
@@ -437,6 +440,7 @@ export class AuthorWorkspace {
     });
     this.confirmation = new ActionConfirmation({ dialogId: 'author-confirmation' }, this.controlScope);
     this.bind();
+    this.initScoreContextMenu();
     this.session.addEventListener('change', (event) => this.changed(event as CustomEvent), { signal: this.abort.signal });
     this.resizeObserver = new ResizeObserver(() => {
       this.staffInteraction.cancel('resize'); this.syncPointerOffset(); this.drawSelection(); this.syncReturnControl();
@@ -2302,9 +2306,51 @@ export class AuthorWorkspace {
     setControlDisabled(this.el<HTMLButtonElement>('source-trigger'), mode !== 'write');
     setControlDisabled(this.el<HTMLButtonElement>('score-setup-trigger'), mode !== 'write');
     if (mode === 'write') this.measureWritingFrame();
+    else this.scoreContextMenu?.hide();
     this.syncPanels(false); this.syncPointerOffset(); this.requestRender();
     if (mode === 'read') this.el('score-editor').focus({ preventScroll: true });
     if (mode === 'listen') void this.openListen();
+  }
+  private initScoreContextMenu(): void {
+    void import('./score-context-menu.js').then(({ ScoreContextMenuController }) => {
+      if (this.disposed) return;
+      const scoreEditor = this.el('score-editor');
+      const existing = document.getElementById('score-context-menu');
+      const menu = (existing ?? document.createElement('en-context-menu')) as import('@en-reve/elements/context-menu.js').EnContextMenu;
+      if (!existing) {
+        menu.id = 'score-context-menu';
+        menu.setAttribute('for', 'score-editor');
+        menu.setAttribute('label', 'Note and rest actions');
+        document.body.append(menu);
+      }
+      this.scoreContextMenuEl = menu;
+      const isSelectableEvent = (id: string): boolean => this.session.score.staves.some(
+        staff => staff.measures.some(measure => measure.voices.some(voice => voice.events.some(event => event.id === id))),
+      );
+      this.scoreContextMenu = new ScoreContextMenuController({
+        menu,
+        scoreEditor,
+        canOpen: () => !this.disposed && this.mode === 'write'
+          && this.session.signals.pendingSource.get() === null && this.dirtyInspectorCount() === 0,
+        getScore: () => this.session.score,
+        getSelectedIds: () => {
+          const range = this.safeSelectedEvents();
+          if (range.length > 0) return range;
+          const id = this.session.selectionId;
+          return id && isSelectableEvent(id) ? [id] : [];
+        },
+        isSelectableEvent,
+        selectEvent: id => {
+          this.parkEntry();
+          this.rangeStart = '';
+          this.rangeEnd = '';
+          this.select(id, false);
+        },
+        onCommand: command => this.editNote(() => this.execute(command)),
+        onOpenTuplet: () => this.tools.open('rhythm', '#range-status'),
+        onFocusScore: () => this.el('score-editor').focus({ preventScroll: true }),
+      });
+    });
   }
   private async openListen(): Promise<void> {
     try {
@@ -2661,6 +2707,8 @@ export class AuthorWorkspace {
   dispose(): void {
     if (this.disposed) return;
     this.listen?.dispose();
+    this.scoreContextMenu?.dispose();
+    this.scoreContextMenuEl?.remove();
     this.commitMetadata(); void this.saveNow(); this.disposed = true; this.renderGeneration++; clearTimeout(this.saveTimer); clearTimeout(this.metadataTimer);
     this.selectionHud.dispose(); this.selectionControls.dispose(); this.staffInteraction.dispose(); this.resizeObserver?.disconnect(); this.abort.abort();
     this.tools.dispose(); this.writingFrame.dispose(); this.surfaces.dispose(); this.inspectors.dispose(); this.markings.dispose(); this.eventMarkings.dispose(); this.viewport.dispose();

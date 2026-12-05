@@ -28,7 +28,10 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // about 26.2 kB gzip to Author (about 670.8 kB total; road-listen-controls en-*
 // elements stay lazy in listen-controller); the packaging work moves surface CSS
 // into a TypeScript module, adding about 1.2 kB gzip to the workbook (about 52.1 kB).
-const budgets = { 'index.html': 53_000, 'author.html': 672_000 };
+// Atomic rebeam-events / restructure-events commands and lazy En Reve context-menu
+// wiring add about 2.6 kB gzip to Author (about 674.4 kB total; the en-context-menu,
+// en-menu, and en-menu-item bundle stays lazy in score-context-menu).
+const budgets = { 'index.html': 53_000, 'author.html': 676_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;
