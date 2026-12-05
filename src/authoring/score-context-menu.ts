@@ -453,12 +453,13 @@ export class ScoreContextMenuController {
     this.options = options;
     const { menu, scoreEditor } = options;
 
-    // Capture-phase handlers select any right-clicked/long-pressed event and
-    // ensure newly created <en-menu-item> children finish their first Lit render
-    // before EnContextMenu measures row height during showFor().
+    // Capture-phase handlers select any right-clicked/long-pressed event,
+    // dismiss an open menu when clicking/tapping the canvas, and ensure newly
+    // created <en-menu-item> children finish their first Lit render before
+    // EnContextMenu measures row height during showFor().
     scoreEditor.addEventListener('contextmenu', this.onContextMenu, { capture: true, signal: this.abort.signal });
     scoreEditor.addEventListener('keydown', this.onContextKey, { capture: true, signal: this.abort.signal });
-    scoreEditor.addEventListener('pointerdown', this.onTouchLongPressTarget, { capture: true, signal: this.abort.signal });
+    scoreEditor.addEventListener('pointerdown', this.onCanvasPointerDown, { capture: true, signal: this.abort.signal });
 
     // Cancel opening if not in Write mode or nothing actionable is selected.
     menu.addEventListener('en-change', this.onMenuChange, { signal: this.abort.signal });
@@ -518,7 +519,10 @@ export class ScoreContextMenuController {
     void this.openPrepared(entries);
   };
 
-  private onTouchLongPressTarget = (event: PointerEvent): void => {
+  private onCanvasPointerDown = (event: PointerEvent): void => {
+    if (this.options.menu.open && event.button !== 2 && !event.composedPath().includes(this.options.menu)) {
+      this.options.menu.hide('outside');
+    }
     if (event.pointerType !== 'touch' || !event.isPrimary || !this.options.canOpen()) return;
     const hitId = this.resolveHitEventId(event);
     if (hitId) this.selectHitIfNeeded(hitId);
