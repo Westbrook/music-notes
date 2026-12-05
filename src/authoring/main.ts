@@ -2347,7 +2347,7 @@ export class AuthorWorkspace {
           this.select(id, false);
         },
         onCommand: command => this.editNote(() => this.execute(command)),
-        onOpenTuplet: () => this.tools.open('rhythm', '#range-status'),
+        onOpenTuplet: () => this.tools.open('rhythm', '#tuplet-actual', undefined, '#tuplet-inspector'),
         onFocusScore: () => this.el('score-editor').focus({ preventScroll: true }),
       });
     });
@@ -2504,7 +2504,7 @@ export class AuthorWorkspace {
   }
   private revealPlaying(ids: readonly string[]): void {
     if (document.body.dataset.renderState === 'rendering' || !ids.length) return;
-    if (!ids.some(id => this.viewport.isVisible({ sourceId: id }))) this.viewport.reveal({ sourceId: ids[0] });
+    this.viewport.revealPlayback(ids);
   }
   private moveReading(direction: number): void {
     const location = this.location(); const measures = location.staff.measures;

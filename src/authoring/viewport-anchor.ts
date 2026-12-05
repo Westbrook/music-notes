@@ -60,6 +60,8 @@ export interface ViewportAnchor {
   cancel(): void;
   /** Deliberate navigation only. Does not focus, select, or change musical data. */
   reveal(target?: MusicalViewportTarget): boolean;
+  /** Playback scroll: frames as many parts of the active system as fit in the viewport. */
+  revealPlayback(sourceIds: readonly string[]): boolean;
   isVisible(target?: MusicalViewportTarget): boolean;
   dispose(): void;
 }
@@ -477,6 +479,73 @@ class MusicalViewport implements ViewportAnchor {
       const box = revealRect(asRect(transformInk(location.box, matrix)), asRect(transformInk(location.focus, matrix)), available);
       this.scroll(element, revealDelta(box.left, box.right, available.left, available.right),
         revealDelta(box.top, box.bottom, available.top, available.bottom), state.viewport);
+    }
+    return this.current(state, generation);
+  }
+
+  revealPlayback(sourceIds: readonly string[]): boolean {
+    if (!sourceIds.length) return false;
+    const state = this.state(); if (!state) return false;
+    const wanted = new Set(sourceIds);
+    const frame = state.frames.find(candidate => candidate.system.events.some(event => wanted.has(event.sourceId)));
+    if (!frame) return false;
+    const playingEvents = frame.system.events.filter(event => wanted.has(event.sourceId));
+    if (!playingEvents.length) return false;
+
+    const playingInk = unionInk(playingEvents.map(event => event.ink));
+    const systemStaffBoxes = frame.system.measures.map(measure => ({
+      x: measure.x,
+      y: measure.topLine - 8,
+      width: measure.width,
+      height: measure.bottomLine - measure.topLine + 16,
+    }));
+    const systemInk = unionInk([...systemStaffBoxes, ...frame.system.events.map(event => event.ink)]);
+    if (!playingInk || !systemInk) return false;
+
+    this.cancel();
+    const generation = this.generation;
+    for (const element of frame.ancestors) {
+      if (!this.current(state, generation)) return false;
+      const matrix = matrixFor(frame.svg); if (!matrix) return false;
+      const available = element === state.viewport
+        ? { left: state.rect.left + 8, top: state.rect.top + 8, right: state.rect.right - 8, bottom: state.rect.bottom - 8 }
+        : clientRect(element);
+      if (available.right <= available.left || available.bottom <= available.top) continue;
+
+      const sys = asRect(transformInk(systemInk, matrix));
+      const playing = asRect(transformInk(playingInk, matrix));
+      const viewHeight = available.bottom - available.top;
+      const sysHeight = sys.bottom - sys.top;
+
+      let deltaY = 0;
+      if (sysHeight <= viewHeight) {
+        // Entire multi-part system fits: ensure all parts of this system are in view.
+        if (sys.top < available.top - EPSILON) deltaY = sys.top - available.top;
+        else if (sys.bottom > available.bottom + EPSILON) deltaY = sys.bottom - available.bottom;
+      } else {
+        // System is taller than the viewport: fill the viewport with as many parts as possible
+        // while keeping the currently playing notes visible.
+        const topAlignedFitsPlaying = playing.bottom <= sys.top + viewHeight + EPSILON;
+        if (topAlignedFitsPlaying) {
+          // Align top of system to top of viewport to maximize visible parts below.
+          if (Math.abs(sys.top - available.top) > EPSILON) deltaY = sys.top - available.top;
+        } else if (playing.bottom > available.bottom + EPSILON) {
+          deltaY = Math.min(playing.bottom - available.bottom, sys.bottom - available.bottom);
+        } else if (playing.top < available.top - EPSILON) {
+          deltaY = Math.max(playing.top - available.top, sys.top - available.top);
+        } else if (sys.top > available.top + EPSILON) {
+          // Eliminate wasted space above a tall system so more lower parts become visible.
+          deltaY = sys.top - available.top;
+        } else if (sys.bottom < available.bottom - EPSILON) {
+          // Eliminate wasted space below a tall system so more upper parts become visible.
+          deltaY = sys.bottom - available.bottom;
+        }
+      }
+
+      const deltaX = revealDelta(playing.left, playing.right, available.left, available.right);
+      if (Math.abs(deltaX) > EPSILON || Math.abs(deltaY) > EPSILON) {
+        this.scroll(element, deltaX, deltaY, state.viewport);
+      }
     }
     return this.current(state, generation);
   }

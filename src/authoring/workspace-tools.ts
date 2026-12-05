@@ -235,17 +235,28 @@ export class WorkspaceTools {
   }
 
   /** A direct task names its panel and field without entering the general tab sequence. */
-  open(tab: WorkspaceTool = this.current.tab, focusTarget?: string | HTMLElement, invoker?: HTMLElement): void {
+  open(
+    tab: WorkspaceTool = this.current.tab,
+    focusTarget?: string | HTMLElement,
+    invoker?: HTMLElement,
+    revealTarget?: string | HTMLElement,
+  ): void {
     if (this.disposed || this.current.mode !== 'write' || !this.available(tab)) return;
     this.rememberInvoker(invoker);
     const changed = this.change({ open: true, tab }, this.current.visible ? 'tab' : 'show', true);
     if (!changed) this.options.onOpen?.();
-    const field = typeof focusTarget === 'string'
-      ? this.scope.getElementById(focusTarget.replace(/^#/, '')) : focusTarget;
+    const resolve = (target?: string | HTMLElement) => typeof target === 'string'
+      ? this.scope.getElementById(target.replace(/^#/, '')) : target;
+    const field = resolve(focusTarget);
+    const section = resolve(revealTarget);
     if (field && composedContains(this.panels[tab], field) && canFocus(field)) {
       field.focus({ preventScroll: true });
+      if (section && composedContains(this.panels[tab], section)) this.revealField(section);
       this.revealField(field);
-    } else this.focusDestination(tab);
+    } else {
+      if (section && composedContains(this.panels[tab], section)) this.revealField(section);
+      this.focusDestination(tab);
+    }
   }
 
   show(invoker?: HTMLElement): void {
