@@ -66,7 +66,7 @@
     "name": "ui-runtime"
   },
   "author.html": {
-    "file": "assets/author-Cz-8b2zp.js",
+    "file": "assets/author-6ZbGwgdO.js",
     "name": "author",
     "src": "author.html",
     "isEntry": true,
@@ -103,7 +103,7 @@
     ]
   },
   "src/authoring/listen-controller.ts": {
-    "file": "assets/listen-controller-C09-BqHc.js",
+    "file": "assets/listen-controller-VnmcSyXZ.js",
     "name": "listen-controller",
     "src": "src/authoring/listen-controller.ts",
     "isDynamicEntry": true,
@@ -120,7 +120,7 @@
     ]
   },
   "src/authoring/score-context-menu.ts": {
-    "file": "assets/score-context-menu-Cc5EuieZ.js",
+    "file": "assets/score-context-menu-DtU56DKU.js",
     "name": "score-context-menu",
     "src": "src/authoring/score-context-menu.ts",
     "isDynamicEntry": true,
