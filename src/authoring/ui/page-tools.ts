@@ -9,6 +9,11 @@ export function pageTools(): TemplateResult {
     <section id="pages-tools" class="pages-tools nonprinting" aria-label="Paper and publishing" hidden="">
       <div class="page-controls">
         <en-button id="print-score" class="primary-button" variant="primary">${buttonContent(phPrinter, 'Print / Save as PDF')}</en-button>
+        <div class="page-zoom-group" role="group" aria-label="Printed notation zoom">
+          <en-button id="page-zoom-out" class="quiet-button page-zoom-step" variant="ghost" title="Smaller notation on paper" aria-label="Decrease printed notation size">−</en-button>
+          <span id="page-zoom-value" class="page-zoom-value" aria-live="polite">100%</span>
+          <en-button id="page-zoom-in" class="quiet-button page-zoom-step" variant="ghost" title="Larger notation on paper" aria-label="Increase printed notation size">+</en-button>
+        </div>
       </div>
       <div class="tool-disclosures page-disclosures">
         <en-button id="paper-inspector-trigger" class="page-panel-trigger" variant="secondary" popovertarget="paper-inspector">Paper &amp; spacing</en-button>
@@ -49,7 +54,18 @@ export function pageTools(): TemplateResult {
             </label>
             <label class="field" for="page-margin">Margins (mm)<input id="page-margin" name="page-margin" type="number" value="15" min="5" max="50" step="1">
             </label>
-            <label class="field" for="page-scale">Staff scale<input id="page-scale" name="page-scale" type="number" value="1" min="0.5" max="2" step="0.05">
+            <label class="field page-scale-field" for="page-scale">
+              <span class="field-label-row">Notation zoom <span id="page-scale-percent" class="scale-percent">100%</span></span>
+              <div class="page-scale-inputs">
+                <input id="page-scale-range" type="range" value="1" min="0.5" max="2" step="0.05" aria-label="Printed notation zoom slider">
+                <input id="page-scale" name="page-scale" type="number" value="1" min="0.5" max="2" step="0.05">
+              </div>
+              <div class="page-scale-presets" role="group" aria-label="Notation zoom presets">
+                <en-button type="button" class="quiet-button" variant="ghost" data-page-scale-preset="0.75">75%</en-button>
+                <en-button type="button" class="quiet-button" variant="ghost" data-page-scale-preset="1">100%</en-button>
+                <en-button type="button" class="quiet-button" variant="ghost" data-page-scale-preset="1.25">125%</en-button>
+                <en-button type="button" class="quiet-button" variant="ghost" data-page-scale-preset="1.5">150%</en-button>
+              </div>
             </label>
             <label class="field" for="page-max-measures">Max. measures per line<input id="page-max-measures" name="page-max-measures" type="number" min="1" max="32" step="1" placeholder="Automatic">
             </label>

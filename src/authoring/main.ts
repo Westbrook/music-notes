@@ -1936,6 +1936,41 @@ export class AuthorWorkspace {
         }
       });
     });
+    const syncPageScaleReadout = (raw: string | number): void => {
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value <= 0) return;
+      const pct = `${Math.round(value * 100)}%`;
+      const range = this.el<HTMLInputElement>('page-scale-range');
+      if (range.value !== String(value)) range.value = String(value);
+      this.el('page-scale-percent').textContent = pct;
+    };
+    const setPageScaleDraft = (scale: number): void => {
+      const clamped = Math.round(Math.min(2, Math.max(0.5, scale)) * 100) / 100;
+      const input = this.el<HTMLInputElement>('page-scale');
+      input.value = String(clamped);
+      syncPageScaleReadout(clamped);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const stepPageZoom = (delta: number): void => {
+      const project = this.session.signals.project.get();
+      const current = (project.layouts[this.partId] ?? defaultLayout()).staffScale;
+      const next = Math.round(Math.min(2, Math.max(0.5, current + delta)) * 100) / 100;
+      if (next === current) return;
+      this.session.update('Change printed notation zoom', draft => {
+        const profile = draft.layouts[this.partId] ??= defaultLayout();
+        profile.staffScale = next;
+      });
+    };
+    this.on('page-zoom-out', 'click', () => stepPageZoom(-0.1));
+    this.on('page-zoom-in', 'click', () => stepPageZoom(0.1));
+    this.on('page-scale-range', 'input', () => setPageScaleDraft(Number(this.el<HTMLInputElement>('page-scale-range').value)));
+    this.on('page-scale', 'input', () => syncPageScaleReadout(this.value('page-scale')));
+    for (const preset of this.el('paper-inspector').querySelectorAll<HTMLElement>('[data-page-scale-preset]')) {
+      preset.addEventListener('click', () => {
+        const value = Number(preset.dataset.pageScalePreset);
+        if (Number.isFinite(value)) setPageScaleDraft(value);
+      }, { signal: this.abort.signal });
+    }
     this.on('apply-pages', 'click', () => this.applyInspector('page', draft => {
       const values = { paper: this.value('page-paper'), orientation: this.value('page-orientation'), marginMm: this.numeric('page-margin'), staffScale: this.numeric('page-scale'), maxMeasures: this.value('page-max-measures').trim() ? this.numeric('page-max-measures') : null, measureNumbers: this.value('page-measure-numbers'), justifyLast: this.checked('page-justify-last') };
       this.session.update('Change page settings', project => {
@@ -2111,6 +2146,16 @@ export class AuthorWorkspace {
     }
     if (hasEmptyVoice) review.title = 'Write each empty voice or add explicit rests before approving a short ending.';
     this.el<HTMLButtonElement>('clear-short-review').disabled ||= !inspectedMeasure || !this.session.signals.project.get().reviewedShortMeasures.includes(inspectedMeasure.id);
+    const activeLayout = this.session.signals.project.get().layouts[this.partId] ?? defaultLayout();
+    const acceptedScale = activeLayout.staffScale;
+    this.el('page-zoom-value').textContent = `${Math.round(acceptedScale * 100)}%`;
+    setControlDisabled(this.el<HTMLButtonElement>('page-zoom-out'), acceptedScale <= 0.5);
+    setControlDisabled(this.el<HTMLButtonElement>('page-zoom-in'), acceptedScale >= 2);
+    const draftScale = Number(this.value('page-scale'));
+    if (Number.isFinite(draftScale) && draftScale > 0) {
+      this.el<HTMLInputElement>('page-scale-range').value = String(draftScale);
+      this.el('page-scale-percent').textContent = `${Math.round(draftScale * 100)}%`;
+    }
   }
   private applyInspector(form: InspectorFormName, action: (draft: InspectorResolution) => void, consume = false): void {
     try {
