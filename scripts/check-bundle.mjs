@@ -33,7 +33,10 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // en-menu, and en-menu-item bundle stays lazy in score-context-menu).
 // File System Access API open/save/save-as and Cmd/Ctrl+S support add about 1.4 kB
 // gzip to Author (about 676.1 kB total).
-const budgets = { 'index.html': 53_000, 'author.html': 678_000 };
+// Repeat counts, volta endings, and D.C./D.S./Segno/Coda/Fine model, engraving,
+// and Measure tools add about 0.8 kB gzip to the workbook (about 52.9 kB) and
+// about 1.6 kB gzip to Author (about 678.0 kB total).
+const budgets = { 'index.html': 54_000, 'author.html': 680_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;
