@@ -2,6 +2,7 @@ import { durationTime } from './duration.js';
 import { meterTime, parseMeter } from './meter.js';
 import { validatePitchDirection } from './notation.js';
 import { harmonyIntervalText, validateArticulationType, validateHarmonyInterval, validateOrnamentType } from './event-markings.js';
+import { isValidRepeatCount, NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses } from './navigation.js';
 import { pitchText, validateClef, validateKey } from './pitch.js';
 import { add, compare, divide, equals, formatRational, multiply, rational } from './rational.js';
 import type { Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational, Score, Tuplet, Voice } from './types.js';
@@ -428,6 +429,24 @@ class ScoreValidator {
     this.choice(measure.endBar, ['single', 'double', 'final', 'repeat-end', 'none'], 'Measure endBar', id, id);
     this.boolean(measure.keepWithNext, 'keepWithNext', id, id);
     this.boolean(measure.repeatStart, 'repeatStart', id, id);
+    if (measure.repeatCount !== undefined) {
+      if (!isValidRepeatCount(measure.repeatCount)) {
+        this.issue('invalid-repeat-count', 'Repeat count must be a whole number from 1 to 99.', id, id);
+      } else if (measure.endBar !== 'repeat-end') {
+        this.issue('repeat-count-without-repeat-end', 'Repeat count requires end-bar="repeat-end".', id, id);
+      }
+    }
+    if (measure.ending !== undefined) {
+      if (typeof measure.ending !== 'string' || !parseEndingPasses(measure.ending)) {
+        this.issue('invalid-ending', 'Measure ending must list positive pass numbers such as "1", "2", or "1, 2".', id, id);
+      }
+    }
+    if (measure.navMarker !== undefined) {
+      this.choice(measure.navMarker, NAVIGATION_MARKERS, 'Measure navMarker', id, id);
+    }
+    if (measure.navJump !== undefined) {
+      this.choice(measure.navJump, NAVIGATION_JUMPS, 'Measure navJump', id, id);
+    }
     this.boolean(measure.pickup, 'pickup', id, id);
     this.boolean(measure.incomplete, 'incomplete', id, id);
     if (meter && !meter.explicitGroups && meter.numerator > 4 && meter.numerator % 3 !== 0) {

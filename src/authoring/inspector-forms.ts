@@ -119,7 +119,9 @@ const fields: Record<InspectorFormName, readonly Field[]> = {
   measure: [
     { key: 'meter', id: 'measure-meter' }, { key: 'groups', id: 'measure-groups' },
     { key: 'key', id: 'measure-key' }, { key: 'clef', id: 'measure-clef' },
-    { key: 'endBar', id: 'measure-end-bar' }, { key: 'pickup', id: 'measure-pickup', check: true },
+    { key: 'endBar', id: 'measure-end-bar' }, { key: 'repeatCount', id: 'measure-repeat-count' },
+    { key: 'ending', id: 'measure-ending' }, { key: 'navMarker', id: 'measure-nav-marker' },
+    { key: 'navJump', id: 'measure-nav-jump' }, { key: 'pickup', id: 'measure-pickup', check: true },
     { key: 'incomplete', id: 'measure-incomplete', check: true },
     { key: 'repeatStart', id: 'measure-repeat-start', check: true },
   ],
@@ -236,8 +238,10 @@ function readTarget(form: InspectorFormName, id: string, frame: Frame): Target |
     const notation = staff.notation ?? 'pitched';
     return target(frame, id, `${staff.label || 'Staff'} · bar ${measure.number}`, {
       meter: measure.meter.display, groups: measure.meter.explicitGroups ? measure.meter.groups.join('+') : '',
-      key: measure.key, clef: measure.clef, endBar: measure.endBar, pickup: measure.pickup,
-      incomplete: measure.incomplete, repeatStart: measure.repeatStart,
+      key: measure.key, clef: measure.clef, endBar: measure.endBar,
+      repeatCount: measure.endBar === 'repeat-end' ? String(measure.repeatCount ?? 1) : '1',
+      ending: measure.ending ?? '', navMarker: measure.navMarker ?? '', navJump: measure.navJump ?? '',
+      pickup: measure.pickup, incomplete: measure.incomplete, repeatStart: measure.repeatStart,
     }, { sourceId: id, staffId: staff.id, measureId: id, columnId: column?.id }, {
       meter: columnMusic, groups: columnMusic, pickup: columnMusic,
       incomplete: { meter: measure.meter, voices: measure.voices.map(voiceRhythm) },

@@ -1786,11 +1786,30 @@ export class AuthorWorkspace {
     this.on('remove-event', 'click', () => this.execute({ type: 'remove-events', eventIds: [this.structuralTarget('selected')] }));
     this.on('add-measure', 'click', () => { this.parkEntry(); this.execute({ type: 'append-measure', afterMeasureId: this.cursor.measureId, voiceIndex: this.cursor.voiceIndex }); this.surfaces.close('location-panel'); this.revealAfterRender = true; this.scrollToSelection(); });
     this.on('add-voice', 'click', () => this.execute({ type: 'add-voice', measureId: this.structuralTarget('measure') }));
+    this.on('measure-end-bar', 'change', () => {
+      const repeatCountInput = this.el<HTMLInputElement>('measure-repeat-count');
+      const isRepeatEnd = this.value('measure-end-bar') === 'repeat-end';
+      repeatCountInput.disabled = !isRepeatEnd;
+      if (!isRepeatEnd) repeatCountInput.value = '1';
+    });
     this.on('apply-measure', 'click', () => this.applyInspector('measure', draft => {
       const pitched = this.session.signals.score.get().staves.some(staff => staff.id === draft.context.staffId && (staff.notation ?? 'pitched') === 'pitched');
-      const values: MeasureInput = { meter: this.value('measure-meter').trim(), groups: this.value('measure-groups').trim(),
+      const rawCount = this.value('measure-repeat-count').trim();
+      const parsedCount = rawCount ? Number(rawCount) : 1;
+      const endBar = this.value('measure-end-bar') as Measure['endBar'];
+      const values: MeasureInput = {
+        meter: this.value('measure-meter').trim(),
+        groups: this.value('measure-groups').trim(),
         ...(pitched ? { key: this.value('measure-key').trim(), clef: this.value('measure-clef') as Clef } : {}),
-        pickup: this.checked('measure-pickup'), incomplete: this.checked('measure-incomplete'), endBar: this.value('measure-end-bar') as Measure['endBar'], repeatStart: this.checked('measure-repeat-start') };
+        pickup: this.checked('measure-pickup'),
+        incomplete: this.checked('measure-incomplete'),
+        endBar,
+        repeatStart: this.checked('measure-repeat-start'),
+        repeatCount: endBar === 'repeat-end' ? parsedCount : null,
+        ending: this.value('measure-ending').trim(),
+        navMarker: this.value('measure-nav-marker') as MeasureInput['navMarker'],
+        navJump: this.value('measure-nav-jump') as MeasureInput['navJump'],
+      };
       const patch = Object.fromEntries(draft.dirtyFields.filter(key => pitched || key !== 'key' && key !== 'clef').map(key => [key, values[key as keyof MeasureInput]])) as MeasureInput;
       this.execute({ type: 'set-measure', measureId: draft.targetId, values: patch });
     }));
@@ -2067,6 +2086,7 @@ export class AuthorWorkspace {
     const measureTargetId = measureDraft.targetId;
     const inspectedMeasure = this.session.signals.score.get().staves.flatMap(staff => staff.measures).find(measure => measure.id === measureTargetId);
     const hasEmptyVoice = inspectedMeasure?.voices.some(voice => !voice.events.length) === true;
+    this.el<HTMLInputElement>('measure-repeat-count').disabled = this.value('measure-end-bar') !== 'repeat-end';
     const review = this.el<HTMLButtonElement>('review-short-measure');
     review.disabled ||= !inspectedMeasure?.incomplete || hasEmptyVoice;
     review.setAttribute('aria-describedby', `measure-draft-status short-ending-help${hasEmptyVoice ? ' short-ending-empty-help' : ''}`);

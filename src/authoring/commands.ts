@@ -1077,8 +1077,32 @@ function setMeasure(context: EditContext, command: Extract<AuthorCommand, { type
     setBoolean(bar, 'incomplete', values.incomplete);
     if (!values.incomplete) context.explicitlyComplete.add(bar);
   }
-  if (values.endBar !== undefined) bar.setAttribute('end-bar', values.endBar);
+  if (values.endBar !== undefined) {
+    bar.setAttribute('end-bar', values.endBar);
+    if (values.endBar !== 'repeat-end') bar.removeAttribute('repeat-count');
+  }
   if (values.repeatStart !== undefined) setBoolean(bar, 'repeat-start', values.repeatStart);
+  if (values.repeatCount !== undefined) {
+    const effectiveEndBar = values.endBar ?? selected.measure.endBar;
+    if (values.repeatCount === null || values.repeatCount <= 1 || effectiveEndBar !== 'repeat-end') {
+      bar.removeAttribute('repeat-count');
+    } else {
+      bar.setAttribute('repeat-count', String(values.repeatCount));
+    }
+  }
+  if (values.ending !== undefined) {
+    const trimmed = values.ending.trim();
+    if (trimmed) bar.setAttribute('ending', trimmed);
+    else bar.removeAttribute('ending');
+  }
+  if (values.navMarker !== undefined) {
+    if (values.navMarker) bar.setAttribute('nav-marker', values.navMarker);
+    else bar.removeAttribute('nav-marker');
+  }
+  if (values.navJump !== undefined) {
+    if (values.navJump) bar.setAttribute('nav-jump', values.navJump);
+    else bar.removeAttribute('nav-jump');
+  }
   context.changed.add(bar);
   const added = meter ? rebarShortenedMeasure(context, column, meter) : 0;
   requireCondition(!added || values.pickup !== true, 'The new first measure is full and cannot be a pickup. Turn off Pickup before shortening this meter.');

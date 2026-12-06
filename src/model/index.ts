@@ -10,3 +10,4 @@ export {
   validateHarmonyInterval, parseHarmonyInterval, harmonyIntervalText, harmonyIntervalSemitones,
   harmonyIntervalOffset, harmonyIntervalDescription,
 } from './event-markings.js';
+export { NAVIGATION_MARKERS, NAVIGATION_JUMPS, parseEndingPasses, isValidRepeatCount } from './navigation.js';

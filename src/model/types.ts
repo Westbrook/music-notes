@@ -111,6 +111,8 @@ export interface Annotation {
 }
 
 export type Barline = 'single' | 'double' | 'final' | 'repeat-end' | 'none';
+export type NavigationMarker = 'segno' | 'coda';
+export type NavigationJump = 'fine' | 'to-coda' | 'dc' | 'dc-al-fine' | 'dc-al-coda' | 'ds' | 'ds-al-fine' | 'ds-al-coda';
 export interface Measure {
   readonly id: string;
   readonly number: string;
@@ -123,6 +125,14 @@ export interface Measure {
   readonly keepWithNext: boolean;
   readonly endBar: Barline;
   readonly repeatStart: boolean;
+  /** Number of times to repeat at a repeat-end barline (1 = play twice; 2 = show "2×" and play 3 times). */
+  readonly repeatCount?: number;
+  /** Volta ending pass label (e.g. "1", "2", "1, 2"). */
+  readonly ending?: string;
+  /** Start-of-measure navigation marker (Segno or Coda). */
+  readonly navMarker?: NavigationMarker;
+  /** End-of-measure navigation jump or stop (Fine, To Coda, D.C./D.S. variants). */
+  readonly navJump?: NavigationJump;
   readonly pickup: boolean;
   readonly incomplete: boolean;
 }

@@ -1,5 +1,5 @@
-import { durationTime, harmonyIntervalOffset, meterTime, toNumber, validateScore } from '../model/index.js';
-import type { MusicEvent, Pitch, Score } from '../model/types.js';
+import { durationTime, harmonyIntervalOffset, meterTime, parseEndingPasses, toNumber, validateScore } from '../model/index.js';
+import type { MusicEvent, NavigationJump, NavigationMarker, Pitch, Score } from '../model/types.js';
 
 export interface PlaybackNote { readonly frequency: number; readonly start: number; readonly end: number; readonly gain: number }
 export interface PlaybackCue { readonly id: string; readonly start: number; readonly end: number }
@@ -20,30 +20,144 @@ export function pitchToMidi(pitch: Pitch): number {
   return (pitch.octave + 1) * 12 + semitones[pitch.step] + pitch.alter;
 }
 
+/** Step-scoped key so repeated passes of Three Roads measures can hold distinct realized pitches. */
+export function realizationStepKey(step: number, eventId: string): string {
+  return `${step}:${eventId}`;
+}
+
 function attack(event: MusicEvent): { gate: number; gain: number } {
   const marks = new Set(event.markings?.filter(mark => mark.kind === 'articulation').map(mark => mark.type));
   return { gate: marks.has('staccatissimo') ? .25 : marks.has('staccato') ? .5 : marks.has('tenuto') ? 1 : marks.has('marcato') ? .75 : .94,
     gain: marks.has('marcato') ? 1.3 : marks.has('accent') ? 1.2 : 1 };
 }
 
+export interface PlaybackMeasureNavigation {
+  readonly repeatStart: boolean;
+  readonly repeatEnd: boolean;
+  /** Number of times to jump back at repeat-end (1 = play twice; 2 = show "2×" and play 3 times). */
+  readonly repeatCount: number;
+  readonly endingPasses: readonly number[] | null;
+  readonly navMarker?: NavigationMarker;
+  readonly navJump?: NavigationJump;
+}
+
 /** Expand repeat-start / repeat-end barlines into the played measure-index sequence. */
-export function expandRepeatOrder(measureCount: number, isRepeatStart: (index: number) => boolean, isRepeatEnd: (index: number) => boolean): number[] {
+export function expandRepeatOrder(
+  measureCount: number,
+  isRepeatStart: (index: number) => boolean,
+  isRepeatEnd: (index: number) => boolean,
+  getRepeatCount: (index: number) => number = () => 1,
+): number[] {
+  return expandNavigationOrder(Array.from({ length: measureCount }, (_, i) => ({
+    repeatStart: isRepeatStart(i),
+    repeatEnd: isRepeatEnd(i),
+    repeatCount: isRepeatEnd(i) ? Math.max(1, getRepeatCount(i)) : 0,
+    endingPasses: null,
+  })));
+}
+
+/**
+ * Expand repeats (with repeat counts), volta endings (1st/2nd/Nth), and
+ * Da Capo / Dal Segno / Segno / Coda / Fine navigation into the played
+ * measure-index sequence. Bounded by a safety cap against circular jumps.
+ */
+export function expandNavigationOrder(measures: readonly PlaybackMeasureNavigation[]): number[] {
+  const measureCount = measures.length;
+  if (!measureCount) return [];
+  const segnoIndex = measures.findIndex(m => m.navMarker === 'segno');
+  const codaIndex = measures.findIndex(m => m.navMarker === 'coda');
   const order: number[] = [];
-  const taken = new Set<number>();
+  const repeatRemaining = new Map<number, number>();
+  const jumpTaken = new Set<number>();
+  const maxSteps = Math.max(measureCount * 32, 512);
   let repeatAnchor = 0;
+  let passNumber = 1;
+  let inDaCapoOrSegno = false;
+  let dcDsGoal: 'none' | 'fine' | 'coda' = 'none';
   let index = 0;
-  while (index < measureCount) {
-    if (isRepeatStart(index)) repeatAnchor = index;
-    order.push(index);
-    if (isRepeatEnd(index) && !taken.has(index)) {
-      taken.add(index);
-      index = repeatAnchor;
+  let guard = 0;
+
+  while (index >= 0 && index < measureCount && guard < maxSteps) {
+    guard++;
+    const current = measures[index];
+    if (current.endingPasses && !current.endingPasses.includes(passNumber)) {
+      index++;
       continue;
     }
-    if (isRepeatEnd(index)) repeatAnchor = index + 1;
+    if (current.repeatStart && repeatAnchor !== index) {
+      repeatAnchor = index;
+      passNumber = 1;
+    }
+    order.push(index);
+
+    if (inDaCapoOrSegno && dcDsGoal === 'fine' && current.navJump === 'fine') {
+      break;
+    }
+    if (inDaCapoOrSegno && dcDsGoal === 'coda' && current.navJump === 'to-coda' && codaIndex >= 0) {
+      index = codaIndex;
+      repeatAnchor = codaIndex;
+      passNumber = 1;
+      continue;
+    }
+    if (current.repeatEnd) {
+      const remaining = repeatRemaining.has(index) ? repeatRemaining.get(index)! : Math.max(1, current.repeatCount);
+      if (remaining > 0) {
+        repeatRemaining.set(index, remaining - 1);
+        passNumber++;
+        index = repeatAnchor;
+        continue;
+      }
+      repeatAnchor = index + 1;
+      passNumber = 1;
+    }
+    const jump = current.navJump;
+    if (jump && (jump.startsWith('dc') || jump.startsWith('ds')) && !jumpTaken.has(index)) {
+      jumpTaken.add(index);
+      inDaCapoOrSegno = true;
+      dcDsGoal = jump.endsWith('fine') ? 'fine' : jump.endsWith('coda') ? 'coda' : 'none';
+      const target = jump.startsWith('ds') && segnoIndex >= 0 ? segnoIndex : 0;
+      index = target;
+      repeatAnchor = target;
+      passNumber = 1;
+      continue;
+    }
     index++;
   }
   return order;
+}
+
+/** Collect score-level repeat/navigation metadata across staves and expand the played measure sequence. */
+export function expandScorePlaybackOrder(score: Score): { readonly sequence: readonly number[]; readonly notices: readonly string[] } {
+  const reference = score.staves[0];
+  const measureCount = reference?.measures.length ?? 0;
+  if (!measureCount) return { sequence: [], notices: [] };
+  const notices = new Set<string>();
+  const nav: PlaybackMeasureNavigation[] = [];
+  let repeatMismatch = false;
+
+  for (let i = 0; i < measureCount; i++) {
+    const measuresAt = score.staves.map(staff => staff.measures[i]).filter(Boolean);
+    const repeatStart = measuresAt.some(m => m.repeatStart);
+    const repeatEnd = measuresAt.some(m => m.endBar === 'repeat-end');
+    const repeatCounts = measuresAt.filter(m => m.endBar === 'repeat-end').map(m => m.repeatCount ?? 1);
+    const repeatCount = repeatCounts.length ? Math.max(...repeatCounts) : 0;
+    const endingRaw = measuresAt.find(m => m.ending)?.ending;
+    const endingPasses = endingRaw ? parseEndingPasses(endingRaw) : null;
+    const navMarker = measuresAt.find(m => m.navMarker)?.navMarker;
+    const navJump = measuresAt.find(m => m.navJump)?.navJump;
+
+    if (score.staves.length > 1) {
+      if ((repeatStart && measuresAt.some(m => !m.repeatStart))
+        || (repeatEnd && measuresAt.some(m => m.endBar !== 'repeat-end'))) {
+        repeatMismatch = true;
+      }
+    }
+    nav.push({ repeatStart, repeatEnd, repeatCount, endingPasses, navMarker, navJump });
+  }
+  if (repeatMismatch) {
+    notices.add('Repeat markers differ across staves; playback repeats all staves together at each marked repeat barline.');
+  }
+  return { sequence: expandNavigationOrder(nav), notices: [...notices] };
 }
 
 /** Musical timing comes from the accepted model, never SVG positions or saved files. */
@@ -54,17 +168,9 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   if (error) throw new Error(`Correct the music before listening. ${error.message}`);
   const reference = score.staves[0];
   if (!reference?.measures.length) throw new Error('Write some music before listening.');
-  const notices = new Set<string>(extraNotices);
-  const measureCount = reference.measures.length;
-  const repeatStarts = Array.from({ length: measureCount }, (_, i) => score.staves.some(staff => staff.measures[i]?.repeatStart));
-  const repeatEnds = Array.from({ length: measureCount }, (_, i) => score.staves.some(staff => staff.measures[i]?.endBar === 'repeat-end'));
-  if (score.staves.length > 1 && (
-    repeatStarts.some((flag, i) => flag && score.staves.some(staff => !staff.measures[i]?.repeatStart))
-    || repeatEnds.some((flag, i) => flag && score.staves.some(staff => staff.measures[i]?.endBar !== 'repeat-end'))
-  )) {
-    notices.add('Repeat markers differ across staves; playback repeats all staves together at each marked repeat barline.');
-  }
-  const sequence = expandRepeatOrder(measureCount, i => repeatStarts[i], i => repeatEnds[i]);
+  const expanded = expandScorePlaybackOrder(score);
+  const notices = new Set<string>([...extraNotices, ...expanded.notices]);
+  const sequence = expanded.sequence;
   const stepOffsets: number[] = [];
   let total = 0;
   for (const measureIndex of sequence) {
@@ -118,7 +224,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
             midis = event.pitches.map(pitchToMidi);
           } else if (event.kind === 'road') {
             if (!realization) throw new Error('Listen needs written pitches. Rhythm, slash and 3 roads events do not yet have a playback interpretation. Choose a pitched part.');
-            const mainMidi = realization.get(event.id);
+            const mainMidi = realization.get(realizationStepKey(step, event.id)) ?? realization.get(event.id);
             if (mainMidi === undefined || !Number.isInteger(mainMidi) || mainMidi < 0 || mainMidi > 127) {
               throw new Error(`Missing or invalid realized pitch for 3 roads event ${event.id}. Prepare the piece before listening.`);
             }

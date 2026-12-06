@@ -8,12 +8,18 @@ export class MusicMeasure extends MusicSurface {
   declare breakBefore: string;
   declare keepWithNext: boolean;
   declare repeatStart: boolean;
+  declare repeatCount: number | undefined;
+  declare ending: string;
+  declare navMarker: string;
+  declare navJump: string;
   declare pickup: boolean;
   declare incomplete: boolean;
 }
 reflectAttributes(MusicMeasure, {
   endBar: { default: 'single' }, number: {}, breakBefore: { default: 'auto' },
-  keepWithNext: { type: 'boolean' }, repeatStart: { type: 'boolean' }, pickup: { type: 'boolean' }, incomplete: { type: 'boolean' },
+  keepWithNext: { type: 'boolean' }, repeatStart: { type: 'boolean' },
+  repeatCount: { type: 'number' }, ending: {}, navMarker: {}, navJump: {},
+  pickup: { type: 'boolean' }, incomplete: { type: 'boolean' },
 });
 registerElement('music-measure', MusicMeasure);
 declare global { interface HTMLElementTagNameMap { 'music-measure': MusicMeasure } }

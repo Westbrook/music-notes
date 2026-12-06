@@ -109,6 +109,10 @@ export interface MeasureInput {
   incomplete?: boolean;
   endBar?: 'single' | 'double' | 'final' | 'repeat-end' | 'none';
   repeatStart?: boolean;
+  repeatCount?: number | null;
+  ending?: string;
+  navMarker?: 'segno' | 'coda' | '';
+  navJump?: 'fine' | 'to-coda' | 'dc' | 'dc-al-fine' | 'dc-al-coda' | 'ds' | 'ds-al-fine' | 'ds-al-coda' | '';
 }
 
 export type AuthorCommand =

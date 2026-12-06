@@ -165,7 +165,12 @@ export function serializeScore(score: Score): string {
         ['clef', pitched && measure.clef !== previousClef ? measure.clef : undefined], ['key', pitched && measure.key !== previousKey ? measure.key : undefined],
         ['break-before', measure.breakBefore !== 'auto' ? measure.breakBefore : undefined],
         ['keep-with-next', measure.keepWithNext], ['end-bar', measure.endBar !== 'single' ? measure.endBar : undefined],
-        ['repeat-start', measure.repeatStart], ['pickup', measure.pickup], ['incomplete', measure.incomplete],
+        ['repeat-start', measure.repeatStart],
+        ['repeat-count', measure.endBar === 'repeat-end' && measure.repeatCount && measure.repeatCount > 1 ? String(measure.repeatCount) : undefined],
+        ['ending', measure.ending?.trim() ? measure.ending.trim() : undefined],
+        ['nav-marker', measure.navMarker],
+        ['nav-jump', measure.navJump],
+        ['pickup', measure.pickup], ['incomplete', measure.incomplete],
       ]);
       for (const annotation of measure.annotations) writeAnnotation(annotation, 3);
       for (const voice of measure.voices) writeVoice(voice, measure, 3);

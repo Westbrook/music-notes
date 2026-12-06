@@ -1154,6 +1154,116 @@ export function renderScore(container: HTMLElement, score: Score, options: Engra
           group.append(numberGroup);
         });
       }
+      if (staffIndex === 0) {
+        const hasVolta = columns.some(col => col.staves[staffIndex].measure.ending);
+        const hasRepeatCount = columns.some(col => col.staves[staffIndex].measure.endBar === 'repeat-end' && (col.staves[staffIndex].measure.repeatCount ?? 1) > 1);
+        if (hasVolta || hasRepeatCount) {
+          const baseTop = unionInk(visibleInk(group))!.y - ANNOTATION_GAP;
+          const bracketHeight = 14;
+          const lineY = baseTop - bracketHeight;
+          let colIdx = 0;
+          while (colIdx < columns.length) {
+            const staff = columns[colIdx].staves[staffIndex];
+            const ending = staff.measure.ending;
+            if (ending) {
+              let endIdx = colIdx;
+              while (endIdx + 1 < columns.length && columns[endIdx + 1].staves[staffIndex].measure.ending === ending) {
+                endIdx++;
+              }
+              const startStave = columns[colIdx].staves[staffIndex].stave;
+              const endStave = columns[endIdx].staves[staffIndex].stave;
+              const endMeasure = columns[endIdx].staves[staffIndex].measure;
+              const nextEnding = columns[endIdx + 1]?.staves[staffIndex].measure.ending;
+              const closeRight = endMeasure.endBar === 'repeat-end' || Boolean(nextEnding);
+              const x1 = startStave.getX() + 1;
+              const x2 = endStave.getX() + endStave.getWidth() - 1;
+              const voltaGroup = context.openGroup('volta-bracket');
+              voltaGroup.dataset.measureId = staff.measure.id;
+              voltaGroup.dataset.ending = ending;
+              const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+              const d = closeRight
+                ? `M ${x1} ${baseTop} L ${x1} ${lineY} L ${x2} ${lineY} L ${x2} ${baseTop}`
+                : `M ${x1} ${baseTop} L ${x1} ${lineY} L ${x2} ${lineY}`;
+              path.setAttribute('d', d);
+              path.setAttribute('fill', 'none');
+              path.setAttribute('stroke', '#000');
+              path.setAttribute('stroke-width', '1.1');
+              voltaGroup.append(path);
+              const label = textElement({ text: `${ending}.`, family: 'Academico', size: 12, weight: 'bold' });
+              label.renderText(context, x1 + 5, lineY + 12);
+              context.closeGroup();
+              group.append(voltaGroup);
+              colIdx = endIdx + 1;
+            } else {
+              colIdx++;
+            }
+          }
+          if (hasRepeatCount) {
+            columns.forEach(column => {
+              const staff = column.staves[staffIndex];
+              const count = staff.measure.repeatCount;
+              if (staff.measure.endBar !== 'repeat-end' || !count || count <= 1) return;
+              const badge = textElement({ text: `${count}×`, family: 'Academico', size: 12, weight: 'bold' });
+              const width = badge.getWidth();
+              const x = staff.stave.getX() + staff.stave.getWidth() - width - 4;
+              const badgeY = staff.measure.ending ? lineY - 4 : baseTop - badge.getTextMetrics().actualBoundingBoxDescent;
+              const countGroup = context.openGroup('repeat-count');
+              countGroup.dataset.measureId = staff.measure.id;
+              countGroup.dataset.repeatCount = String(count);
+              badge.renderText(context, x, badgeY);
+              context.closeGroup();
+              group.append(countGroup);
+            });
+          }
+        }
+        const hasNav = columns.some(col => col.staves[staffIndex].measure.navMarker || col.staves[staffIndex].measure.navJump);
+        if (hasNav) {
+          const navTop = unionInk(visibleInk(group))!.y - ANNOTATION_GAP - 2;
+          const jumpLabels: Record<string, string> = {
+            fine: 'Fine',
+            'to-coda': 'To Coda',
+            dc: 'D.C.',
+            'dc-al-fine': 'D.C. al Fine',
+            'dc-al-coda': 'D.C. al Coda',
+            ds: 'D.S.',
+            'ds-al-fine': 'D.S. al Fine',
+            'ds-al-coda': 'D.S. al Coda',
+          };
+          columns.forEach(column => {
+            const staff = column.staves[staffIndex];
+            const { navMarker, navJump } = staff.measure;
+            if (navMarker) {
+              const markerGroup = context.openGroup('nav-marker');
+              markerGroup.dataset.measureId = staff.measure.id;
+              markerGroup.dataset.navMarker = navMarker;
+              const glyph = navMarker === 'segno' ? '\uE047' : '\uE048';
+              const symbol = textElement({ text: glyph, family: 'Bravura', size: 24 });
+              const x = staff.stave.getX() + 2;
+              symbol.renderText(context, x, navTop);
+              if (navMarker === 'coda') {
+                const text = textElement({ text: 'Coda', family: 'Academico', size: 12, weight: 'bold' });
+                text.renderText(context, x + symbol.getWidth() + 4, navTop - 2);
+              }
+              context.closeGroup();
+              group.append(markerGroup);
+            }
+            if (navJump) {
+              const jumpGroup = context.openGroup('nav-jump');
+              jumpGroup.dataset.measureId = staff.measure.id;
+              jumpGroup.dataset.navJump = navJump;
+              const label = jumpLabels[navJump] ?? navJump;
+              const text = textElement({ text: label, family: 'Academico', size: 12, weight: 'bold', style: 'italic' });
+              const codaGlyph = navJump === 'to-coda' ? textElement({ text: '\uE048', family: 'Bravura', size: 20 }) : null;
+              const totalWidth = text.getWidth() + (codaGlyph ? codaGlyph.getWidth() + 4 : 0);
+              const x = staff.stave.getX() + staff.stave.getWidth() - totalWidth - 2;
+              text.renderText(context, x, navTop - text.getTextMetrics().actualBoundingBoxDescent);
+              if (codaGlyph) codaGlyph.renderText(context, x + text.getWidth() + 4, navTop);
+              context.closeGroup();
+              group.append(jumpGroup);
+            }
+          });
+        }
+      }
       const bounds = unionInk(visibleInk(group))!;
       const shift = cursor - bounds.y;
       group.setAttribute('transform', `translate(0 ${shift})`);

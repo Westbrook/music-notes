@@ -1,6 +1,6 @@
 import { add, compare, formatRational, harmonyIntervalOffset, meterTime, rational, validateScore } from '../model/index.js';
 import type { MusicEvent, PitchDirection, Rational, Score } from '../model/types.js';
-import { pitchToMidi } from './playback-plan.js';
+import { expandScorePlaybackOrder, pitchToMidi, realizationStepKey } from './playback-plan.js';
 
 export interface StaffRange {
   readonly minMidi: number;
@@ -175,6 +175,7 @@ export interface PlannedAttack {
 
 export interface OnsetBatch {
   readonly batchIndex: number;
+  readonly stepIndex?: number;
   readonly onset: Rational;
   readonly onsetKey: string;
   readonly measureNumber: string;
@@ -339,16 +340,18 @@ interface RawVoiceAttack {
 function computeMeasureOffsets(score: Score): Rational[] {
   const reference = score.staves[0];
   if (!reference?.measures.length) return [];
-  const measureOffsets: Rational[] = [];
+  const { sequence } = expandScorePlaybackOrder(score);
+  const stepOffsets: Rational[] = [];
   let cursor = rational(0);
-  for (const measure of reference.measures) {
-    measureOffsets.push(cursor);
+  for (const measureIndex of sequence) {
+    stepOffsets.push(cursor);
+    const measure = reference.measures[measureIndex];
     const length = measure.pickup
       ? measure.voices[0].events.reduce((sum, event) => add(sum, event.time), rational(0))
       : meterTime(measure.meter);
     cursor = add(cursor, length);
   }
-  return measureOffsets;
+  return stepOffsets;
 }
 
 /**
@@ -356,7 +359,8 @@ function computeMeasureOffsets(score: Score): Rational[] {
  * full composition (skipping non-pitched rhythm/slash staves cleanly).
  */
 export function extractCompositionContext(score: Score): CompositionContext {
-  const measureOffsets = computeMeasureOffsets(score);
+  const { sequence } = expandScorePlaybackOrder(score);
+  const stepOffsets = computeMeasureOffsets(score);
   const parts: CompositionPartSummary[] = [];
   const pitchedSpans: PitchedNoteSpan[] = [];
 
@@ -369,9 +373,10 @@ export function extractCompositionContext(score: Score): CompositionContext {
       notation,
       ...(notation === 'standard' && staff.clef ? { clef: staff.clef } : {}),
     });
-    staff.measures.forEach((measure, measureIndex) => {
-      const barOffset = measureOffsets[measureIndex];
-      if (!barOffset) return;
+    sequence.forEach((measureIndex, step) => {
+      const measure = staff.measures[measureIndex];
+      const barOffset = stepOffsets[step];
+      if (!measure || !barOffset) return;
       measure.voices.forEach(voice => {
         for (const event of voice.events) {
           if (event.kind !== 'note' && event.kind !== 'chord') continue;
@@ -432,8 +437,9 @@ function solveBackwardBounds(
 }
 
 /**
- * Validates the score, computes exact-Rational chronological onset batches,
- * and runs the mandatory O(N) backward feasible-range pass per voice.
+ * Validates the score, computes exact-Rational chronological onset batches
+ * over the expanded repeat/navigation playback sequence, and runs the
+ * mandatory O(N) backward feasible-range pass per voice.
  */
 export function prepareRoadPlan(
   score: Score,
@@ -446,7 +452,8 @@ export function prepareRoadPlan(
   const reference = score.staves[0];
   if (!reference?.measures.length) throw new Error('Write some music before listening.');
 
-  const measureOffsets = computeMeasureOffsets(score);
+  const { sequence } = expandScorePlaybackOrder(score);
+  const stepOffsets = computeMeasureOffsets(score);
   const composition = extractCompositionContext(fullScore ?? score);
 
   const voiceAttacks = new Map<string, RawVoiceAttack[]>();
@@ -454,13 +461,18 @@ export function prepareRoadPlan(
   const pitchedByOnset = new Map<string, Map<string, { staffId: string; staffLabel: string; midis: Set<number> }>>();
   const staffLabels = new Map<string, string>();
   const attackByEventId = new Map<string, RawVoiceAttack>();
+  const stepByOnsetKey = new Map<string, number>();
+  const seenEventIds = new Set<string>();
 
   score.staves.forEach((staff, staffIndex) => {
     const label = staff.label || `Staff ${staffIndex + 1}`;
     staffLabels.set(staff.id, label);
     const activeTieStart = new Map<number, string>();
-    staff.measures.forEach((measure, measureIndex) => {
-      const barOffset = measureOffsets[measureIndex];
+    sequence.forEach((measureIndex, step) => {
+      const measure = staff.measures[measureIndex];
+      const barOffset = stepOffsets[step];
+      const jumped = step > 0 && measureIndex !== sequence[step - 1] + 1;
+      if (jumped) activeTieStart.clear();
       measure.voices.forEach((voice, voiceIndex) => {
         for (const event of voice.events) {
           if (event.kind === 'rest') continue;
@@ -470,6 +482,7 @@ export function prepareRoadPlan(
           const onset = add(barOffset, event.onset);
           const end = add(onset, event.time);
           const onsetKey = formatRational(onset);
+          if (!stepByOnsetKey.has(onsetKey)) stepByOnsetKey.set(onsetKey, step);
           if (event.kind === 'note' || event.kind === 'chord') {
             let atOnset = pitchedByOnset.get(onsetKey);
             if (!atOnset) { atOnset = new Map(); pitchedByOnset.set(onsetKey, atOnset); }
@@ -479,11 +492,13 @@ export function prepareRoadPlan(
             continue;
           }
           if (event.kind === 'road') {
+            const stepEventId = seenEventIds.has(event.id) ? realizationStepKey(step, event.id) : event.id;
+            seenEventIds.add(event.id);
             if (event.tie === 'continue' || event.tie === 'end') {
               const startId = activeTieStart.get(voiceIndex);
               if (startId) {
                 const chain = tieChains.get(startId) ?? [];
-                chain.push(event.id);
+                chain.push(stepEventId);
                 tieChains.set(startId, chain);
                 const startAttack = attackByEventId.get(startId);
                 if (startAttack && compare(end, startAttack.end) > 0) startAttack.end = end;
@@ -492,8 +507,8 @@ export function prepareRoadPlan(
               continue;
             }
             if (event.tie === 'start') {
-              activeTieStart.set(voiceIndex, event.id);
-              tieChains.set(event.id, []);
+              activeTieStart.set(voiceIndex, stepEventId);
+              tieChains.set(stepEventId, []);
             } else {
               activeTieStart.delete(voiceIndex);
             }
@@ -501,7 +516,7 @@ export function prepareRoadPlan(
             let list = voiceAttacks.get(key);
             if (!list) { list = []; voiceAttacks.set(key, list); }
             const rawAttack: RawVoiceAttack = {
-              eventId: event.id,
+              eventId: stepEventId,
               staffId: staff.id,
               staffLabel: label,
               voiceIndex,
@@ -513,7 +528,7 @@ export function prepareRoadPlan(
               intervalOffsets: intervalOffsetsOf(event),
             };
             list.push(rawAttack);
-            attackByEventId.set(event.id, rawAttack);
+            attackByEventId.set(stepEventId, rawAttack);
           }
         }
       });
@@ -522,7 +537,7 @@ export function prepareRoadPlan(
 
   const notices = new Set<string>();
   const voiceDirections = new Map<string, readonly PitchDirection[]>();
-  const batchesByKey = new Map<string, { onset: Rational; measureNumber: string; attacks: PlannedAttack[] }>();
+  const batchesByKey = new Map<string, { onset: Rational; stepIndex: number; measureNumber: string; attacks: PlannedAttack[] }>();
 
   for (const [key, attacks] of voiceAttacks) {
     if (!attacks.length) continue;
@@ -556,7 +571,7 @@ export function prepareRoadPlan(
       };
       let bucket = batchesByKey.get(attack.onsetKey);
       if (!bucket) {
-        bucket = { onset: attack.onset, measureNumber: attack.measureNumber, attacks: [] };
+        bucket = { onset: attack.onset, stepIndex: stepByOnsetKey.get(attack.onsetKey) ?? 0, measureNumber: attack.measureNumber, attacks: [] };
         batchesByKey.set(attack.onsetKey, bucket);
       }
       bucket.attacks.push(planned);
@@ -575,6 +590,7 @@ export function prepareRoadPlan(
       : [];
     return {
       batchIndex,
+      stepIndex: bucket.stepIndex,
       onset: bucket.onset,
       onsetKey,
       measureNumber: bucket.measureNumber,
@@ -764,9 +780,17 @@ export function applyResolvedBatch(
   for (const attack of batch.attacks) {
     const mainMidi = resolved.get(attack.eventId)!;
     overlay.set(attack.eventId, mainMidi);
+    const colon = attack.eventId.indexOf(':');
+    const rawId = colon > 0 ? attack.eventId.slice(colon + 1) : attack.eventId;
+    if (!overlay.has(rawId)) overlay.set(rawId, mainMidi);
+    if (batch.stepIndex !== undefined) overlay.set(realizationStepKey(batch.stepIndex, rawId), mainMidi);
     lastMainByVoice.set(voiceKey(attack.staffId, attack.voiceIndex), mainMidi);
     for (const continuationId of tieChains.get(attack.eventId) ?? []) {
       overlay.set(continuationId, mainMidi);
+      const cColon = continuationId.indexOf(':');
+      const rawContId = cColon > 0 ? continuationId.slice(cColon + 1) : continuationId;
+      if (!overlay.has(rawContId)) overlay.set(rawContId, mainMidi);
+      if (batch.stepIndex !== undefined) overlay.set(realizationStepKey(batch.stepIndex, rawContId), mainMidi);
     }
     notes.push({ staffId: attack.staffId, voiceIndex: attack.voiceIndex, mainMidi });
     if (resolvedPerformance) {

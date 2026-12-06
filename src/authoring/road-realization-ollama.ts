@@ -870,11 +870,12 @@ function groupBatchesIntoMeasureChunks(batches: readonly OnsetBatch[], maxQuesti
   const chunks: MeasureChunk[] = [];
   let current: OnsetBatch[] = [];
   let currentMeasure = '';
+  let currentStep: number | undefined;
   let currentAttacks = 0;
 
   for (const batch of batches) {
     const batchAttacks = batch.attacks.length;
-    const measureChanged = current.length > 0 && batch.measureNumber !== currentMeasure;
+    const measureChanged = current.length > 0 && (batch.stepIndex !== currentStep || batch.measureNumber !== currentMeasure);
     const wouldOverflow = current.length > 0 && currentAttacks + batchAttacks > maxQuestions;
     if (measureChanged || wouldOverflow) {
       chunks.push({ measureNumber: currentMeasure, batches: current });
@@ -883,6 +884,7 @@ function groupBatchesIntoMeasureChunks(batches: readonly OnsetBatch[], maxQuesti
     }
     current.push(batch);
     currentMeasure = batch.measureNumber;
+    currentStep = batch.stepIndex;
     currentAttacks += batchAttacks;
   }
   if (current.length > 0) {

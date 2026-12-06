@@ -2,10 +2,11 @@ import {
   add, durationTime, meterTime, multiply, parseDuration, parseMeter,
   parsePitch, rational, validateClef, validateKey, validatePitchDirection, validateScore,
   parseHarmonyInterval, validateArticulationType, validateOrnamentType,
+  NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses,
 } from '../model/index.js';
 import type {
-  Annotation, Clef, Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational,
-  Score, Staff, StaffNotation, Tuplet, Voice,
+  Annotation, Clef, Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent,
+  NavigationJump, NavigationMarker, Rational, Score, Staff, StaffNotation, Tuplet, Voice,
 } from '../model/types.js';
 import { isKnownAttribute, MUSIC_ATTRIBUTES } from './attributes.js';
 
@@ -413,12 +414,54 @@ class Reader {
         else if (tag !== 'music-meter') this.unexpected(child, element, id);
       }
     } else voices = [this.voice(element, context, annotations, id, true, children.filter(child => tagOf(child) !== 'music-meter'))];
+    const endBar = this.choice(element, 'end-bar', ['single', 'double', 'final', 'repeat-end', 'none'], 'single', id);
+    let repeatCount: number | undefined;
+    const rawRepeatCount = element.getAttribute('repeat-count');
+    if (rawRepeatCount !== null) {
+      const trimmed = rawRepeatCount.trim();
+      if (!/^\d+$/.test(trimmed)) {
+        this.problem(element, 'invalid-repeat-count', 'Attribute "repeat-count" must be a whole number from 1 to 99.', id);
+      } else {
+        const parsed = Number(trimmed);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 99) {
+          this.problem(element, 'invalid-repeat-count', 'Attribute "repeat-count" must be a whole number from 1 to 99.', id);
+        } else {
+          repeatCount = parsed;
+        }
+      }
+    }
+    let ending: string | undefined;
+    const rawEnding = element.getAttribute('ending');
+    if (rawEnding !== null) {
+      const trimmed = rawEnding.trim();
+      if (!parseEndingPasses(trimmed)) {
+        this.problem(element, 'invalid-ending', 'Attribute "ending" must list positive pass numbers such as "1", "2", or "1, 2".', id);
+      } else {
+        ending = trimmed;
+      }
+    }
+    let navMarker: NavigationMarker | undefined;
+    if (element.hasAttribute('nav-marker')) {
+      const raw = (element.getAttribute('nav-marker') ?? '').trim().toLowerCase();
+      if ((NAVIGATION_MARKERS as readonly string[]).includes(raw)) navMarker = raw as NavigationMarker;
+      else this.problem(element, 'invalid-attribute', `Attribute "nav-marker" must be one of ${NAVIGATION_MARKERS.join(', ')}.`, id);
+    }
+    let navJump: NavigationJump | undefined;
+    if (element.hasAttribute('nav-jump')) {
+      const raw = (element.getAttribute('nav-jump') ?? '').trim().toLowerCase();
+      if ((NAVIGATION_JUMPS as readonly string[]).includes(raw)) navJump = raw as NavigationJump;
+      else this.problem(element, 'invalid-attribute', `Attribute "nav-jump" must be one of ${NAVIGATION_JUMPS.join(', ')}.`, id);
+    }
     const measure: Measure = {
       id, number: element.getAttribute('number') ?? String(defaultNumber), ...context, voices, annotations,
       breakBefore: this.choice(element, 'break-before', ['auto', 'line', 'page'], 'auto', id),
       keepWithNext: this.boolean(element, 'keep-with-next', id),
-      endBar: this.choice(element, 'end-bar', ['single', 'double', 'final', 'repeat-end', 'none'], 'single', id),
+      endBar,
       repeatStart: this.boolean(element, 'repeat-start', id),
+      ...(repeatCount !== undefined ? { repeatCount } : {}),
+      ...(ending !== undefined ? { ending } : {}),
+      ...(navMarker !== undefined ? { navMarker } : {}),
+      ...(navJump !== undefined ? { navJump } : {}),
       pickup: this.boolean(element, 'pickup', id), incomplete: this.boolean(element, 'incomplete', id),
     };
     return { measure, context };
