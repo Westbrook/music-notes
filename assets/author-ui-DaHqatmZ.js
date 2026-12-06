@@ -1,4 +1,4 @@
-import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js";import{b as e,p as ne,a as Ie,f as be,S as Oe}from"./button-content-BGCRFLPF.js";import{p as Le,a as xe,b as Se,c as He,d as We,e as p,f as Be,g as je,h as ze,i as s,j as ie,k as d,l as Ce,m as h,n as v,o as r,q as qe,r as Ae,s as ve,t as Qe,u as Ke,v as Ge,w as Re,x as c,y as N,z as Ve,A as Ye,B as g,C as Ze,D as t,E as $,F as k,G as x,H as S,I as C,J as q,K as A,L as R,M as y,N as T,O as j,P as Je,Q as Te,R as se,S as Xe,T as _e,U as et,V as tt,W as Pe,X as b,Y as le,Z as Ne,_ as I,$ as at,a0 as re,a1 as M,a2 as ot,a3 as nt,a4 as it,a5 as st,a6 as lt,a7 as Ee,a8 as U,a9 as F,aa as rt,ab as ct,ac as dt,ad as me,ae as ut,af as pt,ag as ht,ah as bt,ai as vt,aj as J,ak as X,al as De,am as Z,an as z,ao as Q,ap as E,aq as K,ar as D,as as G,at as V,au as Y,av as mt,aw as ft,ax as gt,ay as yt,az as wt,aA as $t}from"./offline-status-BosWdXXn.js";const H=class H extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return a`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};H.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},H.styles=w`
+import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js";import{b as e,p as ne,a as Ie,f as be,S as Oe}from"./button-content-DHH3C5Dp.js";import{p as Le,a as xe,b as Se,c as He,d as We,e as p,f as Be,g as je,h as ze,i as s,j as ie,k as d,l as Ce,m as h,n as v,o as r,q as qe,r as Ae,s as ve,t as Qe,u as Ke,v as Ge,w as Re,x as c,y as N,z as Ve,A as Ye,B as g,C as Ze,D as t,E as $,F as k,G as x,H as S,I as C,J as q,K as A,L as R,M as y,N as T,O as j,P as Je,Q as Te,R as se,S as Xe,T as _e,U as et,V as tt,W as Pe,X as b,Y as le,Z as Ne,_ as I,$ as at,a0 as re,a1 as M,a2 as ot,a3 as nt,a4 as it,a5 as st,a6 as lt,a7 as Ee,a8 as F,a9 as U,aa as rt,ab as ct,ac as dt,ad as me,ae as ut,af as pt,ag as ht,ah as bt,ai as vt,aj as J,ak as X,al as De,am as Z,an as z,ao as Q,ap as E,aq as K,ar as D,as as G,at as V,au as Y,av as mt,aw as ft,ax as gt,ay as yt,az as wt,aA as $t}from"./offline-status-PSbu6X-C.js";const H=class H extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return a`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};H.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},H.styles=w`
     :host {
       box-sizing: border-box;
       display: grid;
@@ -376,7 +376,7 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
     ${P(i.measure.annotations,n=>n.id,n=>a`
       <en-button variant="secondary" data-source-id=${n.id}>${e(n.kind==="dynamics"?Re:n.kind==="tempo"?c:N,`${n.kind}: ${n.text||n.bpm} · at ${be(n.onset)}`,{layout:"inline"})}</en-button>
     `)}
-  `}function ce(i){if(!i.isConnected)return null;const o=i.getRootNode();return"host"in o&&ce(o.host)!==o.host?null:o.activeElement??null}function Ue(i){const o=ce(i);return o&&i.contains(o)&&o.dataset.sourceId?{element:o,sourceId:o.dataset.sourceId}:void 0}function Fe(i,o,n){if(!o||!i.isConnected)return;if(i.contains(o.element)){ce(i)!==o.element&&o.element.focus({preventScroll:!0});return}([...i.querySelectorAll("en-button[data-source-id], button[data-source-id]")].find(l=>l.dataset.sourceId===o.sourceId)??i.querySelector("en-button, button")??n)?.focus({preventScroll:!0})}const B=class B extends m{constructor(){super(...arguments),this.navigationLabel=fe,this.navigate=o=>{const u=o.composedPath().find(l=>l instanceof Element&&(l.localName==="en-button"||l.localName==="button")&&this.renderRoot.contains(l))?.dataset.sourceId;u&&this.dispatchEvent(new CustomEvent("navigate-request",{bubbles:!0,composed:!0,detail:{sourceId:u,shiftKey:o.shiftKey===!0,metaKey:o.metaKey===!0,ctrlKey:o.ctrlKey===!0,altKey:o.altKey===!0}}))}}renderState(o,n){this.fallbackFocus=n,this.state=o,this.requestUpdate(),this.performUpdate()}willUpdate(){this.focused=Ue(this.renderRoot)}updated(){for(const o of this.renderRoot.querySelectorAll("en-button"))o.performUpdate?.();Fe(this.renderRoot,this.focused,this.fallbackFocus??this.renderRoot.querySelector("nav")??void 0),this.focused=void 0}render(){return a`<nav role="navigation" aria-label=${this.navigationLabel||fe}
+  `}function ce(i){if(!i.isConnected)return null;const o=i.getRootNode();return"host"in o&&ce(o.host)!==o.host?null:o.activeElement??null}function Fe(i){const o=ce(i);return o&&i.contains(o)&&o.dataset.sourceId?{element:o,sourceId:o.dataset.sourceId}:void 0}function Ue(i,o,n){if(!o||!i.isConnected)return;if(i.contains(o.element)){ce(i)!==o.element&&o.element.focus({preventScroll:!0});return}([...i.querySelectorAll("en-button[data-source-id], button[data-source-id]")].find(l=>l.dataset.sourceId===o.sourceId)??i.querySelector("en-button, button")??n)?.focus({preventScroll:!0})}const B=class B extends m{constructor(){super(...arguments),this.navigationLabel=fe,this.navigate=o=>{const u=o.composedPath().find(l=>l instanceof Element&&(l.localName==="en-button"||l.localName==="button")&&this.renderRoot.contains(l))?.dataset.sourceId;u&&this.dispatchEvent(new CustomEvent("navigate-request",{bubbles:!0,composed:!0,detail:{sourceId:u,shiftKey:o.shiftKey===!0,metaKey:o.metaKey===!0,ctrlKey:o.ctrlKey===!0,altKey:o.altKey===!0}}))}}renderState(o,n){this.fallbackFocus=n,this.state=o,this.requestUpdate(),this.performUpdate()}willUpdate(){this.focused=Fe(this.renderRoot)}updated(){for(const o of this.renderRoot.querySelectorAll("en-button"))o.performUpdate?.();Ue(this.renderRoot,this.focused,this.fallbackFocus??this.renderRoot.querySelector("nav")??void 0),this.focused=void 0}render(){return a`<nav role="navigation" aria-label=${this.navigationLabel||fe}
       tabindex="-1" @click=${this.navigate}>${this.state?Me(this.state):$e}</nav>`}};B.properties={state:{attribute:!1},navigationLabel:{attribute:"aria-label"}},B.styles=w`
     :host {
       display: block;
@@ -452,7 +452,7 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
         outline: var(--music-ui-focus-width) dashed Highlight;
       }
     }
-  `;let O=B;customElements.get("music-event-navigator")||customElements.define("music-event-navigator",O);const ge=new WeakSet;function _t(i,o,n){if(i instanceof O){i.renderState(o,n);return}const u=Ue(i);ge.has(i)||(i.replaceChildren(),ge.add(i)),ke(Me(o),i);for(const l of i.querySelectorAll("en-button"))l.performUpdate?.();Fe(i,u,n)}const ue=class ue extends m{constructor(){super(...arguments),this.onScroll=o=>{const n=o.composedPath()[0];!this.isConnected||!(n instanceof HTMLElement)||this.dispatchEvent(new CustomEvent("notation-viewport-change",{bubbles:!0,composed:!0,detail:{scroller:n,layout:this.surface?.getLayoutGeometry()}}))}}mount(){this.performUpdate()}get scoreMount(){return this.mount(),this.renderRoot.querySelector(".score-mount")}get overlayMount(){return this.mount(),this.renderRoot.querySelector(".author-overlays")}get previewMount(){return this.mount(),this.renderRoot.querySelector(".gesture-overlays")}get surface(){return this.scoreMount.querySelector("music-system,music-staff,music-measure")??void 0}getNativeControlBounds(){return this.isConnected?(this.mount(),[...this.renderRoot.querySelectorAll("slot")].flatMap(o=>o.assignedElements({flatten:!0})).filter(o=>o instanceof HTMLElement&&o.getClientRects().length>0).map(o=>o.getBoundingClientRect()).filter(o=>o.width>0&&o.height>0)):[]}render(){return a`
+  `;let O=B;customElements.get("music-event-navigator")||customElements.define("music-event-navigator",O);const ge=new WeakSet;function _t(i,o,n){if(i instanceof O){i.renderState(o,n);return}const u=Fe(i);ge.has(i)||(i.replaceChildren(),ge.add(i)),ke(Me(o),i);for(const l of i.querySelectorAll("en-button"))l.performUpdate?.();Ue(i,u,n)}const ue=class ue extends m{constructor(){super(...arguments),this.onScroll=o=>{const n=o.composedPath()[0];!this.isConnected||!(n instanceof HTMLElement)||this.dispatchEvent(new CustomEvent("notation-viewport-change",{bubbles:!0,composed:!0,detail:{scroller:n,layout:this.surface?.getLayoutGeometry()}}))}}mount(){this.performUpdate()}get scoreMount(){return this.mount(),this.renderRoot.querySelector(".score-mount")}get overlayMount(){return this.mount(),this.renderRoot.querySelector(".author-overlays")}get previewMount(){return this.mount(),this.renderRoot.querySelector(".gesture-overlays")}get surface(){return this.scoreMount.querySelector("music-system,music-staff,music-measure")??void 0}getNativeControlBounds(){return this.isConnected?(this.mount(),[...this.renderRoot.querySelectorAll("slot")].flatMap(o=>o.assignedElements({flatten:!0})).filter(o=>o instanceof HTMLElement&&o.getClientRects().length>0).map(o=>o.getBoundingClientRect()).filter(o=>o.width>0&&o.height>0)):[]}render(){return a`
       <slot name="actions" part="actions" data-author-input="native"></slot>
       <div class="score-mount" part="score" @scroll=${this.onScroll}></div>
       <div class="author-overlays" part="selection" aria-hidden="true"></div>
@@ -875,6 +875,38 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
             <option value="none">None</option>
           </select>
         </label>
+        <label class="field" for="measure-repeat-count">Repeats at barline
+          <input id="measure-repeat-count" name="measure-repeat-count" type="number" min="1" max="99" step="1" value="1" title="Number of times to repeat (1 = play twice; 2 = 2×, plays 3 times)">
+        </label>
+        <label class="field" for="measure-ending">Ending bracket
+          <input id="measure-ending" name="measure-ending" type="text" value="" placeholder="1, 2, or 1, 2" list="measure-ending-presets" autocomplete="off">
+          <datalist id="measure-ending-presets">
+            <option value="1"></option>
+            <option value="2"></option>
+            <option value="1, 2"></option>
+            <option value="3"></option>
+          </datalist>
+        </label>
+        <label class="field" for="measure-nav-marker">Start marker<select id="measure-nav-marker" name="measure-nav-marker" class="author-select">
+            <button type="button"><selectedcontent></selectedcontent></button>
+            <option value="">None</option>
+            <option value="segno">Segno (𝄋)</option>
+            <option value="coda">Coda (𝄌)</option>
+          </select>
+        </label>
+        <label class="field" for="measure-nav-jump">Jump / ending<select id="measure-nav-jump" name="measure-nav-jump" class="author-select">
+            <button type="button"><selectedcontent></selectedcontent></button>
+            <option value="">None</option>
+            <option value="fine">Fine</option>
+            <option value="to-coda">To Coda</option>
+            <option value="dc">D.C.</option>
+            <option value="dc-al-fine">D.C. al Fine</option>
+            <option value="dc-al-coda">D.C. al Coda</option>
+            <option value="ds">D.S.</option>
+            <option value="ds-al-fine">D.S. al Fine</option>
+            <option value="ds-al-coda">D.S. al Coda</option>
+          </select>
+        </label>
       </div>
       <div class="check-row">
         <label class="check-field" for="measure-pickup">
@@ -991,9 +1023,9 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
                   <en-button id="selection-mark-edit" class="selection-action" variant="secondary" hidden>${e(N,a`<span data-control-label>Edit mark</span>`)}</en-button>
                   <div class="selection-direct-choices">
                     <div id="selection-road-directions" class="selection-shortcuts" role="radiogroup" aria-label="Relative pitch direction" hidden>
-                      <button id="selection-higher" type="button" role="radio" aria-checked="false" tabindex="-1">${e(U,"Higher")}</button>
+                      <button id="selection-higher" type="button" role="radio" aria-checked="false" tabindex="-1">${e(F,"Higher")}</button>
                       <button id="selection-same" type="button" role="radio" aria-checked="false" tabindex="-1">${e(d,"Same")}</button>
-                      <button id="selection-lower" type="button" role="radio" aria-checked="false" tabindex="-1">${e(F,"Lower")}</button>
+                      <button id="selection-lower" type="button" role="radio" aria-checked="false" tabindex="-1">${e(U,"Lower")}</button>
                     </div>
                   </div>
                 </div>
@@ -1178,7 +1210,7 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
         </details>
       </div>
     </section>
-  `}function Ut(){return a`
+  `}function Ft(){return a`
     <section id="score-setup" class="surface-popover score-setup nonprinting" popover="auto" aria-labelledby="score-setup-heading">
       <div class="popover-heading">
         <h2 id="score-setup-heading">Score setup</h2>
@@ -1249,7 +1281,7 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
         </section>
       </div>
     </section>
-  `}function Ft(){return a`
+  `}function Ut(){return a`
     <section id="source-panel" class="surface-popover source-panel nonprinting" popover="auto" aria-labelledby="source-heading">
       <music-panel-frame>
         <div slot="header" class="popover-heading">
@@ -1334,9 +1366,9 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
         <p id="entry-placement-help" class="field-help">Choose a value, then point at the staff to place a single pitched note or an ordinary rest. Rest placement also works on rhythm and 3 roads staves. Insert here or Enter uses the exact writing destination; a full-measure rest remains an explicit whole-voice choice.</p>
         <label id="direction-field" class="field inline-road-direction" for="event-direction" hidden>Pitch direction<select id="event-direction" name="event-direction" class="author-select" aria-describedby="direction-help">
             <button type="button"><selectedcontent></selectedcontent></button>
-            ${t({value:"higher",label:"Higher (top)",icon:U})}
+            ${t({value:"higher",label:"Higher (top)",icon:F})}
             ${t({value:"same",label:"Same (middle)",icon:d,selected:!0})}
-            ${t({value:"lower",label:"Lower (bottom)",icon:F})}
+            ${t({value:"lower",label:"Lower (bottom)",icon:U})}
             ${y("same")}
           </select>
         </label>
@@ -1462,9 +1494,9 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
       </div>
       <div class="popover-body">
         <div class="entry-direction-choices" role="group" aria-label="Choose a relative pitch direction">
-          <en-button id="entry-direction-higher" aria-pressed="false" data-direction="higher" variant="secondary">${e(U,"Higher (top)")}</en-button>
+          <en-button id="entry-direction-higher" aria-pressed="false" data-direction="higher" variant="secondary">${e(F,"Higher (top)")}</en-button>
           <en-button id="entry-direction-same" aria-pressed="true" data-direction="same" variant="secondary">${e(d,"Same (middle)")}</en-button>
-          <en-button id="entry-direction-lower" aria-pressed="false" data-direction="lower" variant="secondary">${e(F,"Lower (bottom)")}</en-button>
+          <en-button id="entry-direction-lower" aria-pressed="false" data-direction="lower" variant="secondary">${e(U,"Lower (bottom)")}</en-button>
         </div>
         <p class="field-help">Relative to the previous main pitch in this voice, including across rests and barlines. A tied continuation stays Same.</p>
         <en-button id="entry-direction-options" class="quiet-button" variant="ghost" popovertarget="entry-settings">${e(M,"Other note options…")}</en-button>
@@ -1565,9 +1597,9 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
           <label id="selection-direction-field" class="field" for="selection-direction">Relative pitch direction<select id="selection-direction" name="selection-direction" class="author-select" aria-describedby="selection-pitch-help">
               <button type="button"><selectedcontent></selectedcontent></button>
               <option value="">Mixed</option>
-              ${t({value:"higher",label:"Higher (top)",icon:U})}
+              ${t({value:"higher",label:"Higher (top)",icon:F})}
               ${t({value:"same",label:"Same (middle)",icon:d})}
-              ${t({value:"lower",label:"Lower (bottom)",icon:F})}
+              ${t({value:"lower",label:"Lower (bottom)",icon:U})}
             </select>
           </label>
         </div>
@@ -1671,9 +1703,9 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
         <p id="note-editor-context" class="note-editor-context">Select a note on the staff.</p>
         <label id="note-direction-field" class="field" for="note-direction" hidden>Pitch direction<select id="note-direction" name="note-direction" class="author-select" aria-describedby="note-direction-help">
             <button type="button"><selectedcontent></selectedcontent></button>
-            ${t({value:"higher",label:"Higher (top)",icon:U})}
+            ${t({value:"higher",label:"Higher (top)",icon:F})}
             ${t({value:"same",label:"Same (middle)",icon:d,selected:!0})}
-            ${t({value:"lower",label:"Lower (bottom)",icon:F})}
+            ${t({value:"lower",label:"Lower (bottom)",icon:U})}
             ${y("same")}
           </select>
         </label>
@@ -1827,8 +1859,8 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
     ${Ot()}
     ${Lt()}
     ${Ht()}
-    ${Ut()}
     ${Ft()}
+    ${Ut()}
     ${Wt()}
     ${Bt()}
     ${jt()}
