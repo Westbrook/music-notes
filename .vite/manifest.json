@@ -1,6 +1,6 @@
 {
-  "_author-ui-B7dQSan_.js": {
-    "file": "assets/author-ui-B7dQSan_.js",
+  "_author-ui-d1cbyHIj.js": {
+    "file": "assets/author-ui-d1cbyHIj.js",
     "name": "author-ui",
     "imports": [
       "_ui-runtime-DY32O9VD.js",
@@ -11,18 +11,18 @@
       "src/authoring/view-router.ts"
     ]
   },
-  "_bootstrap-BTl9E976.css": {
-    "file": "assets/bootstrap-BTl9E976.css",
-    "src": "_bootstrap-BTl9E976.css"
+  "_bootstrap-4GLzqiDd.css": {
+    "file": "assets/bootstrap-4GLzqiDd.css",
+    "src": "_bootstrap-4GLzqiDd.css"
   },
-  "_bootstrap-gpYHMZfJ.js": {
-    "file": "assets/bootstrap-gpYHMZfJ.js",
+  "_bootstrap-fxkGPYTs.js": {
+    "file": "assets/bootstrap-fxkGPYTs.js",
     "name": "bootstrap",
     "imports": [
       "_button-content-GKWRFf86.js",
       "_offline-status-CtGp1P4H.js",
       "_readonly-signal-Bszd2-Ac.js",
-      "_author-ui-B7dQSan_.js",
+      "_author-ui-d1cbyHIj.js",
       "src/authoring/view-router.ts",
       "_ui-runtime-DY32O9VD.js",
       "_semantics-WGsiCKTn.js"
@@ -33,7 +33,7 @@
       "src/authoring/listen-controller.ts"
     ],
     "css": [
-      "assets/bootstrap-BTl9E976.css"
+      "assets/bootstrap-4GLzqiDd.css"
     ]
   },
   "_button-content-CB62cQHJ.css": {
@@ -108,17 +108,17 @@
     ]
   },
   "src/authoring/listen-controller.ts": {
-    "file": "assets/listen-controller-DaG10y0e.js",
+    "file": "assets/listen-controller-Xv0fmzvP.js",
     "name": "listen-controller",
     "src": "src/authoring/listen-controller.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_bootstrap-gpYHMZfJ.js",
+      "_bootstrap-fxkGPYTs.js",
       "_button-content-GKWRFf86.js",
       "_ui-runtime-DY32O9VD.js",
       "_offline-status-CtGp1P4H.js",
       "_option-paint-8FhMeUJ1.js",
-      "_author-ui-B7dQSan_.js",
+      "_author-ui-d1cbyHIj.js",
       "_readonly-signal-Bszd2-Ac.js",
       "src/authoring/view-router.ts",
       "_semantics-WGsiCKTn.js",
@@ -138,7 +138,7 @@
     ]
   },
   "src/authoring/view-router.ts": {
-    "file": "assets/view-router-CfGMsRej.js",
+    "file": "assets/view-router-CJZFpTyc.js",
     "name": "view-router",
     "src": "src/authoring/view-router.ts",
     "isDynamicEntry": true,
