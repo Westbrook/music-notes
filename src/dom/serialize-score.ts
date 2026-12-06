@@ -147,6 +147,7 @@ export function serializeScore(score: Score): string {
     const pitched = (staff.notation ?? 'pitched') === 'pitched';
     open(1, 'music-staff', [
       ['id', claim(staff.id)], ['label', staff.label || undefined], ['notation', staff.notation],
+      ['instrument', staff.instrument],
       ['clef', pitched && staff.clef !== 'treble' ? staff.clef : undefined],
       ['key', pitched && staff.key !== 'C' ? staff.key : undefined],
     ]);

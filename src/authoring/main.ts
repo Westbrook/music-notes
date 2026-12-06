@@ -20,14 +20,13 @@ import { directionLabel, eventLabel, markingLabel } from './event-label.js';
 import { MusicSurface } from '../components/music-surface.js';
 import type { NotationSelectionDetail } from '../components/music-surface.js';
 import { add, compare, formatRational, meterTime, parsePitch, pitchText, rational, subtract } from '../model/index.js';
-import type { Annotation, Clef, Diagnostic, Duration, EventMarking, Measure, MusicEvent, PitchDirection, Staff, StaffNotation, Tuplet, Voice } from '../model/types.js';
+import type { Annotation, Clef, Diagnostic, Duration, EventMarking, InstrumentId, Measure, MusicEvent, PitchDirection, Staff, StaffNotation, Tuplet, Voice } from '../model/types.js';
 import { serializeScore } from '../dom/index.js';
 import { applyCommand } from './commands.js';
 import { EditorSession } from './editor.js';
 import { copyMusic, MUSIC_CLIPBOARD_TYPE } from './music-clipboard.js';
-import { createProject, defaultLayout, getProjectNotices, importProject, serializeProject } from './project.js';
+import { createProject, defaultLayout, getProjectNotices, getSourceHtml, importProject, serializeProject } from './project.js';
 import { buildProjection } from './projection.js';
-import { renderPageView, updatePagePreflight, setPagePreflightMessage } from './page-view.js';
 import type { PageViewResult } from './page-view.js';
 import { RecoveryStore } from './storage.js';
 import { createTemplate } from './templates.js';
@@ -1636,7 +1635,7 @@ export class AuthorWorkspace {
     for (const id of ['project-title', 'project-composer', 'project-subtitle']) this.on(id, 'input', () => {
       this.metadataDirty = true;
       document.body.dataset.authorPrintReady = 'false';
-      if (this.mode === 'pages') setPagePreflightMessage(this.el('page-preflight'), 'Updating composition details. Printing waits for the new pages.');
+      if (this.mode === 'pages') this.pageViewModule?.setPagePreflightMessage(this.el('page-preflight'), 'Updating composition details. Printing waits for the new pages.');
       clearTimeout(this.metadataTimer); this.metadataTimer = setTimeout(() => { void this.run(() => this.commitMetadata()); }, 350);
     });
     this.on('new-project', 'click', async () => {
@@ -1838,7 +1837,8 @@ export class AuthorWorkspace {
     this.on('staff-notation', 'change', () => this.syncStaffNotation());
     this.on('apply-staff', 'click', () => this.applyInspector('staff', draft => {
       const notation = this.value('staff-notation') as StaffNotation;
-      this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation });
+      const instrument = this.value('staff-instrument') as InstrumentId | '';
+      this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation, instrument });
       if (this.entryMode && this.cursor.staffId === draft.targetId && !entryKinds[notation].includes(this.value('event-kind'))) {
         this.setValue('event-kind', defaultEntryKind[notation]);
         this.check('event-rhythmic', false);
@@ -1848,8 +1848,9 @@ export class AuthorWorkspace {
     }));
     this.on('add-staff', 'click', () => this.applyInspector('staff', () => {
       const notation = this.value('staff-notation') as StaffNotation;
+      const instrument = this.value('staff-instrument') as InstrumentId | '';
       this.execute({ type: 'add-staff', label: this.value('staff-label').trim() || 'New staff',
-        clef: this.value('staff-clef') as Clef, notation,
+        clef: this.value('staff-clef') as Clef, notation, instrument,
         ...(notation === 'pitched' ? { key: this.value('staff-key').trim() } : {}) });
     }, true));
     for (const id of ['range-start', 'range-end']) this.on(id, 'change', () => {
@@ -2269,13 +2270,21 @@ export class AuthorWorkspace {
   }
   private editPart(update: boolean): void {
     this.applyInspector('part', draft => {
-      const label = this.value('part-label').trim(); const staffIds = this.checkedValues('part-staves');
+      const label = this.value('part-label').trim(), staffIds = this.checkedValues('part-staves');
+      const instrument = (this.value('part-instrument') || '') as InstrumentId | '';
       if (!label || !staffIds.length) throw new Error('Name the part and choose at least one staff.');
       if (update && draft.context.creating) throw new Error('Choose an existing part to update.');
       const id = update ? draft.targetId : `part-${crypto.randomUUID()}`;
       this.session.update(update ? 'Update part' : 'Create part', project => {
-        if (update) { const part = project.parts.find(part => part.id === id)!; part.label = label; part.staffIds = staffIds; }
-        else { project.parts.push({ id, label, staffIds }); project.layouts[id] = defaultLayout(); }
+        const part = update ? project.parts.find(item => item.id === id)! : (project.layouts[id] = defaultLayout(), { id, label, staffIds });
+        part.label = label; part.staffIds = staffIds;
+        if (instrument) part.instrument = instrument; else delete part.instrument;
+        if (!update) project.parts.push(part);
+        const clone = this.session.source.cloneNode(true) as Element;
+        for (const el of clone.localName === 'music-staff' ? [clone] : [...clone.querySelectorAll('music-staff')]) {
+          if (staffIds.includes(el.id)) instrument ? el.setAttribute('instrument', instrument) : el.removeAttribute('instrument');
+        }
+        project.sourceHtml = getSourceHtml(clone);
       });
       this.partId = id; this.syncPanels(false); this.requestRender();
     }, !update);
@@ -2594,12 +2603,18 @@ export class AuthorWorkspace {
       document.body.dataset.renderState = 'error'; this.showError(error);
     }).finally(() => { if (generation === this.renderGeneration) document.body.dataset.authorReady = 'true'; });
   }
+  private pageViewModule?: typeof import('./page-view.js');
+  private async loadPageView(): Promise<typeof import('./page-view.js')> {
+    return this.pageViewModule ??= await import('./page-view.js');
+  }
   private async render(generation: number): Promise<void> {
     const project = this.session.project; const mode = this.mode;
     // Pending source text changes recovery state, not the accepted music being
     // rendered. Accepted musical/metadata changes always create a new generation.
     const current = () => !this.disposed && generation === this.renderGeneration;
     if (mode === 'pages') {
+      const { renderPageView } = await this.loadPageView();
+      if (!current()) return;
       const result = await renderPageView(this.el('page-host'), project, this.partId, current);
       if (!current()) return;
       this.pageView = result; this.pageViewRevision = this.session.revision;
@@ -2858,8 +2873,8 @@ export class AuthorWorkspace {
       && this.pageViewPartId === this.partId && document.body.dataset.renderState === 'ready';
   }
   private refreshPreflight(): boolean {
-    if (!this.currentPageView()) { document.body.dataset.authorPrintReady = 'false'; return false; }
-    return updatePagePreflight(this.el('page-host'), this.el('page-preflight'), this.session.project, this.pageView!, this.checked('print-draft'), this.checked('ack-layout-warnings'));
+    if (!this.currentPageView() || !this.pageViewModule) { document.body.dataset.authorPrintReady = 'false'; return false; }
+    return this.pageViewModule.updatePagePreflight(this.el('page-host'), this.el('page-preflight'), this.session.project, this.pageView!, this.checked('print-draft'), this.checked('ack-layout-warnings'));
   }
   private renderTurnOptions(): void {
     const pages = this.pageView?.plan.pages ?? [];

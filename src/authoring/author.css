@@ -214,7 +214,8 @@ select > button { display: none; }
 .document-menu-heading h2 { font-size: 1.4rem; }
 .document-menu-close { min-height: 32px; padding: 6px 8px; font-size: 0.75rem; }
 .document-menu-content { display: grid; gap: 10px; }
-.document-menu-content > en-button::part(control) { text-align: start; }
+.document-menu-content > en-button { width: 100%; }
+.document-menu-content > en-button::part(control) { width: 100%; justify-content: flex-start; text-align: start; }
 .document-menu-trigger[data-surface-target], .document-menu-close[data-surface-target] {
   display: inline-flex;
   align-items: center;
@@ -870,8 +871,10 @@ body[data-entry-mode="true"] #palette-more-slot #edit-selected-event { display: 
 .location-panel .cursor-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .location-panel .cursor-controls .field { min-width: 0; max-width: none; }
 .location-panel select { min-height: 44px; padding: 7px 8px; font-size: 0.8rem; }
-.entry-direction-choices { display: grid; grid-template-columns: repeat(3, minmax(var(--music-ui-control-size), 1fr)); }
-.entry-direction-choices > en-button::part(control) { min-height: var(--music-ui-control-size); }
+.entry-direction-choices { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(var(--music-ui-control-size), 1fr)); }
+.entry-direction-choices > en-button { width: 100%; }
+.entry-direction-choices > en-button::part(control) { width: 100%; justify-content: center; min-height: var(--music-ui-control-size); }
+#selection-direction-field { grid-column: 1 / -1; }
 
 /* Persistent choices share one treatment across the palette and choosers.
    Layout owners keep their column counts and any extra room for long labels. */

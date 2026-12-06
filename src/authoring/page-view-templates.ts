@@ -20,18 +20,25 @@ export interface PageViewTemplateData {
   readonly svgSystems: readonly SVGSVGElement[];
 }
 
+function printedPartLabel(label: string): string {
+  const stripped = label.replace(/\s*·\s*3 roads music$/i, '').trim();
+  return stripped.toLowerCase() === '3 roads music' ? '' : stripped;
+}
+
 function titleTemplate(metadata: PageMetadata, label: string, heightPx?: number): TemplateResult {
+  const part = printedPartLabel(label);
   return html`<div class="page-title" style=${styleMap({ height: heightPx === undefined ? undefined : `${heightPx}px` })}>
     <h1>${metadata.title || 'Untitled composition'}</h1>
     ${metadata.composer ? html`<p class="page-composer">${metadata.composer}</p>` : nothing}
     ${metadata.subtitle ? html`<p class="page-subtitle">${metadata.subtitle}</p>` : nothing}
-    <p class="page-part-label">${label}</p>
+    ${part ? html`<p class="page-part-label">${part}</p>` : nothing}
   </div>`;
 }
 
 function headerTemplate(metadata: PageMetadata, label: string, heightPx?: number): TemplateResult {
+  const part = printedPartLabel(label);
   return html`<div class="page-heading" style=${styleMap({ height: heightPx === undefined ? undefined : `${heightPx}px` })}>
-    <span>${metadata.title || 'Untitled composition'}</span><span>${label}</span>
+    <span>${metadata.title || 'Untitled composition'}</span><span>${part}</span>
   </div>`;
 }
 
@@ -66,8 +73,7 @@ export function physicalPagesTemplate(data: PageViewTemplateData, draft = false)
       '--paper-width': `${plan.widthMm}mm`, '--paper-height': `${plan.heightMm}mm`, '--page-margin': `${profile.marginMm}mm`,
     })}>
     <div class="page-content" style=${styleMap({ width: `${plan.contentWidthPx}px`, height: `${plan.contentHeightPx}px` })}>
-      ${headerTemplate(metadata, label, reservations.headerHeightPx)}
-      ${page.index === 0 ? titleTemplate(metadata, label, reservations.titleHeightPx) : nothing}
+      ${page.index === 0 ? titleTemplate(metadata, label, reservations.titleHeightPx) : headerTemplate(metadata, label, reservations.headerHeightPx)}
       <div class="page-systems">${page.systems.map((system, index) =>
         systemTemplate(system, index < page.systems.length - 1 ? reservations.systemGapPx : 0, data))}</div>
       ${footerTemplate(`${page.index + 1} / ${plan.pages.length}`, draft, reservations.footerHeightPx)}

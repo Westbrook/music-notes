@@ -20,7 +20,7 @@ describe('physical page dimensions', () => {
     expect(dimensions.contentWidthPx).toBeCloseTo(185.9 * CSS_PIXELS_PER_MM);
     expect(dimensions.contentHeightPx).toBeCloseTo(249.4 * CSS_PIXELS_PER_MM);
     expect(dimensions.engravingWidthPx).toBe(Math.floor(dimensions.contentWidthPx));
-    expect(dimensions.firstPageSystemHeightPx).toBeCloseTo(dimensions.contentHeightPx - 120);
+    expect(dimensions.firstPageSystemHeightPx).toBeCloseTo(dimensions.contentHeightPx - 96);
     expect(dimensions.laterPageSystemHeightPx).toBeCloseTo(dimensions.contentHeightPx - 48);
     expect(dimensions.issues).toEqual([]);
   });
@@ -77,7 +77,7 @@ describe('complete-system pagination', () => {
     const plan = planPages([system(0, 350), system(1, 350), system(2, 350)], profile());
     expect(plan.issues).toEqual([]);
     expect(plan.pages.map(page => page.systems.map(value => value.index))).toEqual([[0, 1], [2]]);
-    expect(plan.pages[0].usedHeight).toBe(120 + 350 + 16 + 350);
+    expect(plan.pages[0].usedHeight).toBe(96 + 350 + 16 + 350);
     expect(plan.pages[1].usedHeight).toBe(48 + 350);
   });
 
@@ -91,12 +91,12 @@ describe('complete-system pagination', () => {
     expect(plan.issues).toEqual([]);
   });
 
-  it('reserves title only on page one and running header/footer on every page', () => {
+  it('reserves title only on page one and running header on later pages', () => {
     const plan = planPages([system(0, 200), system(1, 600), system(2, 150)], profile(), {
       titleHeightPx: 100, headerHeightPx: 30, footerHeightPx: 40, systemGapPx: 10,
     });
     expect(plan.pages.map(page => page.systems.map(value => value.index))).toEqual([[0], [1, 2]]);
-    expect(plan.pages[0].usedHeight).toBe(100 + 30 + 40 + 200);
+    expect(plan.pages[0].usedHeight).toBe(100 + 40 + 200);
     expect(plan.pages[1].usedHeight).toBe(30 + 40 + 600 + 10 + 150);
   });
 
@@ -106,7 +106,7 @@ describe('complete-system pagination', () => {
     const plan = planPages([system(0, 180, { width }), system(1, 180, { width }), system(2, 180, { width })], settings);
     expect(plan.issues).toEqual([]);
     expect(plan.pages.map(page => page.systems.map(value => value.index))).toEqual([[0, 1], [2]]);
-    expect(plan.pages[0].usedHeight).toBe(120 + 360 + 16 + 360);
+    expect(plan.pages[0].usedHeight).toBe(96 + 360 + 16 + 360);
     expect(plan.pages[0].systems[0].height).toBe(180);
   });
 
@@ -115,7 +115,7 @@ describe('complete-system pagination', () => {
     const plan = planPages(input, profile());
     expect(plan.pages.map(page => page.systems.map(value => value.index))).toEqual([[0], [1]]);
     expect(plan.pages[0].systems[0]).toEqual(input[0]);
-    expect(plan.pages[0].usedHeight).toBe(1320);
+    expect(plan.pages[0].usedHeight).toBe(1296);
     expect(plan.issues).toHaveLength(1);
     expect(plan.issues[0]).toContain('too tall');
     expect(plan.issues[0]).toContain('not been split or shrunk');

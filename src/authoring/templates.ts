@@ -146,9 +146,9 @@ const templates: Record<TemplateId, TemplateDefinition> = {
   },
   piano: {
     title: 'Quiet Geometry',
-    parts: [{ id: 'piano', label: 'Piano', staffIds: ['piano-upper', 'piano-lower'] }],
+    parts: [{ id: 'piano', label: 'Piano', staffIds: ['piano-upper', 'piano-lower'], instrument: 'piano' }],
     html: `<music-system id="piano-score" label="Piano" bracket="brace" key="Dm" meter="4/4">
-  <music-staff id="piano-upper" label="Right hand" clef="treble">
+  <music-staff id="piano-upper" label="Right hand" instrument="piano" clef="treble">
     <music-measure id="piano-upper-m1">
       <music-tempo id="piano-tempo" marking="Spacious" bpm="72" beat="quarter"></music-tempo>
       <music-dynamics id="piano-dynamics" level="mp"></music-dynamics>
@@ -203,7 +203,7 @@ const templates: Record<TemplateId, TemplateDefinition> = {
       </music-voice>
     </music-measure>
   </music-staff>
-  <music-staff id="piano-lower" label="Left hand" clef="bass">
+  <music-staff id="piano-lower" label="Left hand" instrument="piano" clef="bass">
     <music-measure id="piano-lower-m1">
       <music-note id="piano-lower-m1-n1" pitch="D3" duration="half"></music-note>
       <music-note id="piano-lower-m1-n2" pitch="A2" duration="half"></music-note>

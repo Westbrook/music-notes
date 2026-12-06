@@ -2,7 +2,7 @@ import { phPencilSimple, phSlidersHorizontal } from '../ui/icons/phosphor.js';
 import { bravuraNoteQuarterUp, bravuraRestQuarter, bravuraNoteheadSlashHorizontalEnds, bravuraGClef, bravuraNoteheadSlashWhiteWhole, bravuraRestWholeLegerLine } from '../ui/icons/bravura.js';
 import { durationIcon, eventIcon, markingIcon } from '../ui/notation-icons.js';
 import { setControlLabel, setControlIcon } from '../ui/control-content.js';
-import { formatRational, harmonyIntervalText, pitchDescription, pitchText, validateAlteration } from '../model/index.js';
+import { formatRational, harmonyIntervalText, keyAlterations, pitchDescription, pitchText, validateAlteration } from '../model/index.js';
 import type { ArticulationType, Duration, EventMarking, MusicEvent, PitchDirection, Score, Step } from '../model/types.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
 import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
@@ -417,6 +417,12 @@ export class SelectionControls {
     this.listen('selection-note-octave', 'change', () => this.changePitch('octave', this.field('selection-note-octave').value));
     this.propertyField('selection-alteration', 'pitch', value => ({ property: 'alter', value: validateAlteration(Number(value)), ties: 'reject' }));
     this.listen('selection-direction', 'change', () => this.changeDirection(this.field('selection-direction').value as PitchDirection, 'pitch'));
+    for (const direction of ['higher', 'same', 'lower'] as const) {
+      this.listen(`selection-direction-${direction}`, 'click', () => this.changeDirection(direction, 'pitch'));
+    }
+    for (const [id, steps] of [['selection-stack-3rd', 2], ['selection-stack-5th', 4], ['selection-stack-8ve', 7]] as const) {
+      this.listen(id, 'click', () => this.stackChordInterval(steps, this.button(id)));
+    }
     this.propertyField('selection-shared-duration', 'shared', value => ({ property: 'duration', value: value as Duration }));
     this.propertyField('selection-shared-dots', 'shared', value => ({ property: 'dots', value: Number(value) }));
     this.propertyField('selection-stem', 'shared', value => ({ property: 'stem', value: value as EventInput['stem'] }));
@@ -742,6 +748,20 @@ export class SelectionControls {
     this.perform({ type: 'set-note-pitch', eventId: event.id, pitch, ties: 'reject' }, 'pitch');
   }
 
+  private stackChordInterval(diatonicSteps: 2 | 4 | 7, control: HTMLButtonElement): void {
+    const state = this.guard('pitch', control);
+    if (!state) return;
+    const reason = this.pitchReason(state);
+    if (reason) { this.fail(reason, 'pitch'); this.refresh(); return; }
+    const event = state.event!, base = event.pitches[0];
+    const idx = 'CDEFGAB'.indexOf(base.step) + diatonicSteps;
+    const step = 'CDEFGAB'[idx % 7] as Step;
+    const measure = state.score.staves.flatMap(s => s.measures).find(m => m.voices.some(v => v.events.some(e => e.id === event.id)));
+    const alter = diatonicSteps === 7 ? base.alter : (keyAlterations(measure?.key ?? 'C')[step] ?? 0);
+    this.perform({ type: 'toggle-chord-pitch', eventId: event.id, pitch: pitchText({ step, octave: base.octave + Math.floor(idx / 7), alter, display: base.display }), mode: 'add' }, 'pitch');
+    this.close();
+  }
+
   private perform(command: AuthorCommand, name?: SurfaceName): void {
     const before = binding(this.options.state());
     const active = this.scope.activeElement as HTMLElement | null;
@@ -947,10 +967,20 @@ export class SelectionControls {
       this.setButton(id, pitched, alterationReason);
       this.button(id).setAttribute('aria-pressed', String(pitched && event.pitches[0].alter === alter));
     }
+    this.el('selection-chord-stack').hidden = !pitched;
+    for (const id of ['selection-stack-3rd', 'selection-stack-5th', 'selection-stack-8ve']) {
+      this.setButton(id, pitched, pitchReason);
+    }
     this.setField('selection-alteration', event?.kind === 'note' && event.pitches.length === 1 ? String(event.pitches[0].alter) : '', alterationReason);
     this.setField('selection-direction', event?.kind === 'road' ? event.pitchDirection ?? '' : '', baseReason ?? roadReason(event, event?.pitchDirection ?? 'same'));
     for (const option of this.field('selection-direction').options) {
       option.disabled = option.value === '' || !!roadReason(event, option.value as PitchDirection);
+    }
+    for (const direction of ['higher', 'same', 'lower'] as const) {
+      const id = `selection-direction-${direction}`;
+      const reason = baseReason ?? roadReason(event, direction);
+      this.setButton(id, event?.kind === 'road', reason);
+      this.button(id).setAttribute('aria-pressed', String(event?.kind === 'road' && event.pitchDirection === direction));
     }
     this.el('selection-pitch-help').textContent = event?.kind === 'road'
       ? 'Higher, Same, and Lower refer to the previous main pitch in this voice, across rests and barlines. Tied continuations use Same. Written rhythm stays unchanged.'

@@ -75,8 +75,8 @@ export function pageDimensions(profile: LayoutProfile, options: PageReservations
   const footerHeightPx = reservation('footerHeightPx', 'Footer space');
   const systemGapPx = reservation('systemGapPx', 'Space between systems');
   const laterPageSystemHeightPx = Math.max(0, contentHeightPx - headerHeightPx - footerHeightPx);
-  const firstPageSystemHeightPx = Math.max(0, laterPageSystemHeightPx - titleHeightPx);
-  if (firstPageSystemHeightPx <= 0) issues.push('Title, header, and footer reservations leave no room for music on the first page.');
+  const firstPageSystemHeightPx = Math.max(0, contentHeightPx - titleHeightPx - footerHeightPx);
+  if (firstPageSystemHeightPx <= 0) issues.push('Title and footer reservations leave no room for music on the first page.');
   if (laterPageSystemHeightPx <= 0) issues.push('Header and footer reservations leave no room for music.');
   return {
     widthMm, heightMm, marginMm, contentWidthPx, contentHeightPx, engravingWidthPx, staffScale,
@@ -128,7 +128,7 @@ export function planPages(
     const index = result.pages.length;
     const page: PagePlan['pages'][number] = {
       index, systems: [],
-      usedHeight: dimensions.headerHeightPx + dimensions.footerHeightPx + (index === 0 ? dimensions.titleHeightPx : 0),
+      usedHeight: (index === 0 ? dimensions.titleHeightPx : dimensions.headerHeightPx) + dimensions.footerHeightPx,
     };
     result.pages.push(page);
     return page;

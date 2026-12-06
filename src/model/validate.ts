@@ -3,6 +3,7 @@ import { meterTime, parseMeter } from './meter.js';
 import { validatePitchDirection } from './notation.js';
 import { harmonyIntervalText, validateArticulationType, validateHarmonyInterval, validateOrnamentType } from './event-markings.js';
 import { isValidRepeatCount, NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses } from './navigation.js';
+import { INSTRUMENT_IDS } from './instruments.js';
 import { pitchText, validateClef, validateKey } from './pitch.js';
 import { add, compare, divide, equals, formatRational, multiply, rational } from './rational.js';
 import type { Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent, Rational, Score, Tuplet, Voice } from './types.js';
@@ -574,6 +575,7 @@ class ScoreValidator {
       const staffId = this.id(staff.id, `${id}:staff-${staffIndex + 1}`);
       this.string(staff.label, 'Staff label', staffId);
       if (staff.notation !== undefined) this.choice(staff.notation, ['pitched', 'rhythm', 'three-roads'], 'Staff notation', staffId);
+      if (staff.instrument !== undefined) this.choice(staff.instrument, INSTRUMENT_IDS, 'Staff instrument', staffId);
       this.clefAndKey(staff.clef, staff.key, staffId);
       const rhythm = staff.notation === 'rhythm';
       const roads = staff.notation === 'three-roads';

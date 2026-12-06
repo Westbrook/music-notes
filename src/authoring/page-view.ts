@@ -102,8 +102,10 @@ export function inspectPageContainment(
     const footer = content.querySelector<HTMLElement>(':scope > .page-footer');
     const title = content.querySelector<HTMLElement>(':scope > .page-title');
     const furniture: [HTMLElement | null, number, string][] = [
-      [header, settings.headerHeightPx, 'header'], [footer, settings.footerHeightPx, 'footer'],
-      ...(index === 0 ? [[title, settings.titleHeightPx, 'title'] as [HTMLElement | null, number, string]] : []),
+      ...(index === 0
+        ? [[title, settings.titleHeightPx, 'title'] as [HTMLElement | null, number, string]]
+        : [[header, settings.headerHeightPx, 'header'] as [HTMLElement | null, number, string]]),
+      [footer, settings.footerHeightPx, 'footer'],
     ];
     for (const [block, expectedHeight, name] of furniture) {
       const bounds = block?.getBoundingClientRect();
@@ -125,12 +127,12 @@ export function inspectPageContainment(
         }
       }
     }
-    if (header && !close(header.getBoundingClientRect().top, contentBox.top)) issues.add(`${pageName}'s header is displaced from the printable area.`);
+    if (index === 0 && title && !close(title.getBoundingClientRect().top, contentBox.top)) issues.add(`${pageName}'s title is displaced from the printable area.`);
+    if (index > 0 && header && !close(header.getBoundingClientRect().top, contentBox.top)) issues.add(`${pageName}'s header is displaced from the printable area.`);
     if (footer && !close(footer.getBoundingClientRect().bottom, contentBox.bottom)) issues.add(`${pageName}'s footer is displaced from the printable area.`);
-    if (title && header && !close(title.getBoundingClientRect().top, header.getBoundingClientRect().bottom)) issues.add(`${pageName}'s title overlaps or separates unexpectedly from its header.`);
     const rows = [...content.querySelectorAll<HTMLElement>(':scope > .page-systems > .page-system')];
     if (rows.length !== page.systems.length) issues.add(`${pageName} has missing or duplicated systems. Rebuild Pages before printing.`);
-    let top = contentBox.top + settings.headerHeightPx + (index === 0 ? settings.titleHeightPx : 0);
+    let top = contentBox.top + (index === 0 ? settings.titleHeightPx : settings.headerHeightPx);
     const musicBottom = contentBox.bottom - settings.footerHeightPx;
     for (const [position, system] of page.systems.entries()) {
       const row = rows[position];

@@ -2,10 +2,10 @@ import {
   add, durationTime, meterTime, multiply, parseDuration, parseMeter,
   parsePitch, rational, validateClef, validateKey, validatePitchDirection, validateScore,
   parseHarmonyInterval, validateArticulationType, validateOrnamentType,
-  NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses,
+  NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses, INSTRUMENT_IDS,
 } from '../model/index.js';
 import type {
-  Annotation, Clef, Diagnostic, Duration, EventMarking, Measure, Meter, MusicEvent,
+  Annotation, Clef, Diagnostic, Duration, EventMarking, InstrumentId, Measure, Meter, MusicEvent,
   NavigationJump, NavigationMarker, Rational, Score, Staff, StaffNotation, Tuplet, Voice,
 } from '../model/types.js';
 import { isKnownAttribute, MUSIC_ATTRIBUTES } from './attributes.js';
@@ -480,10 +480,20 @@ class Reader {
       measures.push(result.measure);
       context = result.context;
     }
+    const id = this.id(element, standaloneMeasure ? 'staff' : 'element');
+    let instrument: InstrumentId | undefined;
+    if (!standaloneMeasure && element.hasAttribute('instrument')) {
+      const raw = (element.getAttribute('instrument') ?? '').trim().toLowerCase();
+      if (raw) {
+        if ((INSTRUMENT_IDS as readonly string[]).includes(raw)) instrument = raw as InstrumentId;
+        else this.problem(element, 'invalid-attribute', `Attribute "instrument" must be one of ${INSTRUMENT_IDS.join(', ')}.`, id);
+      }
+    }
     return {
-      id: this.id(element, standaloneMeasure ? 'staff' : 'element'),
+      id,
       label: standaloneMeasure ? '' : element.getAttribute('label') ?? '',
       ...(!standaloneMeasure && element.hasAttribute('notation') ? { notation } : {}),
+      ...(instrument !== undefined ? { instrument } : {}),
       clef: initial.clef, key: initial.key, measures,
     };
   }

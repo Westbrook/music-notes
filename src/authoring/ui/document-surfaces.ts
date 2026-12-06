@@ -7,6 +7,17 @@ import { buttonContent } from '../../ui/button-content.js';
 import './source-editor.js';
 import '../../ui/offline-status.js';
 
+const instrumentOptions = html`
+  <button type="button"><selectedcontent></selectedcontent></button>
+  <option value="">Default (neutral)</option>
+  <option value="piano">Piano</option>
+  <option value="guitar">Guitar</option>
+  <option value="bass">Bass</option>
+  <option value="trumpet">Trumpet</option>
+  <option value="trombone">Trombone</option>
+  <option value="tenor-sax">Tenor sax</option>
+`;
+
 /** Composition metadata and portable project file actions. */
 export function documentMenu(): TemplateResult {
   return html`
@@ -80,6 +91,10 @@ export function scoreSetup(): TemplateResult {
           <div class="field-grid">
             <label class="field" for="staff-label">Staff label<input id="staff-label" name="staff-label" type="text" placeholder="Flute, piano upper…">
             </label>
+            <label class="field" for="staff-instrument">Instrument<select id="staff-instrument" name="staff-instrument" class="author-select">
+                ${instrumentOptions}
+              </select>
+            </label>
             <label class="field" for="staff-notation">Notation<select id="staff-notation" name="staff-notation" class="author-select">
                 <button type="button"><selectedcontent></selectedcontent></button>
                 <option value="pitched">Pitched · five lines</option>
@@ -113,8 +128,14 @@ export function scoreSetup(): TemplateResult {
               </div>
             </div>
             <h3>Parts</h3>
-            <label class="field" for="part-label">Part name<input id="part-label" name="part-label" type="text" placeholder="Piano, rhythm section…">
-            </label>
+            <div class="field-grid two-fields">
+              <label class="field" for="part-label">Part name<input id="part-label" name="part-label" type="text" placeholder="Piano, rhythm section…">
+              </label>
+              <label class="field" for="part-instrument">Instrument<select id="part-instrument" name="part-instrument" class="author-select">
+                  ${instrumentOptions}
+                </select>
+              </label>
+            </div>
             <fieldset class="plain-fieldset">
               <legend>Staves in this part</legend>
               <div id="part-staves" class="check-row"></div>

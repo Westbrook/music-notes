@@ -137,11 +137,15 @@ export interface Measure {
   readonly incomplete: boolean;
 }
 
+export type InstrumentId = 'trombone' | 'trumpet' | 'tenor-sax' | 'bass' | 'piano' | 'guitar';
+
 export interface Staff {
   readonly id: string;
   readonly label: string;
   /** Omitted means pitched. Rhythm uses one line; three-roads uses the five-line staff's outer and middle lines. */
   readonly notation?: StaffNotation;
+  /** Semantic instrument association used to inform playback preparation. */
+  readonly instrument?: InstrumentId;
   /** Rhythm and three-roads retain neutral treble/C defaults for compatibility; neither is printed. */
   readonly clef: Clef;
   readonly key: string;

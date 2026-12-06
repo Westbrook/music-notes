@@ -29,32 +29,6 @@ export function passageTools(): TemplateResult {
         <en-button id="tie-events" variant="secondary">${buttonContent(phLink, 'Tie selected notes')}</en-button>
         <en-button id="clear-ties" variant="secondary">${buttonContent(phLinkBreak, html`<span id="clear-ties-label" data-control-label>Clear connected ties</span>`)}</en-button>
       </div>
-      <div class="subsection">
-        <div class="field-grid">
-          <label class="field" for="convert-kind">Convert passage to<select id="convert-kind" name="convert-kind" class="author-select">
-              <button type="button"><selectedcontent></selectedcontent></button>
-              <option value="slash">Improvisation slashes</option>
-              <option value="rest">Rests</option>
-              <option value="note">Written notes</option>
-              <option value="rhythm">Rhythm notes (rhythm staff)</option>
-              <option value="road">3 roads notes (3 roads staff)</option>
-            </select>
-          </label>
-          <label class="field" for="convert-pitch">Pitch for written notes<input id="convert-pitch" name="convert-pitch" type="text" value="C4" spellcheck="false">
-          </label>
-          <label class="field" for="convert-direction" hidden>Pitch direction<select id="convert-direction" name="convert-direction" class="author-select" .value=${'same'}>
-              <button type="button"><selectedcontent></selectedcontent></button>
-              <option value="higher">Higher (top)</option>
-              <option value="same" selected="">Same (middle)</option>
-              <option value="lower">Lower (bottom)</option>
-            </select>
-          </label>
-          <label class="check-field align-end" for="convert-rhythmic">
-            <input id="convert-rhythmic" name="convert-rhythmic" type="checkbox"> Specify slash rhythm</label>
-        </div>
-        <p id="conversion-help" class="field-help">Rhythm notes prescribe durations without pitches; 3 roads notes prescribe relative pitch direction and duration. To switch between pitched and rhythm staves, use rhythmic slashes to preserve the written attacks, change the staff notation, then convert to the intended events. Open slashes leave attacks improvised. Remove incompatible attached marks deliberately; a failed conversion changes nothing.</p>
-        <en-button id="convert-events" variant="secondary">${buttonContent(phSwap, 'Review conversion…')}</en-button>
-      </div>
       <section id="tuplet-inspector" class="subsection tuplet-section" aria-label="Tuplets">
         <div class="panel-heading">
           <h2>Tuplets</h2>
@@ -110,6 +84,32 @@ export function passageTools(): TemplateResult {
           <p id="beam-membership-help" class="field-help">This marker applies immediately to the named event. It is not a whole-group beaming command. Return to Properties to change or review the held target.</p>
         </div>
       </details>
+      <div class="subsection">
+        <div class="field-grid">
+          <label class="field" for="convert-kind">Convert passage to<select id="convert-kind" name="convert-kind" class="author-select">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="slash">Improvisation slashes</option>
+              <option value="rest">Rests</option>
+              <option value="note">Written notes</option>
+              <option value="rhythm">Rhythm notes (rhythm staff)</option>
+              <option value="road">3 roads notes (3 roads staff)</option>
+            </select>
+          </label>
+          <label class="field" for="convert-pitch">Pitch for written notes<input id="convert-pitch" name="convert-pitch" type="text" value="C4" spellcheck="false">
+          </label>
+          <label class="field" for="convert-direction" hidden>Pitch direction<select id="convert-direction" name="convert-direction" class="author-select" .value=${'same'}>
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="higher">Higher (top)</option>
+              <option value="same" selected="">Same (middle)</option>
+              <option value="lower">Lower (bottom)</option>
+            </select>
+          </label>
+          <label class="check-field align-end" for="convert-rhythmic">
+            <input id="convert-rhythmic" name="convert-rhythmic" type="checkbox"> Specify slash rhythm</label>
+        </div>
+        <p id="conversion-help" class="field-help">Rhythm notes prescribe durations without pitches; 3 roads notes prescribe relative pitch direction and duration. To switch between pitched and rhythm staves, use rhythmic slashes to preserve the written attacks, change the staff notation, then convert to the intended events. Open slashes leave attacks improvised. Remove incompatible attached marks deliberately; a failed conversion changes nothing.</p>
+        <en-button id="convert-events" variant="secondary">${buttonContent(phSwap, 'Review conversion…')}</en-button>
+      </div>
     </section>
   `;
 }

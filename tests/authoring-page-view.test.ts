@@ -69,7 +69,7 @@ function bounds(element: Element): DOMRect {
   const title = content.querySelector<HTMLElement>(':scope > .page-title');
   const musicTop = box.top + number(header?.style.height ?? '') + number(title?.style.height ?? '');
   if (element.classList.contains('page-heading')) return rectangle(box.left, box.top, box.width, number(style.height));
-  if (element.classList.contains('page-title')) return rectangle(box.left, box.top + number(header!.style.height), box.width, number(style.height));
+  if (element.classList.contains('page-title')) return rectangle(box.left, box.top + (header ? number(header.style.height) : 0), box.width, number(style.height));
   if (element.classList.contains('page-footer')) return rectangle(box.left, box.bottom - number(style.height), box.width, number(style.height));
   if (element.classList.contains('page-system')) {
     const preceding = [...element.parentElement!.children].slice(0, [...element.parentElement!.children].indexOf(element)) as HTMLElement[];
@@ -158,14 +158,15 @@ describe('page furniture and mounted verification', () => {
     { notations: ['pitched', 'three-roads'], partId: 'voice-1', label: 'Voice 2 · 3 roads music' },
     { notations: ['three-roads', 'rhythm'], partId: 'voice-1', label: 'Voice 2 · rhythm notation' },
     { notations: ['three-roads', 'pitched'], partId: 'voice-1', label: 'Voice 2 · authored pitch' },
-  ])('uses the included staves for the title and every running heading: $label', async ({ notations, partId, label }) => {
+  ])('uses the included staves for the title and later-page running heading: $label', async ({ notations, partId, label }) => {
     intrinsicHeight = 500;
     const output = host();
     const view = await renderPageView(output, notationProject(notations), partId);
+    const printedLabel = label.replace(/\s*·\s*3 roads music$/i, '').trim();
     expect(view.projection.label).toBe(label);
-    expect(output.querySelector('.page-part-label')?.textContent).toBe(label);
+    expect(output.querySelector('.page-part-label')?.textContent).toBe(printedLabel);
     expect(view.plan.pages).toHaveLength(2);
-    expect([...output.querySelectorAll('.page-heading span:last-child')].map(element => element.textContent)).toEqual([label, label]);
+    expect([...output.querySelectorAll('.page-heading span:last-child')].map(element => element.textContent)).toEqual([printedLabel]);
     expect(view.containmentIssues).toEqual([]);
   });
 

@@ -86,10 +86,14 @@ export function runViewTransition(doc: Document, update: () => void): void {
 }
 
 let listenPreloaded = false;
+let pagesPreloaded = false;
 /** Speculatively preload heavy lazy view modules on pointer/focus intent. */
 export function preloadViewAssets(mode: ViewMode): void {
   if (mode === 'listen' && !listenPreloaded) {
     listenPreloaded = true;
     void import('./listen-controller.js').catch(() => { listenPreloaded = false; });
+  } else if (mode === 'pages' && !pagesPreloaded) {
+    pagesPreloaded = true;
+    void import('./page-view.js').catch(() => { pagesPreloaded = false; });
   }
 }

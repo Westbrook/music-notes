@@ -126,10 +126,13 @@ const fields: Record<InspectorFormName, readonly Field[]> = {
     { key: 'repeatStart', id: 'measure-repeat-start' },
   ],
   staff: [
-    { key: 'label', id: 'staff-label' }, { key: 'clef', id: 'staff-clef' },
-    { key: 'key', id: 'staff-key' }, { key: 'notation', id: 'staff-notation' },
+    { key: 'label', id: 'staff-label' }, { key: 'instrument', id: 'staff-instrument' },
+    { key: 'clef', id: 'staff-clef' }, { key: 'key', id: 'staff-key' }, { key: 'notation', id: 'staff-notation' },
   ],
-  part: [{ key: 'label', id: 'part-label' }, { key: 'staffIds', id: 'part-staves', checks: true }],
+  part: [
+    { key: 'label', id: 'part-label' }, { key: 'instrument', id: 'part-instrument' },
+    { key: 'staffIds', id: 'part-staves', checks: true },
+  ],
   page: [
     { key: 'paper', id: 'page-paper' }, { key: 'orientation', id: 'page-orientation' },
     { key: 'marginMm', id: 'page-margin' }, { key: 'staffScale', id: 'page-scale' },
@@ -252,7 +255,7 @@ function readTarget(form: InspectorFormName, id: string, frame: Frame): Target |
     const staff = score.staves.find(item => item.id === id);
     if (!staff) return null;
     const notation = staff.notation ?? 'pitched';
-    return target(frame, id, staff.label || 'Staff', { label: staff.label, clef: staff.clef, key: staff.key, notation },
+    return target(frame, id, staff.label || 'Staff', { label: staff.label, instrument: staff.instrument ?? '', clef: staff.clef, key: staff.key, notation },
       { staffId: id, sourceId: id }, {
         clef: notation, key: notation,
         notation: staff.measures.flatMap(measure => measure.voices.flatMap(voice => voice.events.map(event => ({ id: event.id, kind: event.kind })))),
@@ -261,11 +264,16 @@ function readTarget(form: InspectorFormName, id: string, frame: Frame): Target |
   if (form === 'part') {
     if (id.startsWith(newPartPrefix)) {
       const staffId = id.slice(newPartPrefix.length);
-      if (!score.staves.some(staff => staff.id === staffId)) return null;
-      return target(frame, id, 'New part', { label: '', staffIds: [staffId] }, { partId: 'score', staffId, sourceId: staffId, creating: true });
+      const staff = score.staves.find(item => item.id === staffId);
+      if (!staff) return null;
+      return target(frame, id, 'New part', { label: '', instrument: staff.instrument ?? '', staffIds: [staffId] }, { partId: 'score', staffId, sourceId: staffId, creating: true });
     }
     const part = project.parts.find(item => item.id === id);
-    return part ? target(frame, id, part.label || 'Part', { label: part.label, staffIds: [...part.staffIds] }, { partId: id }) : null;
+    if (!part) return null;
+    const staffInstruments = part.staffIds.map(sid => score.staves.find(item => item.id === sid)?.instrument ?? '');
+    const sharedInstrument = staffInstruments.length && staffInstruments.every(value => value === staffInstruments[0]) ? staffInstruments[0] : '';
+    const instrument = part.instrument ?? sharedInstrument;
+    return target(frame, id, part.label || 'Part', { label: part.label, instrument, staffIds: [...part.staffIds] }, { partId: id });
   }
   if (form === 'page') {
     const part = project.parts.find(item => item.id === id);

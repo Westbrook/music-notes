@@ -1,6 +1,6 @@
 import { MUSIC_ATTRIBUTES, readScore } from '../dom/index.js';
-import { add, compare, meterTime } from '../model/index.js';
-import type { Diagnostic, Score } from '../model/types.js';
+import { add, compare, isInstrumentId, meterTime } from '../model/index.js';
+import type { Diagnostic, InstrumentId, Score } from '../model/types.js';
 import type { AuthorProject, InstructionScope, LayoutProfile, MeasureColumnIdentity, PartDefinition } from './types.js';
 
 /** Bounds apply before parsing, including the unaccepted source buffer. */
@@ -253,10 +253,11 @@ function jsonSafe(value: unknown): void {
   }
 }
 
-function record(value: unknown, label: string, keys?: readonly string[]): Record<string, unknown> {
+function record(value: unknown, label: string, keys?: readonly string[], optionalKeys?: readonly string[]): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`${label} must be an object.`);
   const result = value as Record<string, unknown>;
-  if (keys && (Object.keys(result).some(key => !keys.includes(key)) || keys.some(key => !Object.hasOwn(result, key)))) fail(`${label} must contain exactly: ${keys.join(', ')}.`);
+  const allowed = optionalKeys ? [...(keys ?? []), ...optionalKeys] : keys;
+  if (keys && (Object.keys(result).some(key => !allowed!.includes(key)) || keys.some(key => !Object.hasOwn(result, key)))) fail(`${label} must contain: ${keys.join(', ')}.`);
   return result;
 }
 function text(value: unknown, label: string, maximum: number): string {
@@ -301,10 +302,18 @@ function projectShape(value: unknown): AuthorProject {
   if (object.version !== 1) fail(`Unsupported project version ${String(object.version)}. This application reads version 1; retain the original file.`);
   const metadata = record(object.metadata, 'Metadata', ['title', 'composer', 'subtitle']);
   const parts = list(object.parts, 'Parts', 256).map((entry, index): PartDefinition => {
-    const part = record(entry, `Part ${index + 1}`, ['id', 'label', 'staffIds']);
+    const part = record(entry, `Part ${index + 1}`, ['id', 'label', 'staffIds'], ['instrument']);
     const id = identifier(part.id, 'Part ID');
     if (id === 'score') fail('A part cannot use the reserved ID "score".');
-    return { id, label: text(part.label, 'Part label', 1000), staffIds: ids(part.staffIds, 'Part staff IDs', false) };
+    let instrument: InstrumentId | undefined;
+    if (part.instrument !== undefined) {
+      if (!isInstrumentId(part.instrument)) fail(`Part ${index + 1} has unsupported instrument "${String(part.instrument)}".`);
+      instrument = part.instrument;
+    }
+    return {
+      id, label: text(part.label, 'Part label', 1000), staffIds: ids(part.staffIds, 'Part staff IDs', false),
+      ...(instrument ? { instrument } : {}),
+    };
   });
   if (new Set(parts.map(part => part.id)).size !== parts.length) fail('Part IDs must be distinct.');
   const columns = list(object.columns, 'Columns').map((entry, index): MeasureColumnIdentity => {

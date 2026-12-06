@@ -565,22 +565,27 @@ export class StaffInteraction {
   }
   private insertCandidate(gesture: Gesture, event: PointerEvent): Candidate | undefined {
     const entry = gesture.entry!;
-    if (entry.kind !== 'note' && entry.kind !== 'rest' && entry.kind !== 'road') return undefined;
+    if (entry.kind !== 'note' && entry.kind !== 'chord' && entry.kind !== 'rest' && entry.kind !== 'road') return undefined;
+    const isChordStack = entry.kind === 'chord';
+    const pointerKind: 'note' | 'rest' | 'road' = entry.kind === 'chord' ? 'note' : entry.kind;
     for (const frame of gesture.frames) {
       const point = this.framePoint(frame, event); if (!point) continue;
-      const pitchlessLane = entry.kind === 'note' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'pitched')
+      const pitchlessLane = pointerKind === 'note' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'pitched')
         && point.x >= lane.noteStartX && point.x <= lane.noteEndX
         && point.y >= lane.topLine - 20 && point.y <= lane.bottomLine + 20);
       if (pitchlessLane) throw new Error(gesture.score.staves.find(staff => staff.id === pitchlessLane.staffId)?.notation === 'three-roads'
         ? 'A 3 roads music staff has no fixed pitch positions. Choose a 3 roads note tool or switch to this staff to click Higher, Same, or Lower.'
         : 'A single-line rhythm staff has no pitch positions. Choose Rhythm note and use Insert for its written duration.');
-      const nonRoadLane = entry.kind === 'road' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'three-roads')
+      const nonRoadLane = pointerKind === 'road' && frame.system.measures.find(lane => gesture.score.staves.some(staff => staff.id === lane.staffId && (staff.notation ?? 'pitched') !== 'three-roads')
         && point.x >= lane.noteStartX && point.x <= lane.noteEndX
         && point.y >= lane.topLine - 20 && point.y <= lane.bottomLine + 20);
       if (nonRoadLane) throw new Error('3 roads notes (Higher, Same, or Lower) belong on a 3 roads music staff. Select this staff or switch to its note tool to write here.');
       const options = { system: frame.system, score: gesture.score, x: point.x, y: point.y,
-        voiceIndex: gesture.state.voiceIndex, position: gesture.state.position, entryKind: entry.kind, projectedVoiceIds: gesture.projectedVoiceIds };
-      const target = insertionTarget(options);
+        voiceIndex: gesture.state.voiceIndex, position: isChordStack ? 'replace' as const : gesture.state.position, entryKind: pointerKind, projectedVoiceIds: gesture.projectedVoiceIds };
+      let target = insertionTarget(options);
+      if (!target && isChordStack) {
+        target = insertionTarget({ ...options, position: 'after' });
+      }
       if (!target) {
         if (gesture.state.position === 'replace' && insertionTarget({ ...options, position: 'after' })?.voice.events.length === 0) {
           throw new Error('Empty voice: choose Before or After to start writing.');
@@ -589,6 +594,20 @@ export class StaffInteraction {
       }
       const reference = target.voice.events.find(item => item.id === target.cursor.eventId);
       if (!reference && target.voice.events.length) continue;
+      if (isChordStack && reference && !target.starterRest && (reference.kind === 'note' || reference.kind === 'chord')) {
+        if ((target.staff.notation ?? 'pitched') !== 'pitched') throw new Error('Chords require a pitched staff.');
+        const pitch = pitchAtStaffY(point.y, target.measure, target.geometry, parsePitch(entry.pitch, undefined, entry.accidentalDisplay));
+        const text = pitchText(pitch), desc = describeEvent(reference);
+        const verb = reference.pitches.length > 1 && reference.pitches.some(p => p.step === pitch.step && p.octave === pitch.octave && p.alter === pitch.alter) ? `Remove ${text} from` : `Stack ${text} on`;
+        return {
+          value: reference, notation: 'pitched', measure: target.measure, lane: target.geometry, frame,
+          x: frame.system.events.find(item => item.sourceId === reference.id)?.noteheads?.[0]?.centerX ?? target.anchorX,
+          entryKind: 'note', pitch, y: staffPitchY(pitch, target.measure.clef, target.geometry),
+          command: { type: 'toggle-chord-pitch', eventId: reference.id, pitch: text, mode: 'toggle' },
+          label: `${verb} ${desc} · bar ${target.measure.number}, voice ${target.cursor.voiceIndex + 1}.`,
+          chip: `${verb} ${desc}`,
+        };
+      }
       const action = !reference ? 'Start empty voice' : target.starterRest ? 'Replace full-measure rest' : target.position === 'replace' ? `Replace ${describeEvent(reference)}`
         : `Add ${target.position} ${describeEvent(reference)}`;
       const base = { value: entry, notation: target.staff.notation ?? 'pitched', measure: target.measure, lane: target.geometry, frame, x: target.anchorX };
@@ -612,7 +631,7 @@ export class StaffInteraction {
       if ((target.staff.notation ?? 'pitched') !== 'pitched') throw new Error('This staff has no fixed pitch positions. Use its direction or rhythm controls and Insert.');
       const pitch = pitchAtStaffY(point.y, target.measure, target.geometry, parsePitch(entry.pitch, undefined, entry.accidentalDisplay));
       return { ...base, entryKind: 'note', pitch, y: staffPitchY(pitch, target.measure.clef, target.geometry),
-        command: { type: 'insert-event', ...(this.options.flowingEntry ? { flow: true } : {}), cursor: target.cursor, position: target.position, value: { ...entry, pitch: pitchText(pitch) } },
+        command: { type: 'insert-event', ...(this.options.flowingEntry ? { flow: true } : {}), cursor: target.cursor, position: target.position, value: { ...entry, kind: 'note', pitch: pitchText(pitch) } },
         label: `${pitchText(pitch)}, ${entry.duration}${suffix}`, chip: `${pitchText(pitch)}${attack} · ${chipSuffix}` };
     }
     return undefined;

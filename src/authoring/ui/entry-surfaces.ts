@@ -26,7 +26,7 @@ export function entrySettings(): TemplateResult {
             ${nativeOptionTemplate({ value: "slash", label: "Open slash", icon: bravuraNoteheadSlashHorizontalEnds })}
           </select>
         </label>
-        <p id="entry-placement-help" class="field-help">Choose a value, then point at the staff to place a single pitched note or an ordinary rest. Rest placement also works on rhythm and 3 roads staves. Insert here or Enter uses the exact writing destination; a full-measure rest remains an explicit whole-voice choice.</p>
+        <p id="entry-placement-help" class="field-help">Choose a value, then point at the staff to place a note, rest, or (in Chord mode) stack chord tones. Rest placement also works on rhythm and 3 roads staves. Insert or Enter uses the exact writing destination.</p>
         <label id="direction-field" class="field inline-road-direction" for="event-direction" hidden>Pitch direction<select id="event-direction" name="event-direction" class="author-select" aria-describedby="direction-help">
             <button type="button"><selectedcontent></selectedcontent></button>
             ${nativeOptionTemplate({ value: "higher", label: "Higher (top)", icon: phArrowUp })}

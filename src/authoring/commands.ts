@@ -2,8 +2,8 @@ import { readScore } from '../dom/index.js';
 import type { ReadScoreResult } from '../dom/index.js';
 import {
   add, compare, durationTime, formatRational, meterBoundaries, meterTime, multiply,
-  parseMeter, parsePitch, pitchText, middleLinePitch, rational, subtract, validateAlteration, validateClef, validateKey, validatePitchDirection,
-  validateArticulationType, validateOrnamentType,
+  parseMeter, parsePitch, pitchPosition, pitchText, middleLinePitch, rational, subtract, validateAlteration, validateClef, validateKey, validatePitchDirection,
+  validateArticulationType, validateOrnamentType, isInstrumentId,
 } from '../model/index.js';
 import type { Annotation, Duration, Measure, Meter, MusicEvent, Rational, Staff, Voice } from '../model/types.js';
 import { applyEventPropertyChange } from './batch-properties.js';
@@ -920,6 +920,10 @@ function addStaff(context: EditContext, command: Extract<AuthorCommand, { type: 
   requireCondition(reference && reference.measures.length, 'Create a first staff with at least one measure before adding another staff.');
   const staff = context.create('music-staff');
   staff.setAttribute('label', command.label);
+  if (command.instrument) {
+    requireCondition(isInstrumentId(command.instrument), `Unsupported staff instrument "${command.instrument}".`);
+    staff.setAttribute('instrument', command.instrument);
+  }
   if (notation !== 'pitched') staff.setAttribute('notation', notation);
   else {
     staff.setAttribute('clef', command.clef);
@@ -1592,6 +1596,42 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
       result = { selectionId: event.id, message: `Changed accidental to ${next}; rhythm and notation settings are unchanged.` };
       break;
     }
+    case 'toggle-chord-pitch': {
+      const { event } = context.event(command.eventId);
+      requireCondition(event.kind === 'note' || event.kind === 'chord', 'Chord tones require a pitched note or chord.');
+      requireCondition(event.tie === 'none', 'Clear the connected tie chain before changing chord pitches.');
+      const target = parsePitch(command.pitch, undefined, event.pitches[0]?.display ?? 'auto');
+      const mode = command.mode ?? 'toggle';
+      const idx = event.pitches.findIndex(p => p.step === target.step && p.octave === target.octave && p.alter === target.alter);
+      const next = [...event.pitches];
+      let verb = 'Added';
+      if (idx >= 0) {
+        if (mode === 'add') { result = { selectionId: event.id, message: `${pitchText(target)} is already in this chord.` }; break; }
+        requireCondition(next.length > 1, 'A note needs at least one pitch.');
+        next.splice(idx, 1);
+        verb = 'Removed';
+      } else {
+        if (mode === 'remove') { result = { selectionId: event.id, message: `${pitchText(target)} is not in this event.` }; break; }
+        next.push(target);
+      }
+      next.sort((a, b) => (pitchPosition(a) - pitchPosition(b)) || (a.alter - b.alter));
+      const oldNode = context.node(event.id);
+      const tag = next.length > 1 ? 'music-chord' : 'music-note';
+      let node = oldNode;
+      if (oldNode.localName !== tag) {
+        node = context.source.ownerDocument.createElement(tag);
+        for (const attr of [...oldNode.attributes]) {
+          if (attr.name !== 'pitch' && attr.name !== 'pitches' && attr.name !== 'accidental') node.setAttribute(attr.name, attr.value);
+        }
+        while (oldNode.firstChild) node.appendChild(oldNode.firstChild);
+        oldNode.replaceWith(node);
+      }
+      node.removeAttribute('accidental');
+      node.removeAttribute(tag === 'music-chord' ? 'pitch' : 'pitches');
+      node.setAttribute(tag === 'music-chord' ? 'pitches' : 'pitch', next.map(pitchText).join(' '));
+      result = { selectionId: event.id, message: `${verb} ${pitchText(target)}: ${next.map(pitchText).join(' ')}.` };
+      break;
+    }
     case 'set-event-rhythm': {
       requireCondition(Number.isSafeInteger(command.dots) && command.dots >= 0 && command.dots <= 3,
         'Dots must be an integer from 0 to 3.');
@@ -1688,6 +1728,14 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
         validateKey(command.key);
       }
       staff.setAttribute('label', command.label);
+      if (command.instrument !== undefined) {
+        if (command.instrument) {
+          requireCondition(isInstrumentId(command.instrument), `Unsupported staff instrument "${command.instrument}".`);
+          staff.setAttribute('instrument', command.instrument);
+        } else {
+          staff.removeAttribute('instrument');
+        }
+      }
       if (notation !== 'pitched') {
         staff.setAttribute('notation', notation);
         // Changing staff notation is explicit. Remove its incompatible pitch

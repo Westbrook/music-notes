@@ -1,4 +1,4 @@
-import type { ArticulationType, Clef, Diagnostic, Duration, MarkingPlacement, OrnamentType, PitchAlteration, PitchDirection, Score, StaffNotation } from '../model/types.js';
+import type { ArticulationType, Clef, Diagnostic, Duration, InstrumentId, MarkingPlacement, OrnamentType, PitchAlteration, PitchDirection, Score, StaffNotation } from '../model/types.js';
 
 export type ViewMode = 'write' | 'read' | 'listen' | 'pages';
 export type PaperSize = 'letter' | 'a4';
@@ -21,7 +21,7 @@ export interface LayoutProfile extends PageSettings {
   reviewedTurns: Record<string, string>;
 }
 
-export interface PartDefinition { id: string; label: string; staffIds: string[] }
+export interface PartDefinition { id: string; label: string; staffIds: string[]; instrument?: InstrumentId }
 export interface MeasureColumnIdentity { id: string; measureIds: string[] }
 export type InstructionScope = 'all' | string[];
 
@@ -124,6 +124,7 @@ export type AuthorCommand =
   | { type: 'set-events-property'; eventIds: readonly string[]; change: EventPropertyChange }
   | { type: 'set-note-pitch'; eventId: string; pitch: string; ties: 'reject' }
   | { type: 'set-note-accidental'; eventId: string; alter: PitchAlteration; ties: 'reject' }
+  | { type: 'toggle-chord-pitch'; eventId: string; pitch: string; mode?: 'add' | 'remove' | 'toggle' }
   | { type: 'set-event-rhythm'; eventId: string; duration: Duration; dots: number }
   | { type: 'add-event-marking'; eventId: string; value: EventMarkingInput }
   | { type: 'update-event-marking'; eventId: string; markingId: string; value: EventMarkingInput; fields?: readonly EventMarkingField[] }
@@ -136,8 +137,8 @@ export type AuthorCommand =
   | { type: 'duplicate-measures'; measureIds: string[] }
   | { type: 'move-measure'; measureId: string; direction: -1 | 1 }
   | { type: 'remove-measure'; measureId: string }
-  | { type: 'add-staff'; label: string; clef: Clef; key?: string; notation?: StaffNotation }
-  | { type: 'set-staff'; staffId: string; label: string; clef: Clef; key: string; notation?: StaffNotation }
+  | { type: 'add-staff'; label: string; clef: Clef; key?: string; notation?: StaffNotation; instrument?: InstrumentId | '' }
+  | { type: 'set-staff'; staffId: string; label: string; clef: Clef; key: string; notation?: StaffNotation; instrument?: InstrumentId | '' }
   | { type: 'add-voice'; measureId: string }
   | { type: 'set-measure'; measureId: string; values: MeasureInput }
   | { type: 'add-annotation'; measureId: string; value: AnnotationInput }

@@ -1,7 +1,14 @@
 import { durationTime, harmonyIntervalOffset, meterTime, parseEndingPasses, toNumber, validateScore } from '../model/index.js';
-import type { MusicEvent, NavigationJump, NavigationMarker, Pitch, Score } from '../model/types.js';
+import type { InstrumentId, MusicEvent, NavigationJump, NavigationMarker, Pitch, Score } from '../model/types.js';
 
-export interface PlaybackNote { readonly frequency: number; readonly start: number; readonly end: number; readonly gain: number }
+export interface PlaybackNote {
+  readonly frequency: number;
+  readonly start: number;
+  readonly end: number;
+  readonly gain: number;
+  readonly instrument?: InstrumentId;
+  readonly staffIndex?: number;
+}
 export interface PlaybackCue { readonly id: string; readonly start: number; readonly end: number }
 export interface PlaybackPlan {
   readonly notes: readonly PlaybackNote[];
@@ -10,8 +17,9 @@ export interface PlaybackPlan {
   readonly baseBpm: number;
   readonly startBpm: number;
   readonly notices: readonly string[];
+  readonly staffCount?: number;
 }
-interface RawNote { midi: number; start: number; end: number; off: number; gain: number }
+interface RawNote { midi: number; start: number; end: number; off: number; gain: number; instrument?: InstrumentId; staffIndex: number }
 const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const dynamics: Record<string, number> = { pppp: .2, ppp: .3, pp: .4, p: .5, mp: .65, mf: .8, f: .95, ff: 1.1, fff: 1.2, ffff: 1.3, sfz: 1.15, sf: 1.1, fp: .8 };
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-8;
@@ -182,7 +190,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   const tempos = new Map<number, number>();
   const notes: RawNote[] = [];
   const cues: PlaybackCue[] = [];
-  for (const staff of score.staves) {
+  score.staves.forEach((staff, staffIndex) => {
     let level = .8;
     const ties = new Map<string, RawNote>();
     sequence.forEach((measureIndex, step) => {
@@ -251,14 +259,14 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
                 previous.end = end; previous.off = start + length * articulation.gate;
                 if (event.tie === 'end') ties.delete(key);
               } else if (jumped && near(local, 0)) {
-                const note = { midi, start, end, off: start + length * articulation.gate, gain };
+                const note: RawNote = { midi, start, end, off: start + length * articulation.gate, gain, instrument: staff.instrument, staffIndex };
                 notes.push(note);
                 if (event.tie === 'continue') ties.set(key, note);
               } else {
                 throw new Error('A tie cannot be played without its adjacent starting note.');
               }
             } else {
-              const note = { midi, start, end, off: start + length * articulation.gate, gain };
+              const note: RawNote = { midi, start, end, off: start + length * articulation.gate, gain, instrument: staff.instrument, staffIndex };
               notes.push(note);
               if (event.tie === 'start') ties.set(key, note);
             }
@@ -267,7 +275,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
       });
     });
     if (ties.size) throw new Error('Finish open ties before listening.');
-  }
+  });
   const baseBpm = tempos.get(0) ?? 80;
   if (!tempos.has(0)) tempos.set(0, baseBpm);
   const scale = (startingBpm ?? baseBpm) / baseBpm;
@@ -282,6 +290,20 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   };
   const duration = seconds(total);
   if (!Number.isFinite(duration) || duration > 600 || notes.length > 25_000) throw new Error('This preview supports up to 10 minutes and 25,000 sounding notes. Choose a shorter part or a faster tempo.');
-  return { notes: notes.map(note => ({ frequency: 440 * 2 ** ((note.midi - 69) / 12), start: seconds(note.start), end: seconds(note.off), gain: note.gain })),
-    cues: cues.map(cue => ({ ...cue, start: seconds(cue.start), end: seconds(cue.end) })), duration, baseBpm, startBpm: startingBpm ?? baseBpm, notices: [...notices] };
+  return {
+    notes: notes.map(note => ({
+      frequency: 440 * 2 ** ((note.midi - 69) / 12),
+      start: seconds(note.start),
+      end: seconds(note.off),
+      gain: note.gain,
+      ...(note.instrument ? { instrument: note.instrument } : {}),
+      staffIndex: note.staffIndex,
+    })),
+    cues: cues.map(cue => ({ ...cue, start: seconds(cue.start), end: seconds(cue.end) })),
+    duration,
+    baseBpm,
+    startBpm: startingBpm ?? baseBpm,
+    notices: [...notices],
+    staffCount: score.staves.length,
+  };
 }

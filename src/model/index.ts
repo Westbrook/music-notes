@@ -11,3 +11,5 @@ export {
   harmonyIntervalOffset, harmonyIntervalDescription,
 } from './event-markings.js';
 export { NAVIGATION_MARKERS, NAVIGATION_JUMPS, parseEndingPasses, isValidRepeatCount } from './navigation.js';
+export { INSTRUMENTS, INSTRUMENT_IDS, isInstrumentId } from './instruments.js';
+export type { InstrumentDefinition } from './instruments.js';

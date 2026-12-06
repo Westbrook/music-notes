@@ -6,7 +6,7 @@ const annotation = ['text', 'placement', 'at'];
 
 export const MUSIC_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   'music-system': ['label', 'bracket', ...context, ...layout],
-  'music-staff': ['label', 'notation', ...context, ...layout],
+  'music-staff': ['label', 'notation', 'instrument', ...context, ...layout],
   'music-measure': ['label', 'number', ...context, 'break-before', 'keep-with-next', 'end-bar', 'repeat-start', 'repeat-count', 'ending', 'nav-marker', 'nav-jump', 'pickup', 'incomplete', ...layout],
   'music-voice': [],
   'music-tuplet': ['actual', 'normal', 'bracket', 'ratio'],

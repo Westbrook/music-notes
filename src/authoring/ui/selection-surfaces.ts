@@ -104,14 +104,29 @@ export function selectionPitchChooser(): TemplateResult {
               ${nativeOptionTemplate({ value: "2", label: "Double sharp \u00b7 +2 semitones", icon: bravuraAccidentalDoubleSharp })}
             </select>
           </label>
-          <label id="selection-direction-field" class="field" for="selection-direction">Relative pitch direction<select id="selection-direction" name="selection-direction" class="author-select" aria-describedby="selection-pitch-help">
+          <div id="selection-direction-field" class="field">
+            <label class="field-label" for="selection-direction">Relative pitch direction</label>
+            <div class="entry-direction-choices" role="group" aria-label="Choose a relative pitch direction" aria-describedby="selection-pitch-help">
+              <en-button id="selection-direction-higher" aria-pressed="false" data-direction="higher" variant="secondary">${buttonContent(phArrowUp, "Higher (top)")}</en-button>
+              <en-button id="selection-direction-same" aria-pressed="false" data-direction="same" variant="secondary">${buttonContent(phArrowRight, "Same (middle)")}</en-button>
+              <en-button id="selection-direction-lower" aria-pressed="false" data-direction="lower" variant="secondary">${buttonContent(phArrowDown, "Lower (bottom)")}</en-button>
+            </div>
+            <select id="selection-direction" name="selection-direction" class="author-select visually-hidden" aria-describedby="selection-pitch-help" tabindex="-1">
               <button type="button"><selectedcontent></selectedcontent></button>
               <option value="">Mixed</option>
-              ${nativeOptionTemplate({ value: "higher", label: "Higher (top)", icon: phArrowUp })}
-              ${nativeOptionTemplate({ value: "same", label: "Same (middle)", icon: phArrowRight })}
-              ${nativeOptionTemplate({ value: "lower", label: "Lower (bottom)", icon: phArrowDown })}
+              <option value="higher">Higher (top)</option>
+              <option value="same">Same (middle)</option>
+              <option value="lower">Lower (bottom)</option>
             </select>
-          </label>
+          </div>
+        </div>
+        <div id="selection-chord-stack" class="field" hidden>
+          <span class="field-label">Stack chord tone</span>
+          <div class="entry-direction-choices" role="group" aria-label="Stack a chord tone above this note" aria-describedby="selection-pitch-help">
+            <en-button id="selection-stack-3rd" variant="secondary">+3rd</en-button>
+            <en-button id="selection-stack-5th" variant="secondary">+5th</en-button>
+            <en-button id="selection-stack-8ve" variant="secondary">+8ve</en-button>
+          </div>
         </div>
         <p id="selection-pitch-help" class="field-help">Alterations are relative to the natural letter, not increments. Road directions refer to this voice’s previous main pitch.</p>
         <p id="selection-pitch-error" class="selection-chooser-error" role="alert" tabindex="-1" hidden></p>
