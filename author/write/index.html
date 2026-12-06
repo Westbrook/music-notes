@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Write and edit music in readable musical HTML with Music Notes Author.">
+    <meta name="theme-color" content="#e9ecef">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Music Notes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="%BASE_URL%manifest.json">
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="16x16 32x32">
+    <link rel="icon" href="%BASE_URL%icons/app.svg" type="image/svg+xml" sizes="any">
+    <link rel="icon" href="%BASE_URL%icons/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon-152.png" sizes="152x152">
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon-167.png" sizes="167x167">
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" sizes="180x180">
+    <title>Write — Author — Music Notes</title>
+    <link rel="stylesheet" href="/src/ui/design-tokens.css">
+    <link rel="stylesheet" href="/src/authoring/theme.css">
+    <link rel="stylesheet" href="/src/authoring/author.css">
+  </head>
+<body class="author-app" data-view="write" data-entry-mode="false" data-entry-kind="note" data-tools-open="false" data-tools-expanded="false" data-tools-presentation="closed" data-entry-drag-armed="false">
+  <music-author-shell></music-author-shell>
+  <noscript><p class="noscript-notice">The authoring workspace needs JavaScript. Project files remain readable musical HTML and JSON.</p></noscript>
+  <script type="module" src="/src/authoring/bootstrap.ts"></script>
+</body>
+</html>

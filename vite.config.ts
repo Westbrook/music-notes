@@ -48,6 +48,10 @@ export default defineConfig(({ mode }) => ({
       input: {
         workbook: fileURLToPath(new URL('./index.html', import.meta.url)),
         author: fileURLToPath(new URL('./author.html', import.meta.url)),
+        authorWrite: fileURLToPath(new URL('./author/write/index.html', import.meta.url)),
+        authorRead: fileURLToPath(new URL('./author/read/index.html', import.meta.url)),
+        authorListen: fileURLToPath(new URL('./author/listen/index.html', import.meta.url)),
+        authorPages: fileURLToPath(new URL('./author/pages/index.html', import.meta.url)),
       },
       output: {
         onlyExplicitManualChunks: true,

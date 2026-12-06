@@ -20,6 +20,7 @@ import { entrySettings, entryValueChooser, entryDirectionChooser } from './entry
 import { selectionValueChooser, selectionPitchChooser, selectionSharedChooser } from './selection-surfaces.js';
 import { noteEditor } from './note-editor.js';
 import { actionConfirmation, workspaceReview, continuationReview, pointerRecovery } from './review-surfaces.js';
+import './toast-region.js';
 
 const ownedFeatures = 'music-workspace-frame, music-panel-frame, music-view-switch, music-score-viewport, music-source-editor, music-toggle-button-group';
 
@@ -45,6 +46,7 @@ export function authorShellTemplate(mode: ViewMode = 'write'): TemplateResult {
       <div id="page-host" class="page-host" aria-label="Physical page preview" hidden></div>
       ${pageTools()}
     </main>
+    <music-toast-region id="author-toast-region" class="nonprinting"></music-toast-region>
     ${actionConfirmation()}
     ${workspaceReview()}
     ${documentMenu()}

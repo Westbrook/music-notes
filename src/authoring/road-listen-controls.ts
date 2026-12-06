@@ -23,6 +23,7 @@ import { DEFAULT_OLLAMA_BASE_URL, DEFAULT_OLLAMA_MODEL, MAX_STYLE_CHARS } from '
 import { authorPanelBounds } from './panel-bounds.js';
 import { createPopoverPositioner } from './popover-position.js';
 import type { PopoverPositioner } from './popover-position.js';
+import { getAuthorToastRegion } from './ui/toast-region.js';
 
 const PITCH_OPTIONS = Array.from({ length: 73 }, (_, index) => {
   const midi = 24 + index; // C1..C7
@@ -239,6 +240,7 @@ export class RoadListenControls extends LitElement {
     this.positioner = undefined;
     this.adminPositioner?.dispose();
     this.adminPositioner = undefined;
+    getAuthorToastRegion(this.ownerDocument)?.clearScope('road-listen');
     super.disconnectedCallback();
   }
 
@@ -247,6 +249,51 @@ export class RoadListenControls extends LitElement {
       this.hidden = this.staves.length === 0;
       if (this.hidden && this.settingsOpen) this.closePanel();
       if (this.hidden && this.adminOpen) this.closeAdminPanel();
+    }
+  }
+
+  protected override updated(): void {
+    this.syncToasts();
+  }
+
+  private syncToasts(): void {
+    const region = getAuthorToastRegion(this.ownerDocument);
+    if (!region) return;
+    if (this.hidden) {
+      region.clearScope('road-listen');
+      return;
+    }
+    const preparing = this.state.kind === 'preparing';
+    const isOllama = this.config.provider === 'ollama';
+    if (this.onsetWarning && isOllama && !preparing) {
+      region.show({
+        id: 'road-listen-notice',
+        scope: 'road-listen',
+        variant: 'warning',
+        message: this.onsetWarning,
+      });
+    } else {
+      region.dismiss('road-listen-notice');
+    }
+    if (this.state.kind === 'failed') {
+      const actions = [];
+      if (this.state.cause === 'infeasible') {
+        actions.push({ id: 'road-adjust-range', label: 'Adjust range', onClick: () => this.openPanel() });
+      }
+      if (this.state.canSwitchToMock) {
+        actions.push({ id: 'road-use-mock', label: 'Use built-in realizer', onClick: () => this.emit('road-use-mock') });
+      }
+      actions.push({ id: 'road-retry', label: 'Restart', onClick: () => this.emit('road-restart') });
+      region.show({
+        id: 'road-listen-error',
+        scope: 'road-listen',
+        variant: 'danger',
+        announcement: 'assertive',
+        message: this.state.message,
+        actions,
+      });
+    } else {
+      region.dismiss('road-listen-error');
     }
   }
 
@@ -451,9 +498,9 @@ export class RoadListenControls extends LitElement {
         >More</en-button>
       </div>
 
-      ${this.onsetWarning && isOllama && !preparing ? html`<en-alert class="notice" variant="warning" open>${this.onsetWarning}</en-alert>` : ''}
+      ${!getAuthorToastRegion(this.ownerDocument) && this.onsetWarning && isOllama && !preparing ? html`<en-alert class="notice" variant="warning" open>${this.onsetWarning}</en-alert>` : ''}
 
-      ${state.kind === 'failed'
+      ${!getAuthorToastRegion(this.ownerDocument) && state.kind === 'failed'
         ? html`
           <en-alert class="error" variant="danger" announcement="assertive" open>
             <div class="error-body">

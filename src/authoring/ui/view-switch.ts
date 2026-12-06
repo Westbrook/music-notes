@@ -105,12 +105,16 @@ export class AuthorViewSwitch extends LitElement {
     }));
   }
 
+  private readonly preloadListen = (): void => {
+    void import('../view-router.js').then(({ preloadViewAssets }) => preloadViewAssets('listen'));
+  };
+
   protected override render(): TemplateResult {
     return html`
       <nav part="group" aria-label="Workspace view">
         <en-button part="button" id="view-write" variant="ghost" aria-pressed=${this.mode === 'write'} @click=${this.requestWrite}>${buttonContent(phNotePencil, 'Write')}</en-button>
         <en-button part="button" id="view-read" variant="ghost" aria-pressed=${this.mode === 'read'} @click=${this.requestRead}>${buttonContent(phBookOpen, 'Read')}</en-button>
-        <en-button part="button" id="view-listen" variant="ghost" aria-pressed=${this.mode === 'listen'} @click=${this.requestListen}>${buttonContent(phMusicNotes, 'Listen')}</en-button>
+        <en-button part="button" id="view-listen" variant="ghost" aria-pressed=${this.mode === 'listen'} @pointerenter=${this.preloadListen} @focus=${this.preloadListen} @click=${this.requestListen}>${buttonContent(phMusicNotes, 'Listen')}</en-button>
         <en-button part="button" id="view-pages" variant="ghost" aria-pressed=${this.mode === 'pages'} @click=${this.requestPages}>${buttonContent(phFiles, 'Pages')}</en-button>
       </nav>
     `;

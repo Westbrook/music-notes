@@ -581,7 +581,28 @@ body:has(#author-workbench) .header-actions > button:has(> music-button-content)
 #workspace-dock > button:has(> music-button-content) { padding-block: var(--music-ui-control-padding-block); }
 #active-part-label music-button-content { max-width: 100%; }
 #active-part-label [data-control-label] { display: block; overflow: hidden; text-overflow: ellipsis; }
-body:not([data-view="write"]) #source-trigger { display: none; }
+/* Keep Source in its header slot (disabled outside Write) so header controls never shift horizontally across views. */
+body:has(#author-workbench) .app-header { view-transition-name: author-header; }
+#workspace-dock:not([hidden]), #read-tools:not([hidden]), #listen-tools:not([hidden]), #pages-tools:not([hidden]) {
+  view-transition-name: author-dock;
+}
+#write-tools[hidden], #read-tools[hidden], #listen-tools[hidden], #pages-tools[hidden], #workspace-dock[hidden] {
+  content-visibility: hidden;
+}
+@media (min-width: 901px) {
+  #workspace-dock, #read-tools, #listen-tools, #pages-tools {
+    min-height: 70px;
+  }
+}
+::view-transition-old(author-header), ::view-transition-new(author-header) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root),
+::view-transition-old(author-dock), ::view-transition-new(author-dock) {
+  animation-duration: 140ms;
+  animation-timing-function: ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01ms !important; }
+}
 
 body:has(#author-workbench) .author-workspace {
   display: flex;

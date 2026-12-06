@@ -36,7 +36,9 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // Repeat counts, volta endings, and D.C./D.S./Segno/Coda/Fine model, engraving,
 // and Measure tools add about 0.8 kB gzip to the workbook (about 52.9 kB) and
 // about 1.6 kB gzip to Author (about 678.0 kB total).
-const budgets = { 'index.html': 54_000, 'author.html': 680_000 };
+// Separate /author/{write,read,listen,pages}/ URLs, View Transitions router,
+// and bottom-left canvas toast region (<music-toast-region>) add about 2.8 kB gzip to Author.
+const budgets = { 'index.html': 54_000, 'author.html': 684_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;
@@ -49,9 +51,23 @@ function graph(entry, includeDynamic = false, visited = new Set()) {
   return visited;
 }
 
+const manifestByFile = new Map(Object.entries(manifest).map(([key, chunk]) => [chunk.file, key]));
+
+async function entryKeys(entry) {
+  if (manifest[entry]) return [entry];
+  const html = await readFile(resolve(directory, entry), 'utf8');
+  const keys = [];
+  for (const match of html.matchAll(/(?:src|href)="[^"]*?(assets\/[^"?#]+)"/g)) {
+    const key = manifestByFile.get(match[1]);
+    if (key) keys.push(key);
+  }
+  if (!keys.length) throw new Error(`Missing build manifest entry: ${entry}`);
+  return keys;
+}
+
 const workbookGraph = graph('index.html', true);
 for (const key of workbookGraph) {
-  if (manifest[key].name === 'author' || manifest[key].name === 'author-ui') {
+  if (manifest[key].name === 'author' || manifest[key].name === 'author-ui' || manifest[key].name === 'bootstrap') {
     throw new Error('The workbook must not download the Author application or its UI.');
   }
 }
@@ -59,7 +75,9 @@ for (const key of workbookGraph) {
 let failed = false;
 for (const [entry, budget] of Object.entries(budgets)) {
   const files = new Set([entry]);
-  for (const key of graph(entry)) {
+  const visited = new Set();
+  for (const rootKey of await entryKeys(entry)) graph(rootKey, false, visited);
+  for (const key of visited) {
     const chunk = manifest[key];
     files.add(chunk.file);
     for (const stylesheet of chunk.css ?? []) files.add(stylesheet);

@@ -7,6 +7,8 @@ import './pages.css';
 import { mountAuthorShell } from './ui/author-shell.js';
 import type { ScoreViewport } from './ui/score-viewport.js';
 import type { AuthorViewSwitch } from './ui/view-switch.js';
+import { getAuthorToastRegion } from './ui/toast-region.js';
+import { buildViewUrl, readViewFromUrl, runViewTransition, supportsHistoryRouting, viewDocumentTitle } from './view-router.js';
 import { ControlScope } from './control-scope.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
 import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
@@ -495,7 +497,13 @@ export class AuthorWorkspace {
     // A retained shell can be attached to a fresh workspace. Publish the new
     // session's Source and view before inspecting focus or rendering geometry.
     this.syncSourceNotice(true);
-    this.setMode(this.mode);
+    const initialMode = readViewFromUrl(window.location, this.mode);
+    window.addEventListener('popstate', () => {
+      if (this.disposed) return;
+      const next = readViewFromUrl(window.location, 'write');
+      if (next !== this.mode) this.setMode(next, { history: 'none', transition: true });
+    }, { signal: this.abort.signal });
+    this.setMode(initialMode, { history: 'none', transition: false });
     if (this.session.signals.score.get().staves.every(staff => staff.measures.every(measure => measure.voices.every(voice => !voice.events.length)))) {
       this.status('Choose Write notes, then click the staff.');
     }
@@ -2384,9 +2392,16 @@ export class AuthorWorkspace {
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  private setMode(mode: ViewMode): void {
+  private setMode(mode: ViewMode, options: { history?: 'push' | 'none'; transition?: boolean } = {}): void {
     const previous = this.mode;
-    if (mode !== 'listen') this.listen?.stop();
+    const changed = mode !== previous;
+    const historyMode = options.history ?? (changed ? 'push' : 'none');
+    const useTransition = options.transition ?? changed;
+
+    if (mode !== 'listen') {
+      this.listen?.stop();
+      getAuthorToastRegion(document)?.clearScope('road-listen');
+    }
     this.staffInteraction.cancel('mode'); this.closeTransientSurfaces(); this.invalidateOffers();
     if (previous === 'write' && mode !== 'write') {
       this.resumeWritingAfterView = this.entryMode; this.parkEntry(); this.entryDragArmed = false;
@@ -2405,27 +2420,64 @@ export class AuthorWorkspace {
       }
       this.resumeWritingAfterView = false;
     }
-    this.tools.setMode(mode);
-    document.body.dataset.view = mode;
-    const switcher = this.el<AuthorViewSwitch>('view-switch');
-    switcher.mode = mode; switcher.mount();
-    this.el('author-workbench').setAttribute('mode', mode);
-    for (const view of ['write', 'read', 'listen', 'pages']) this.el(`${view}-tools`).hidden = view !== mode;
-    this.el('score-editor').hidden = mode === 'pages'; this.el('page-host').hidden = mode !== 'pages';
-    this.el('author-workbench').hidden = mode === 'pages';
-    this.el('workspace-dock').hidden = mode !== 'write';
-    this.el('pointer-tools').hidden = mode !== 'write';
-    this.el<HTMLAnchorElement>('skip-to-score').href = mode === 'pages' ? '#page-host' : '#score-editor';
-    this.el('skip-to-score').textContent = mode === 'pages' ? 'Skip to the pages' : 'Skip to the score';
-    this.el('page-host').tabIndex = -1;
-    this.el('selection-toolbar').hidden = mode !== 'write'; this.el('navigator-panel').hidden = mode !== 'write'; this.el('keyboard-help').hidden = mode !== 'write';
-    setControlDisabled(this.el<HTMLButtonElement>('source-trigger'), mode !== 'write');
-    setControlDisabled(this.el<HTMLButtonElement>('score-setup-trigger'), mode !== 'write');
-    if (mode === 'write') this.measureWritingFrame();
-    else this.scoreContextMenu?.hide();
-    this.syncPanels(false); this.syncPointerOffset(); this.requestRender();
-    if (mode === 'read') this.el('score-editor').focus({ preventScroll: true });
-    if (mode === 'listen') void this.openListen();
+
+    const applyDom = (): void => {
+      this.tools.setMode(mode);
+      document.body.dataset.view = mode;
+      const switcher = this.el<AuthorViewSwitch>('view-switch');
+      switcher.mode = mode; switcher.mount();
+      this.el('author-workbench').setAttribute('mode', mode);
+      for (const view of ['write', 'read', 'listen', 'pages']) {
+        const dock = this.el(`${view}-tools`);
+        const active = view === mode;
+        dock.hidden = !active;
+        dock.inert = !active;
+      }
+      const pageHost = this.el('page-host');
+      if (previous === 'pages' && mode !== 'pages') pageHost.replaceChildren();
+      this.el('score-editor').hidden = mode === 'pages';
+      pageHost.hidden = mode !== 'pages';
+      this.el('author-workbench').hidden = mode === 'pages';
+      const workspaceDock = this.el('workspace-dock');
+      workspaceDock.hidden = mode !== 'write';
+      workspaceDock.inert = mode !== 'write';
+      this.el('pointer-tools').hidden = mode !== 'write';
+      this.el<HTMLAnchorElement>('skip-to-score').href = mode === 'pages' ? '#page-host' : '#score-editor';
+      this.el('skip-to-score').textContent = mode === 'pages' ? 'Skip to the pages' : 'Skip to the score';
+      pageHost.tabIndex = -1;
+      this.el('selection-toolbar').hidden = mode !== 'write';
+      this.el('navigator-panel').hidden = mode !== 'write';
+      this.el('keyboard-help').hidden = mode !== 'write';
+      setControlDisabled(this.el<HTMLButtonElement>('source-trigger'), mode !== 'write');
+      setControlDisabled(this.el<HTMLButtonElement>('score-setup-trigger'), mode !== 'write');
+      if (mode === 'write') this.measureWritingFrame();
+      else this.scoreContextMenu?.hide();
+      this.syncPanels(false); this.syncPointerOffset(); this.requestRender();
+      this.syncToastDockOffset();
+      if (mode === 'read') this.el('score-editor').focus({ preventScroll: true });
+      if (mode === 'listen') void this.openListen();
+    };
+
+    if (supportsHistoryRouting(window)) {
+      document.title = viewDocumentTitle(mode);
+      if (historyMode === 'push') {
+        const nextUrl = buildViewUrl(mode, import.meta.env.BASE_URL, window.location.href);
+        if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
+          window.history.pushState({ view: mode }, '', nextUrl);
+        }
+      }
+    }
+
+    if (useTransition) runViewTransition(document, applyDom);
+    else applyDom();
+  }
+
+  private syncToastDockOffset(): void {
+    const activeDock = this.mode === 'write'
+      ? this.el('workspace-dock')
+      : this.el(`${this.mode}-tools`);
+    const height = Math.round(activeDock.getBoundingClientRect().height);
+    if (height > 0) document.documentElement.style.setProperty('--author-dock-height', `${height}px`);
   }
   private initScoreContextMenu(): void {
     void import('./score-context-menu.js').then(({ ScoreContextMenuController }) => {
