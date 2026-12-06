@@ -237,7 +237,7 @@ describe('the bottom dock preserves entry and native control ownership', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: width }); mount(); await parkedWriter();
     await click('edit-selected-event'); await field('selected-pitch', 'Gqf4');
     expect(document.body.dataset.toolsPresentation).toBe('sheet'); expect(available(el('score-host'))).toBe(false);
-    await click('tools-expand'); expect(available(el('score-host'))).toBe(true);
+    await click('tools-hide'); expect(available(el('score-host'))).toBe(true);
     await select('e-turn'); await click('selection-mark-edit'); await markType('e-turn', 'inverted-turn');
     const panel = el('selection-inspector'), pane = el('workspace-tools'); panel.scrollTop = 143; pane.scrollTop = 31;
     await click('toggle-entry'); requireDock('tools-toggle'); expect(el('toggle-entry').getAttribute('aria-pressed')).toBe('true');

@@ -197,27 +197,33 @@ describe('workspace reconstruction on a retained shadow composition', () => {
     expect(first.view.get().mode).toBe(previousMode);
   });
 
-  it('clears the previous expanded Tools sheet so the reconstructed Write score is interactive', async () => {
-    const storage = recoveryStorage();
-    construct(createProject(acceptedSource, 'Expanded task'), storage.store());
-    const mounts = scoreMounts();
-    control('toggle-entry').click();
-    control('tools-toggle').click();
-    expect(control('workspace-tools').hidden).toBe(false);
-    control('tools-expand').click();
-    await flush();
-    expect(control('author-workbench').getAttribute('tools-presentation')).toBe('sheet');
-    expect(control('score-editor').inert).toBe(true);
-    expect(control('score-editor').getAttribute('aria-hidden')).toBe('true');
-    await disposeCurrent();
+  it('clears the previous Tools sheet so the reconstructed Write score is interactive', async () => {
+    const previousWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 900 });
+    Object.defineProperty(control('author-workbench'), 'clientWidth', { configurable: true, value: 900 });
+    try {
+      const storage = recoveryStorage();
+      construct(createProject(acceptedSource, 'Expanded task'), storage.store());
+      const mounts = scoreMounts();
+      control('toggle-entry').click();
+      control('tools-toggle').click();
+      expect(control('workspace-tools').hidden).toBe(false);
+      await flush();
+      expect(control('author-workbench').getAttribute('tools-presentation')).toBe('sheet');
+      expect(control('score-editor').inert).toBe(true);
+      expect(control('score-editor').getAttribute('aria-hidden')).toBe('true');
+      await disposeCurrent();
 
-    construct(undefined, storage.store());
-    expectMode('write');
-    expect(control('workspace-tools').hidden).toBe(true);
-    expect(control('author-workbench').getAttribute('tools-presentation')).toBe('closed');
-    expect(control('score-editor').inert).toBe(false);
-    expect(control('score-editor').hasAttribute('aria-hidden')).toBe(false);
-    expect(scoreMounts()).toEqual(mounts);
+      construct(undefined, storage.store());
+      expectMode('write');
+      expect(control('workspace-tools').hidden).toBe(true);
+      expect(control('author-workbench').getAttribute('tools-presentation')).toBe('closed');
+      expect(control('score-editor').inert).toBe(false);
+      expect(control('score-editor').hasAttribute('aria-hidden')).toBe(false);
+      expect(scoreMounts()).toEqual(mounts);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth });
+    }
   });
 
   it.each([

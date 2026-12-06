@@ -1,4 +1,4 @@
-import { phArrowLeft, phArrowsOut, phLink, phSlidersHorizontal, phX } from '../../ui/icons/phosphor.js';
+import { phArrowLeft, phLink, phSlidersHorizontal, phX } from '../../ui/icons/phosphor.js';
 import { bravuraBarlineSingle, bravuraDynamicForte } from '../../ui/icons/bravura.js';
 import { html } from 'lit';
 import type { TemplateResult } from 'lit';
@@ -17,7 +17,7 @@ export function writingTools(): TemplateResult {
         <h2 id="properties-heading">Properties</h2>
         <en-button id="other-tools" class="quiet-button" variant="ghost">${buttonContent(phSlidersHorizontal, 'Other tools')}</en-button>
         <en-button id="back-to-properties" class="quiet-button" variant="ghost" hidden>${buttonContent(phArrowLeft, 'Back to properties')}</en-button>
-        <en-button id="tools-hide" class="quiet-button" variant="ghost" aria-label="Hide writing tools">${buttonContent(phX, 'Hide')}</en-button>
+        <en-button id="tools-hide" class="quiet-button" variant="ghost" aria-label="Close writing tools">${buttonContent(phX, 'Close', { layout: 'inline' })}</en-button>
       </div>
       <div id="tools-tablist" class="tools-tablist" role="tablist" aria-label="Other writing tools" hidden>
         <button id="tool-tab-rhythm" type="button" role="tab" aria-controls="passage-inspector" aria-selected="true" tabindex="0">${buttonContent(phLink, 'Relationships')}</button>
@@ -28,9 +28,6 @@ export function writingTools(): TemplateResult {
       ${passageTools()}
       ${annotationTools()}
       ${measureTools()}
-      <div class="tools-footer">
-        <en-button id="tools-expand" class="quiet-button" aria-pressed="false" variant="ghost">${buttonContent(phArrowsOut, html`<span data-tools-expand-label>Expand task</span>`)}</en-button>
-      </div>
     </aside>
   `;
 }

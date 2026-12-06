@@ -266,8 +266,8 @@ describe('stable writing frame through actual workspace task transitions', () =>
     await mount(1180); await select(); const anchor = inspectLower48(), before = accepted();
     await click('edit-selected-event'); expect(el('score-editor').inert).toBe(true);
     const panel = el('selection-inspector'); panel.scrollTop = 173;
-    await click('tools-expand'); expect(document.body.dataset.toolsPresentation).toBe('closed');
-    expect(el('score-editor').inert).toBe(false); expect(authorActiveElement(document)).toBe(el('score-editor'));
+    await click('tools-hide'); expect(document.body.dataset.toolsPresentation).toBe('closed');
+    expect(el('score-editor').inert).toBe(false); expect(authorActiveElement(document)).toBe(el('edit-selected-event'));
     expect(point()).toEqual(anchor); expect(rowFor().scrollLeft).toBe(500); expect(accepted()).toEqual(before);
     await click('edit-selected-event'); expect(panel.scrollTop).toBe(173); expect(accepted()).toEqual(before);
   });
@@ -276,7 +276,7 @@ describe('stable writing frame through actual workspace task transitions', () =>
     await mount(1180); await select(); const anchor = inspectLower48();
     await click('edit-selected-event'); deferEngraving(); await changeFirstPitch('F6');
     expect(document.body.dataset.renderState).toBe('rendering'); expect(surface().getLayoutGeometry()).toBeUndefined();
-    await click('tools-expand'); expect(document.body.dataset.toolsPresentation).toBe('closed');
+    await click('tools-hide'); expect(document.body.dataset.toolsPresentation).toBe('closed');
     if (supersede) await changeFirstPitch('G6');
     const edited = accepted(); releaseEngraving!(); await settled();
     expect(point()).toEqual(anchor); expect(rowFor().scrollLeft).toBe(500);
@@ -285,7 +285,7 @@ describe('stable writing frame through actual workspace task transitions', () =>
 
   it('a newer score scroll cancels deferred sheet restoration instead of jumping back after the edit settles', async () => {
     await mount(1180); await select(); inspectLower48();
-    await click('edit-selected-event'); deferEngraving(); await changeFirstPitch('F6'); await click('tools-expand');
+    await click('edit-selected-event'); deferEngraving(); await changeFirstPitch('F6'); await click('tools-hide');
     const viewport = el('score-scroll'); viewport.scrollTop += 57;
     viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true })); viewport.dispatchEvent(new Event('scroll'));
     const userTop = viewport.scrollTop, edited = accepted(); releaseEngraving!(); await settled();
@@ -301,7 +301,7 @@ describe('stable writing frame through actual workspace task transitions', () =>
     workbenchWidth = 900; workspaceObserver().fire(); await settled();
     expect(paperWidth()).toBe(900); expect(screenRenders()).toBeGreaterThan(initialRenders);
     expect(engine.render.mock.calls.filter(([container]) => container.classList.contains('screen')).at(-1)![2].width).toBe(880);
-    await click('tools-expand'); expect(point()).toEqual(anchor); expect(rowFor().scrollLeft).toBe(500); expect(accepted()).toEqual(before);
+    await click('tools-hide'); expect(point()).toEqual(anchor); expect(rowFor().scrollLeft).toBe(500); expect(accepted()).toEqual(before);
   });
 
   it('sheet input guards reject synthetic score keys, selection and pointer attempts while preserving writing intent', async () => {
@@ -319,6 +319,6 @@ describe('stable writing frame through actual workspace task transitions', () =>
       isPrimary: true, clientX: 224, clientY: 170,
     }));
     await nextTask(); expect(accepted()).toEqual(before); expect(document.body.dataset.entryMode).toBe('true');
-    await click('tools-expand'); expect(el('score-editor').inert).toBe(false); expect(document.body.dataset.entryMode).toBe('true'); expect(accepted()).toEqual(before);
+    await click('tools-hide'); expect(el('score-editor').inert).toBe(false); expect(document.body.dataset.entryMode).toBe('true'); expect(accepted()).toEqual(before);
   });
 });

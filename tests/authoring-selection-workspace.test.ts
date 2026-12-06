@@ -649,7 +649,7 @@ describe('explicit transition from writing back to inspected properties', () => 
   });
   it.each(['range', 'escape'] as const)('a phone Properties restore survives %s clearing the scalar inspection accessor while dirty A remains held', async change => {
     await width(390); const recipe = await prepareWriting(true); const panel = control('selection-inspector'); panel.scrollTop = 153;
-    expect(control('workspace-tools').dataset.toolsPresentation).toBe('sheet'); await click('tools-expand');
+    expect(control('workspace-tools').dataset.toolsPresentation).toBe('sheet'); await click('tools-hide');
     await chooseSource('writing-note-12', { shiftKey: true }); expect(selectedIds().length).toBeGreaterThan(1);
     if (change === 'escape') { await key('Escape'); expectMembers([]); }
     expect(panel.dataset.draftTarget).toBe('writing-note-8'); expect(control<HTMLInputElement>('selected-pitch').value).toBe('Gqf4');

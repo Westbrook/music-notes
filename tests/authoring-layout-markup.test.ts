@@ -876,11 +876,10 @@ describe('score-first authoring shell markup', () => {
     expect(toggle.getAttribute('aria-controls')).toBe(pane.id);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.hasAttribute('popovertarget')).toBe(false);
-    for (const id of ['tools-hide', 'tools-expand']) {
-      const action = button(id);
-      expect(pane.contains(action)).toBe(true);
-      expect(action.hasAttribute('popovertarget')).toBe(false);
-    }
+    const closeTools = button('tools-hide');
+    expect(pane.contains(closeTools)).toBe(true);
+    expect(closeTools.hasAttribute('popovertarget')).toBe(false);
+    expect(shell.querySelector('#tools-expand')).toBeNull();
   });
 
   it('keeps occasional source, location, entry, and setup forms in named native popovers', () => {
@@ -1535,7 +1534,7 @@ describe('score-first authoring CSS contract', () => {
     const pane = element('workspace-tools');
     const header = pane.querySelector('.tools-header');
     expect(header).not.toBeNull();
-    expect(pane.querySelector('.tools-footer')).not.toBeNull();
+    expect(pane.querySelector('.tools-footer')).toBeNull();
     expect(element('score-scroll').classList.contains('score-scroll')).toBe(true);
     for (const panelId of ['selection-inspector', ...tools.map(([, id]) => id)]) {
       const panel = element(panelId);
@@ -1543,7 +1542,6 @@ describe('score-first authoring CSS contract', () => {
       expect(panel.contains(header)).toBe(false);
       expect(panel.contains(element('tools-tablist'))).toBe(false);
       expect(panel.contains(button('tools-hide'))).toBe(false);
-      expect(panel.contains(button('tools-expand'))).toBe(false);
     }
     for (const selector of ['.score-scroll', '.tool-panel']) {
       const rule = declarationsFor(selector);
@@ -1555,7 +1553,6 @@ describe('score-first authoring CSS contract', () => {
     expect(declarationsFor('.tools-header')).toMatch(/flex:\s*none;/);
     expect(declarationsFor('.tools-tablist')).toMatch(/flex:\s*none;/);
     expect(declarationsFor('.tools-tablist')).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
-    expect(declarationsFor('.tools-footer')).toMatch(/flex:\s*none;/);
   });
 
   it('switches only the musical payload and More owner while suspending the whole palette outside Write', () => {
@@ -1852,7 +1849,7 @@ describe('score-first authoring CSS contract', () => {
   });
 
   it('declares full touch-height targets for the persistent workspace actions', () => {
-    for (const selector of ['.tools-tablist button', '#tools-hide', '#tools-expand', '#other-tools', '#back-to-properties', '.properties-actions > en-button::part(control)', '#workspace-review-slot #workspace-review-trigger::part(control)']) {
+    for (const selector of ['.tools-tablist button', '#tools-hide', '#other-tools', '#back-to-properties', '.properties-actions > en-button::part(control)', '#workspace-review-slot #workspace-review-trigger::part(control)']) {
       expect(declarationsFor(selector), selector).toMatch(/min-height:\s*(?:44px|var\(--music-ui-control-size\));/);
     }
   });

@@ -821,8 +821,6 @@ body[data-entry-mode="true"] #palette-more-slot #edit-selected-event { display: 
 .onset-actions > en-button::part(control) { min-height: 44px; padding: 5px 7px; font-size: 0.71rem; }
 .annotation-position-fields > .field { grid-column: 1 / -1; }
 .tool-panel #annotation-text { min-height: 64px; max-height: 240px; }
-.tools-footer { flex: none; padding: 0 7px; border-top: 1px solid var(--author-divider); background: var(--author-surface); }
-#tools-expand { width: 100%; min-height: 44px; padding: 6px; font-size: 0.72rem; }
 
 /* Transient surfaces use the native top layer; persistent tools do not. */
 .surface-popover {

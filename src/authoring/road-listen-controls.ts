@@ -24,6 +24,8 @@ import { authorPanelBounds } from './panel-bounds.js';
 import { createPopoverPositioner } from './popover-position.js';
 import type { PopoverPositioner } from './popover-position.js';
 import { getAuthorToastRegion } from './ui/toast-region.js';
+import { buttonContent } from '../ui/button-content.js';
+import { phX } from '../ui/icons/phosphor.js';
 
 const PITCH_OPTIONS = Array.from({ length: 73 }, (_, index) => {
   const midi = 24 + index; // C1..C7
@@ -529,7 +531,7 @@ export class RoadListenControls extends LitElement {
       >
         <div class="panel-header">
           <h2 id="road-settings-heading">Three Roads playback settings</h2>
-          <en-button id="road-settings-close" variant="ghost" class="quiet" aria-label="Hide Three Roads playback settings" @click=${this.closePanel}>Hide</en-button>
+          <en-button id="road-settings-close" variant="ghost" class="quiet" aria-label="Close Three Roads playback settings" @click=${this.closePanel}>${buttonContent(phX, 'Close', { layout: 'inline' })}</en-button>
         </div>
         <div class="panel-body">
           <en-select id="road-provider" label="Realizer" .value=${this.config.provider} ?disabled=${preparing} @en-change=${this.onProviderChange}>
@@ -587,7 +589,7 @@ export class RoadListenControls extends LitElement {
       >
         <div class="panel-header">
           <h2 id="road-admin-heading">Three Roads Realization Lab</h2>
-          <en-button id="road-admin-close" variant="ghost" class="quiet" aria-label="Hide Three Roads Realization Lab" @click=${this.closeAdminPanel}>Hide</en-button>
+          <en-button id="road-admin-close" variant="ghost" class="quiet" aria-label="Close Three Roads Realization Lab" @click=${this.closeAdminPanel}>${buttonContent(phX, 'Close', { layout: 'inline' })}</en-button>
         </div>
         <div class="panel-body">
           <en-select id="road-strategy" label="System 1 strategy" .value=${currentStrategy} ?disabled=${preparing} @en-change=${this.onStrategyChange}>

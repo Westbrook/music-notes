@@ -1282,12 +1282,12 @@ tests.push(
       equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'Without spare side width the deliberate task must become a hovering panel');
       assert(visible(fixture, field(fixture, '#workspace-tools')) && field(fixture, '#score-editor').inert && visible(fixture, field(fixture, '#score-editor')) && fixture.view.getComputedStyle(field(fixture, '#score-editor')).pointerEvents === 'none', 'The hovering narrow-screen panel must keep the mounted paper visible beneath it while disabling score interaction.');
       assert(inside(narrowPane, { left: 0, top: 0, right: 980, bottom: fixture.view.innerHeight, width: 980, height: fixture.view.innerHeight }), 'The hovering narrow-screen task panel must remain within the actual viewport.');
-      const sheetRanges = ranges(fixture); click(fixture, '#tools-expand'); await frames(fixture); await settle(fixture);
-      assert(visible(fixture, field(fixture, '#score-editor')) && !field(fixture, '#score-editor').inert, 'Return to score must restore interactive notation.');
+      const sheetRanges = ranges(fixture); click(fixture, '#tools-hide'); await frames(fixture); await settle(fixture);
+      assert(visible(fixture, field(fixture, '#score-editor')) && !field(fixture, '#score-editor').inert, 'Closing the task sheet must restore interactive notation.');
       assert(Math.abs(box(field(fixture, '#score-scroll')).width - narrow.width) <= 0.5, 'Leaving the hovering panel must not reframe the paper.'); equal(ranges(fixture), sheetRanges, 'Return from the hovering panel must preserve the current system grouping');
       equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Visible paper after narrow task panel');
       await resize(fixture, 1500); equal(ranges(fixture), a, 'Returning A→B→A must restore the same dense-piano system grouping'); equalScale(inkMetrics(surface(fixture), 'piano-upper-m3-n3'), reference, 'Restored wide writing frame'); unchanged(fixture, before, 'Side/sheet threshold and task changes');
-      return { detail: 'Nested 3:2/5:4 piano keeps intrinsic ink size and the chosen frame through More. The 1500px side scenario becomes a hovering panel at 980px; Return restores interaction on the same paper, and A→B→A restores grouping.', metrics: { reference, widths: [1500, 980, 1500], wideScoreWidth: wide.width, narrowScoreWidth: narrow.width, restoredRanges: a, tolerances: { staffSpace: 0.1, notehead: 0.25, scaleFraction: 0.01, tabWidth: 0.5 } } };
+      return { detail: 'Nested 3:2/5:4 piano keeps intrinsic ink size and the chosen frame through More. The 1500px side scenario becomes a hovering panel at 980px; closing restores interaction on the same paper, and A→B→A restores grouping.', metrics: { reference, widths: [1500, 980, 1500], wideScoreWidth: wide.width, narrowScoreWidth: narrow.width, restoredRanges: a, tolerances: { staffSpace: 0.1, notehead: 0.25, scaleFraction: 0.01, tabWidth: 0.5 } } };
     },
   },
   {
@@ -1303,7 +1303,7 @@ tests.push(
       }
       await resize(fixture, 980); equal(fixture.doc.body.dataset.toolsPresentation, 'sheet', 'The narrower task becomes a hovering panel');
       assert(field(fixture, '#score-editor').inert && fixture.view.getComputedStyle(field(fixture, '#score-editor')).pointerEvents === 'none', 'The hovering narrow-screen panel must disable score interaction beneath it.');
-      click(fixture, '#tools-expand'); await frames(fixture); await settle(fixture); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Return from the narrow task sheet');
+      click(fixture, '#tools-hide'); await frames(fixture); await settle(fixture); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Return from the narrow task sheet');
       await resize(fixture, 1500); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Restored wide layout');
       await tools(fixture, false); anchorRetained(fixture, 'ensemble-cello-m48-n1', original, 'Hide tools'); unchanged(fixture, before, 'Long-score workspace navigation');
       equal(value(fixture, '#measure-select'), 'ensemble-flute-m8', 'Visible bar 48 must never replace the independently selected bar 8');

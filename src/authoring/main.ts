@@ -346,7 +346,7 @@ export class AuthorWorkspace {
         const sheet = transition.next.presentation === 'sheet';
         const editor = this.el('score-editor');
         if (sheet) {
-          if (composedContains(editor, this.controlScope.activeElement)) this.el('tools-expand').focus({ preventScroll: true });
+          if (composedContains(editor, this.controlScope.activeElement)) this.el('tools-hide').focus({ preventScroll: true });
         } else {
           if (transition.previous.presentation === 'sheet') {
             if (document.body.dataset.renderState === 'rendering') {
