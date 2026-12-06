@@ -866,55 +866,64 @@ import{i as m,a as w,b as a,A as $e,c as P,D as ke}from"./ui-runtime-DY32O9VD.js
             ${t({value:"tenor",label:"Tenor",icon:I})}
           </select>
         </label>
-        <label class="field" for="measure-end-bar">Ending barline<select id="measure-end-bar" name="measure-end-bar" class="author-select">
-            <button type="button"><selectedcontent></selectedcontent></button>
-            <option value="single">Single</option>
-            <option value="double">Double</option>
-            <option value="final">Final</option>
-            <option value="repeat-end">Repeat end</option>
-            <option value="none">None</option>
-          </select>
-        </label>
-        <label class="field" for="measure-repeat-count">Repeats at barline
-          <input id="measure-repeat-count" name="measure-repeat-count" type="number" min="1" max="99" step="1" value="1" title="Number of times to repeat (1 = play twice; 2 = 2×, plays 3 times)">
-        </label>
-        <label class="field" for="measure-ending">Ending bracket
-          <input id="measure-ending" name="measure-ending" type="text" value="" placeholder="1, 2, or 1, 2" list="measure-ending-presets" autocomplete="off">
-          <datalist id="measure-ending-presets">
-            <option value="1"></option>
-            <option value="2"></option>
-            <option value="1, 2"></option>
-            <option value="3"></option>
-          </datalist>
-        </label>
-        <label class="field" for="measure-nav-marker">Start marker<select id="measure-nav-marker" name="measure-nav-marker" class="author-select">
-            <button type="button"><selectedcontent></selectedcontent></button>
-            <option value="">None</option>
-            <option value="segno">Segno (𝄋)</option>
-            <option value="coda">Coda (𝄌)</option>
-          </select>
-        </label>
-        <label class="field" for="measure-nav-jump">Jump / ending<select id="measure-nav-jump" name="measure-nav-jump" class="author-select">
-            <button type="button"><selectedcontent></selectedcontent></button>
-            <option value="">None</option>
-            <option value="fine">Fine</option>
-            <option value="to-coda">To Coda</option>
-            <option value="dc">D.C.</option>
-            <option value="dc-al-fine">D.C. al Fine</option>
-            <option value="dc-al-coda">D.C. al Coda</option>
-            <option value="ds">D.S.</option>
-            <option value="ds-al-fine">D.S. al Fine</option>
-            <option value="ds-al-coda">D.S. al Coda</option>
-          </select>
-        </label>
       </div>
+      <section class="subsection" aria-labelledby="measure-repeats-heading">
+        <h3 id="measure-repeats-heading">Repeats &amp; navigation</h3>
+        <div class="field-grid">
+          <label class="field" for="measure-repeat-start">Starting barline<select id="measure-repeat-start" name="measure-repeat-start" class="author-select">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="default">Default</option>
+              <option value="repeat-start">Repeat start</option>
+            </select>
+          </label>
+          <label class="field" for="measure-end-bar">Ending barline<select id="measure-end-bar" name="measure-end-bar" class="author-select">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="single">Single</option>
+              <option value="double">Double</option>
+              <option value="final">Final</option>
+              <option value="repeat-end">Repeat end</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label class="field" for="measure-repeat-count">Repeats at barline
+            <input id="measure-repeat-count" name="measure-repeat-count" type="number" min="1" max="99" step="1" value="1" title="Number of times to repeat (1 = play twice; 2 = 2×, plays 3 times)">
+          </label>
+          <label class="field" for="measure-ending">Ending bracket
+            <input id="measure-ending" name="measure-ending" type="text" value="" placeholder="1, 2, or 1, 2" list="measure-ending-presets" autocomplete="off">
+            <datalist id="measure-ending-presets">
+              <option value="1"></option>
+              <option value="2"></option>
+              <option value="1, 2"></option>
+              <option value="3"></option>
+            </datalist>
+          </label>
+          <label class="field" for="measure-nav-marker">Start marker<select id="measure-nav-marker" name="measure-nav-marker" class="author-select">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="">None</option>
+              <option value="segno">Segno (𝄋)</option>
+              <option value="coda">Coda (𝄌)</option>
+            </select>
+          </label>
+          <label class="field" for="measure-nav-jump">Jump / ending<select id="measure-nav-jump" name="measure-nav-jump" class="author-select">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="">None</option>
+              <option value="fine">Fine</option>
+              <option value="to-coda">To Coda</option>
+              <option value="dc">D.C.</option>
+              <option value="dc-al-fine">D.C. al Fine</option>
+              <option value="dc-al-coda">D.C. al Coda</option>
+              <option value="ds">D.S.</option>
+              <option value="ds-al-fine">D.S. al Fine</option>
+              <option value="ds-al-coda">D.S. al Coda</option>
+            </select>
+          </label>
+        </div>
+      </section>
       <div class="check-row">
         <label class="check-field" for="measure-pickup">
           <input id="measure-pickup" name="measure-pickup" type="checkbox"> Pickup</label>
         <label class="check-field" for="measure-incomplete">
           <input id="measure-incomplete" name="measure-incomplete" type="checkbox"> Incomplete draft</label>
-        <label class="check-field" for="measure-repeat-start">
-          <input id="measure-repeat-start" name="measure-repeat-start" type="checkbox"> Start repeat</label>
       </div>
       <div class="button-row">
         <en-button id="apply-measure" class="primary-button" variant="primary">${e(r,"Apply measure settings")}</en-button>
