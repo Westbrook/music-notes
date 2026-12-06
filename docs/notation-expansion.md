@@ -1,6 +1,6 @@
 # Quarter-tone and rhythm notation
 
-This increment expands the existing musical grammar in two bounded ways: quarter-tone pitch spelling in 24 equal divisions of the octave (24-EDO), and an independent, pitch-free rhythm staff with one line. It keeps exact musical time, readable custom elements, part identity, and the source DOM as the editable score. It does not implement playback, arbitrary tuning, or a general percussion instrument map.
+This increment expands the existing musical grammar in two bounded ways: quarter-tone pitch spelling in 24 equal divisions of the octave (24-EDO), and an independent, pitch-free rhythm staff with one line. It keeps exact musical time, readable custom elements, part identity, and the source DOM as the editable score. Author's **Listen** playback renders 24-EDO quarter-tone frequencies directly, while single-line rhythm staves, arbitrary tuning, and general percussion maps remain outside playback.
 
 The later [3 roads music extension](three-roads.md) adds the user's separate relative-pitch notation: prescribed slash rhythms on the original top, middle, and bottom staff lines. It does not replace the one-line rhythm staff or the existing improvisation slashes. The record below describes the original quarter-tone/rhythm increment; the linked record describes the three-roads contract and its verification.
 

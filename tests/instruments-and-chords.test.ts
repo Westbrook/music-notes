@@ -129,7 +129,7 @@ describe('simultaneous notes on the same staff (chords and multi-voice)', () => 
       </music-measure>
     </music-staff>`);
     expect(() => applyCommand(root, { type: 'toggle-chord-pitch', eventId: 'n1', pitch: 'E4', mode: 'add' }))
-      .toThrow(/tied/i);
+      .toThrow(/tie/i);
 
     const untied = parseSource(`<music-staff id="piano" label="Piano" instrument="piano" clef="treble" key="C" meter="4/4">
       <music-measure id="m1">

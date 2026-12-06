@@ -7,12 +7,17 @@ Implemented 2026-08-31. This records the delivered boundaries and the conditions
 | Component | Shadow ownership | Caller-owned content / actions |
 | --- | --- | --- |
 | `music-workbook-toolbar` | Preview checkbox, print action, help, status, local styles | `actions` and `links` slots; injected `WorkbookState`; fallback links remain available |
-| `music-view-switch` | Native Write / Read / Pages buttons and their pressed state | `.mode` input; typed, bubbling, composed `view-request` intent |
-| `music-workspace-frame` | Grid layout, measured paper width, side/sheet presentation | `score`, `tools`, and `palette` slots containing complete native regions |
+| `music-view-switch` | Four `<en-button>` controls (`Write` / `Read` / `Listen` / `Pages`) and pressed state | `.mode` input; typed, bubbling, composed `view-request` intent |
+| `music-workspace-frame` | Grid layout, measured paper width, side/sheet presentation | `score`, `tools`, `palette`, `listen`, and `read` slots containing complete native regions |
 | `music-panel-frame` | Header/body/footer framing | Named slots; the existing supplied body retains scrolling |
 | `music-source-editor` | Native Source field, label, descriptions, validation feedback, Apply/Revert | `renderState()` input and `source-change`, `source-apply`, `source-revert` intents |
 | `music-event-navigator` | Named navigation region and keyed event/marking buttons | `.state` / synchronous `renderState()`; `navigate-request` with source identity and modifiers |
 | `music-score-viewport` | Isolated imported score and separate selection/gesture mounts | `actions` and `help` slots; explicit mount and geometry integration |
+| `music-toggle-button-group` | Responsive toggle button group with overflow disclosure (`minVisible`, `buttonIds`) | Light-DOM slotted buttons or generated options; registered with `ControlScope` |
+| `music-button-content` / `music-icon` | Compact button icon + label layout and shared inline SVG icons | Used across Author chrome and palette controls |
+| `music-toast-region` | Non-blocking polite/assertive status toast notifications | Triggered by workspace, Listen, and Pages status updates |
+| `music-offline-status` / `music-update-banner` | Offline readiness indicator and service-worker update prompt | Mounted in Author chrome; update banner uses declarative custom-element upgrade |
+| `music-road-listen-controls` | Three Roads Listen preparation, strategy, range, and eval-export controls | Lazy-loaded with `listen-controller.js` behind the Listen route |
 | `MusicSurface` | Existing notation drawing, diagnostics and transcript | Public current-projection snapshots, freshness checks, native-control bounds and scroll notification |
 
 Every component uses an open root. Properties and action events carry state and intent; slots carry DOM; CSS custom properties and intentional parts provide visual customization. Signals stores remain independent of these presentation boundaries. The workspace applies view transitions, including entry parking, focus, native surfaces and rendering, before publishing the accepted mode.
@@ -34,6 +39,12 @@ The workbench supplies complete native regions:
   <section slot="palette" aria-label="Music palette">
     <!-- Existing native action groups -->
   </section>
+  <section slot="listen" aria-label="Listen controls">
+    <!-- Listen transport, tempo/settings popovers, and <music-road-listen-controls> -->
+  </section>
+  <section slot="read" aria-label="Reading controls">
+    <!-- Read part/layout toolbar -->
+  </section>
 </music-workspace-frame>
 ```
 
@@ -46,8 +57,8 @@ Source retains its native outer popover and header naming, with the complete edi
   <music-panel-frame>
     <div slot="header">
       <h2 id="source-heading">Musical HTML</h2>
-      <button type="button" popovertarget="source-panel"
-        popovertargetaction="hide">Close</button>
+      <en-button id="close-source" variant="neutral" appearance="quiet" size="s"
+        popovertarget="source-panel" popovertargetaction="hide">Close</en-button>
     </div>
     <div slot="body" class="source-content popover-body">
       <music-source-editor id="source-editor"></music-source-editor>
@@ -64,7 +75,7 @@ Render assigned content through slots rather than cloning or mirroring it into a
 
 ## Scoped control and browser ownership
 
-[`ControlScope`](../src/authoring/control-scope.ts) searches a base tree and explicitly registered UI roots. Author registers the view switch, navigator and Source roots. The musical viewport's private source is never registered, so imported musical IDs cannot become application controls.
+[`ControlScope`](../src/authoring/control-scope.ts) searches a base tree and explicitly registered UI roots. Author registers the view switch, navigator, Source editor, and all 10 `music-toggle-button-group` shadow roots. The musical viewport's private source is never registered, so imported musical IDs cannot become application controls.
 
 Element scopes use the native tree's indexed ID lookup when it resolves inside the owner, with a literal scoped-selector fallback for duplicate IDs owned elsewhere. Shadow roots use their own ID index. No persistent ID cache or recursive discovery of arbitrary component roots is needed. Registrations return idempotent cleanup functions.
 
@@ -88,7 +99,7 @@ Author's selection, pointer, viewport-anchor and HUD controllers no longer query
 
 The musical source grammar stays in light DOM relative to its musical root. The hidden default slot on `MusicSurface` suppresses the source's visual presentation; it is not an application extension slot. UI controls and `slot` attributes must not enter serialized musical source.
 
-Physical pages retain their current direct sheet structure, document staging, print CSS and synchronous final preflight-to-print contract. The screen components explicitly hide in print media. A future shadow page presenter would need to migrate measurement, styles and completion together.
+Physical pages retain their current direct sheet structure, document staging, print CSS, and synchronous final preflight-to-print contract, with `page-view.ts` lazy-loaded on demand (and preloaded speculatively via `view-router.ts`) and Pages layout/zoom controls delivered through native popovers. The screen components explicitly hide in print media. A future shadow page presenter would need to migrate measurement, styles and completion together.
 
 ## Retained and future boundaries
 
@@ -96,7 +107,7 @@ Physical pages retain their current direct sheet structure, document staging, pr
 - **Review and document surfaces:** retain native outer popovers and their shared trigger/description relationships. The panel frame is available for additional composition without changing those references.
 - **Top-level Author:** remains a light-DOM composer. Browser-level state and native workspace IDs still support one complete workspace per document; scoped controllers do not claim full multi-workspace embedding.
 - **Public score slot:** deferred. Keep imported source inside the viewport's ID boundary. A future embedding API may slot a wrapper around one complete musical root; it should not distribute individual notes or staves.
-- **MusicSurface style sharing:** its existing presentation style remains. Adopted stylesheet extraction is a separate measured optimization rather than a reason to change source-element lifecycle.
+- **MusicSurface style sharing:** shared styles are now extracted in [`src/components/surface-styles.ts`](../src/components/surface-styles.ts) without changing source-element lifecycle.
 
 ## Styling, performance and verification
 

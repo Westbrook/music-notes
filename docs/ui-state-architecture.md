@@ -1,8 +1,8 @@
 # UI and state architecture
 
-The application uses Lit 3.3.3, signal-polyfill 0.2.2, and signal-utils 0.21.1. Exact runtime versions and the lockfile make upgrades deliberate. Musical HTML, project files, selection identities, and transactional editing retain their existing contracts.
+The application uses Lit 3.3.3, signal-polyfill 0.2.2, and signal-utils 0.21.1, plus `@en-reve/elements`, `@en-reve/primitives`, `@en-reve/styles`, and `@en-reve/tokens` for Author UI controls (`en-button`, `en-toggle-button`, `en-alert`, lazy `en-context-menu`/`en-menu`/`en-menu-item`, and `en-select`/`en-text-field`/`en-progress-bar` in Three Roads Listen) bridged by `src/ui/control-state.ts`. Exact runtime versions and the lockfile make upgrades deliberate. Musical HTML, project files, selection identities, and transactional editing retain their existing contracts.
 
-The [design system](../DESIGN.md) documents shared UI tokens and control families. Defaults live in `src/ui/design-tokens.css`; inherited custom properties align native page controls with shadow components while preserving their local override hooks.
+The [design system](../DESIGN.md) documents shared UI tokens and control families. Defaults live in `src/ui/design-tokens.css` alongside the generated En Reve theme `src/authoring/theme.css` (`scripts/generate-theme.mjs`); inherited custom properties align native page controls with shadow components while preserving their local override hooks.
 
 ## Ownership
 
@@ -48,6 +48,9 @@ The reusable stores create no global application instances. `AuthorViewState`, `
 | `music-source-editor` | `renderState({ documentId, value, status, readOnly })` supplies the view. `source-change` and `source-apply` carry `{ value }`; `source-revert` requests discard. Native fields, labels, descriptions, and feedback share its shadow root. |
 | `music-event-navigator` | `.state` supplies the measure, active voice, selected IDs, and optional marking ID. `navigate-request` carries a source ID and modifier keys. Keyed native buttons retain identity and repair focus when an item disappears. `renderState(state, fallbackFocus)` supports synchronous coordinator updates. |
 | `music-score-viewport` | Stable `.scoreMount`, `.overlayMount`, and `.previewMount` separate accepted projection, selection decoration, and gesture previews. `actions` and `help` slots keep caller-owned controls outside the musical source. |
+| `music-toast-region` | Bottom-left floating toast/alert stack (`src/authoring/ui/toast-region.ts`) anchored above the dock via `--author-dock-height`, built on `en-alert` and `en-button`. |
+| `music-offline-status`, `music-update-banner` | Offline readiness status in Document and explicit reload-to-update prompt (`src/ui/offline-status.ts`). |
+| `music-road-listen-controls` | Three Roads Listen preparation, settings popover, and Realization Lab controls (`src/authoring/road-listen-controls.ts`). |
 
 Source updates preserve a focused local draft unless `renderState(state, { forceValue: true })` explicitly replaces it. Use `inputValue`, `focusInput()`, `fail()`, `clearFailure()`, and `refreshFailure()` for integration instead of querying its textarea or alert. Validation and persistence remain application responsibilities; its outer `.popover-body` still owns scrolling and dismissal. View, Source, and navigator intent events bubble and are composed.
 
@@ -80,7 +83,7 @@ The controller tracks only the selector function, not arbitrary signal reads els
 
 ## DOM and accessibility boundaries
 
-`ControlScope` binds controllers to an explicit `Document`, `ShadowRoot`, or `HTMLElement`. `register(root)` adds an owned root and returns an idempotent release function; release registrations during teardown. Queries inspect only those roots and ordinary descendants without discovering shadow roots. Author registers the view switch, navigator, and Source editor while leaving the musical source tree outside its control scope. ID lookup uses native tree indexes where available, with a scoped fallback for duplicate IDs.
+`ControlScope` binds controllers to an explicit `Document`, `ShadowRoot`, or `HTMLElement`. `register(root)` adds an owned root and returns an idempotent release function; release registrations during teardown. Queries inspect only those roots and ordinary descendants without discovering shadow roots. Author registers the view switch, navigator, Source editor, and all 10 `music-toggle-button-group` shadow roots (`entry-*` and `selection-*`) while leaving the musical source tree outside its control scope. ID lookup uses native tree indexes where available, with a scoped fallback for duplicate IDs.
 
 Focus and geometry use the composed-tree helpers in `src/ui/composed-dom.ts`, following assigned slots and shadow hosts to find actual focused controls, scroll owners, and clipping ancestors. Native label, form, fieldset, and ID-reference relationships still follow their platform DOM rules. `ControlScope.activeElement` preserves focus handed elsewhere; use a separate ownership check before restoring or redirecting it. Native surfaces have explicit registration and cleanup, while browser-wide native Escape precedence remains separate from control discovery.
 
@@ -99,13 +102,13 @@ Every dynamic container has one rendering owner. Controllers may modify explicit
 
 ## Toggle button groups
 
-`music-toggle-button-group` in `src/ui/toggle-button-group.ts` accepts an `options` array of unique `{ value, label, icon?, disabled? }` choices, a selected `value`, a group `label`, and `disabled`. Its optional `overflowAt` property (`overflow-at` attribute) caps the direct buttons; container resizing can pack additional trailing options into the native select. By default, a nonempty group retains one selection, including when the selection moves into overflow, and choosing the current value again leaves it selected. Set `toggleOffValue` (`toggle-off-value`) to enable clearing: choosing the current option again assigns that configured value and leaves the group visually inactive. This also applies to choices in overflow. User changes emit one bubbling, composed `input` and `change` pair; property updates are silent. If all choices collapse, the picker displays the first option's icon. The host fits its visible controls and observes its parent's content width for overflow decisions. `--music-toggle-button-size` controls the target size.
+`music-toggle-button-group` in `src/ui/toggle-button-group.ts` accepts an `options` array of unique `{ value, label, icon?, disabled? }` choices, a selected `value`, a group `label`, `disabled`, optional `minVisible` (`min-visible`), and optional `buttonIds` mapping values to stable button IDs. Its optional `overflowAt` property (`overflow-at` attribute) caps the direct buttons; container resizing can pack additional trailing options into the native select. By default, a nonempty group retains one selection, including when the selection moves into overflow, and choosing the current value again leaves it selected. Set `toggleOffValue` (`toggle-off-value`) to enable clearing: choosing the current option again assigns that configured value and leaves the group visually inactive. This also applies to choices in overflow. User changes emit one bubbling, composed `input` and `change` pair; property updates are silent. If all choices collapse, the picker displays the first option's icon. The host fits its visible controls and observes its parent's content width for overflow decisions. `--music-toggle-button-size` controls the target size.
 
-To share available space, place groups directly inside a flex row marked `data-toggle-group-row`, with a definite available width and a CSS `gap`. Author uses this arrangement for the four quick choices. The row reserves each group's overflow trigger, then restores complete buttons from their measured widths, up to each group's cap. It chooses the smallest next addition, breaking ties in DOM order, so increasing width only adds buttons and leaves no usable space trapped in a neighbor's allocation. Hidden measurement controls provide the full option widths even after every visible button has collapsed; the hosts and their borders continue to fit only the controls currently shown.
+To share available space, place groups directly inside a flex row marked `data-toggle-group-row`, with a definite available width and a CSS `gap`. Author uses this arrangement for both entry and selection quick choices. The row reserves each group's overflow trigger, then restores complete buttons from their measured widths, up to each group's cap. It chooses the smallest next addition, breaking ties in DOM order, so increasing width only adds buttons and leaves no usable space trapped in a neighbor's allocation. Hidden measurement controls provide the full option widths even after every visible button has collapsed; the hosts and their borders continue to fit only the controls currently shown.
 
 Direct choices use `en-toggle-button` (with `pressed="true" | "false" | "mixed"`), while overflow choices use the native `<select>` whose `value` property reflects the active overflow choice directly without appending `(selected)` to option labels (partial multi-selection states still append `(some)`). Native `input` is suppressed, and native `change` commits a choice; each resulting change to the group's value produces one event pair. Author configures Dots with `toggle-off-value="0"` and Attack with `toggle-off-value="none"`; their explicit None options remain available. Accidentals and Duration retain required selection.
 
-Author mounts these groups in `#write-tools` and registers their shadow roots as owned native control surfaces, so dismissing a picker cannot accidentally write to the score. `/tests/toggle-button-group-browser.html` checks boundaries, individual and shared-row width restoration, fractional layout, ordering, and selection. Its event diagnostics distinguish synthetic interactions from native picker opening, which requires a manual check.
+Author mounts these groups in `#write-tools` and `#selection-quick-tools` (`#pointer-tools`) and registers their shadow roots as owned native control surfaces, so dismissing a picker cannot accidentally write to the score. `/tests/toggle-button-group-browser.html` checks boundaries, individual and shared-row width restoration, fractional layout, ordering, and selection. Its event diagnostics distinguish synthetic interactions from native picker opening, which requires a manual check.
 
 ## Icons and control content
 
@@ -139,7 +142,7 @@ The icon option browser fixture also compares reset behavior against a native DO
 
 ## Delivery and performance
 
-Vite builds separate workbook and Author entry points, a cached UI runtime chunk, an Author template chunk, and separate stable notation fonts. Explicit manual chunk assignment prevents Author templates from being pulled into the workbook through shared model dependencies. The manifest records the actual graph.
+Vite builds separate workbook (`index.html`) and Author (`author.html` plus `author/{write,read,listen,pages}/index.html`) entry points, a cached UI runtime chunk, an Author template chunk, separate stable notation fonts, and lazy view/interaction chunks (`listen-controller.js`, `page-view.js`, and `score-context-menu.js`, with speculative preloading in `src/authoring/view-router.ts`). Explicit manual chunk assignment prevents Author templates from being pulled into the workbook through shared model dependencies. The manifest records the actual graph.
 
 ```sh
 npm test
@@ -147,13 +150,14 @@ npm run typecheck
 npm run check:icons
 npm run build
 npm run check:bundle
+npm run check:library
 ```
 
-`check:bundle` totals emitted HTML, synchronous JavaScript imports, CSS, and referenced assets using per-file gzip sizes. It fails above 50.5 kB for the initial workbook or 633 kB for initial Author delivery, and rejects any Author chunk in the workbook's complete graph, including dynamic imports. These ceilings include the responsive writing palette and shared control foundation; the shared token stylesheet adds about 0.4 kB gzip to each entry. Lazy engraving is excluded from the initial workbook figure; fonts already imported by Author are included. HTTP overhead, cache state, and browser execution time are separate measurements.
+`check:bundle` totals emitted HTML, synchronous JavaScript imports, CSS, and referenced assets using per-file gzip sizes. It fails above **54.0 kB** (`54_000`) for the initial workbook or **684.0 kB** (`684_000`) for initial Author delivery, and rejects any Author chunk in the workbook's complete graph, including dynamic imports. Lazy engraving, Listen, Pages pagination, and the context menu are excluded from initial delivery figures; fonts already imported by Author are included. HTTP overhead, cache state, and browser execution time are separate measurements.
 
 `check:icons` builds a standalone button from each icon family with Vite and checks the emitted output: exactly the requested definition remains, with one synchronous chunk, no dynamic imports, and no engraving or font dependencies. Lit is external to these small fixture bundles. This verifies tree shaking against the production bundler rather than relying only on source conventions.
 
-The measured initial delivery is about **50.0 kB gzip for the workbook** and **632.0 kB for Author**, within the **50.5 kB / 633 kB** budgets, compared with **48.3 kB** and **606.5 kB** before icon controls. Phosphor definitions live in individual modules behind a named-export barrel, so the workbook loads only its two icons. Bravura retains original outline coordinates with static optical view boxes and lossless SVG command compression. Cached score selectors, indexed control lookup, keyed DOM updates, lazy nested-surface presentation, and disconnected subscriptions remove avoidable interaction and lifecycle work without changing engraving policy.
+Current initial delivery is about **53.3 kB gzip for the workbook** and **680.7 kB for Author**, within the **54.0 kB / 684.0 kB** budgets. Phosphor definitions live in individual modules behind a named-export barrel, so the workbook loads only its two icons. Bravura retains original outline coordinates with static optical view boxes and lossless SVG command compression. Cached score selectors, indexed control lookup, keyed DOM updates, lazy nested-surface presentation, and disconnected subscriptions remove avoidable interaction and lifecycle work without changing engraving policy.
 
 For a repeatable comparison, build another checkout with `vite build --manifest`, then run `node scripts/check-bundle.mjs /absolute/path/to/that/dist`.
 
@@ -202,4 +206,4 @@ These are Chromium/local-browser checks. Screen-reader combinations, other brows
 
 The Select Note/Rest group uses the existing guarded selection controller and atomic `convert-events` transaction. Existing notes retain their pitches when a mixed selection is changed to notes; only rests and slashes are converted. The explicit `pitchPlacement: 'staff-middle'` command option resolves each event's measure clef and key independently inside one transaction. The model's `middleLinePitch` shares the existing clef reference table and returns absolute spelling. Rhythm staves stay pitchless; three-roads conversion explicitly selects Same. No chooser opens, and no conversion reads or modifies the next-entry recipe.
 
-Current initial delivery is about 50.1 kB gzip for the workbook and 639.1 kB for Author, within the 50.5 kB and 639.5 kB budgets.
+Current initial delivery is about 53.3 kB gzip for the workbook and 680.7 kB for Author, within the 54.0 kB and 684.0 kB budgets.

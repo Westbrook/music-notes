@@ -7,7 +7,8 @@ workspace. This is a source project, not a published npm package.
 
 Use npm and Node 22.12 or newer on a supported even-numbered release. Install
 with `npm install`; start Vite with `npm run dev`. `/index.html` is the notation
-workbook and `/author.html` is Author.
+workbook and `/author.html` (plus `/author/write/`, `/author/read/`,
+`/author/listen/`, and `/author/pages/`) is Author.
 
 For implementation changes, run the relevant tests and checks. The full sequence is:
 
@@ -17,13 +18,16 @@ npm run typecheck
 npm run check:icons
 npm run build
 npm run check:bundle
+npm run check:library
 ```
 
 `check:bundle` reads the production output, so run it after a successful fresh
-build. Browser fixtures are separate from `npm test`; see [README verification](README.md#verify)
-for the relevant fixture and Playwright commands. Use the pinned Playwright
-package and its matching browsers with isolated recovery data. Documentation-only
-changes need link and content checks, not a full application test run.
+build. `check:library` builds `dist-lib/` (`npm run build:lib`) and smoke-tests
+the library package exports. Browser fixtures are separate from `npm test`; see
+[README verification](README.md#verify) for the relevant fixture and Playwright
+commands. Use the pinned Playwright package and its matching browsers with
+isolated recovery data. Documentation-only changes need link and content checks,
+not a full application test run.
 
 ## Core contracts
 
@@ -55,10 +59,13 @@ changes need link and content checks, not a full application test run.
   semantics. Consult [three-roads](docs/three-roads.md) and
   [event markings](docs/event-markings.md) when those constructs are affected.
 - [UI/state architecture](docs/ui-state-architecture.md): UI ownership, signals,
-  native controls, icons, and presentation changes. Also consult `DESIGN.md`
-  when present in the checkout for shared tokens and control styling.
+  native controls, `@en-reve/*` theming (`scripts/generate-theme.mjs`,
+  `src/authoring/theme.css`), icons, and presentation changes. Also consult
+  `DESIGN.md` when present in the checkout for shared tokens and control styling.
 - [Author workspace](docs/author-workspace.md): user-facing editing, recovery,
   playback, and page workflows.
+- [Consuming the library](docs/consuming.md): `dist-lib/` package exports and
+  standalone custom-element usage.
 - [Design review](docs/design-review.md) and [notation expansion](docs/notation-expansion.md):
   engraving acceptance criteria and verification limits.
 

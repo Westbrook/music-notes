@@ -1,8 +1,15 @@
 # Three Roads Playback Realization in Listen Mode
 
 *   **Author:** Westbrook Johnson
-*   **Status:** Proposed
+*   **Status:** Implemented (2026-12-06)
 *   **Date:** 2026-12-04
+
+> [!NOTE]
+> **Implementation sync (2026-12-06):** The design below is preserved as the original proposal; the shipped implementation includes these refinements:
+> - **Transport:** Local model realization targets a SystemOne HTTP service (`src/authoring/road-realization-systemone.ts`, `GET {baseUrl}/health` pre-flight and `POST {baseUrl}/v1/systemone`, default `http://localhost:8765`) rather than calling Ollama `/api/chat` directly from the browser.
+> - **Strategies & Lab:** Supports three `RealizationStrategy` modes (`measure-full-relative` default, `onset-full-relative`, `onset-single-relative`), plus an admin Realization Lab (`#road-admin-panel`).
+> - **Repeats & navigation:** Realization is keyed per playback step via `realizationStepKey(stepIndex, eventId)` so repeated measures can realize freshly on each pass while preserving ties and per-voice reference continuity.
+> - **UI & audio:** Listen settings and Three Roads controls use En Reve native popovers (`#listen-settings-panel`, `#listen-road-panel`, lazy-loaded via `./road-listen-controls.js`) and `<music-toast-region>` notifications; `renderPlayback()` renders stereo per-instrument procedural Web Audio (`piano`, `guitar`, `bass`, `trumpet`, `trombone`, `tenor-sax`).
 
 --------------------------------------------------------------------------------
 

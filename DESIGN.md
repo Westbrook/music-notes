@@ -91,12 +91,23 @@ result on a physical device.
 Print styles remove screen insets. Override the tokens in browser fixtures to
 exercise nonzero safe areas without claiming physical-device qualification.
 
-Author loads the declaration-only sheet before its page styles in `author.html`:
+Author loads the declaration-only token sheet, the generated `@en-reve/tokens`
+theme (`src/authoring/theme.css`, built via `scripts/generate-theme.mjs`), and
+its page styles in `author.html` and `author/*/index.html`:
 
 ```html
 <link rel="stylesheet" href="/src/ui/design-tokens.css">
+<link rel="stylesheet" href="/src/authoring/theme.css">
 <link rel="stylesheet" href="/src/authoring/author.css">
 ```
+
+Shared and Author controls also use `@en-reve/elements` (`en-button`,
+`en-toggle-button`, `en-alert`, `en-context-menu`, `en-menu`, `en-menu-item`,
+and `en-select`/`en-text-field`/`en-progress-bar` in Three Roads Listen), styled
+through `::part(control)` and shared tokens rather than internal shadow markup.
+Transient warnings and errors float at the bottom-left of the canvas via
+`<music-toast-region>` (`src/authoring/ui/toast-region.ts`), keeping the dock
+and canvas free of inline alert layout shift.
 
 Other entry points can use a CSS `@import` at the start of their main stylesheet.
 Choose one page loading route to avoid duplicate emitted token CSS. Place scoped
@@ -146,11 +157,11 @@ groups. Maintain a visible gap between separate groups.
 | Location | Choices and layout |
 | --- | --- |
 | `#workspace-mode-slot` | Write notes / Select; both remain directly available |
-| `music-view-switch` | Write / Read / Pages; stable top-level navigation |
+| `music-view-switch` | Write / Read / Listen / Pages; stable top-level navigation |
 | `music-toggle-button-group` | Responsive musical choices with native overflow |
 | `.selection-shortcuts` | Direct accidentals and road directions for selected music |
 | `#entry-kind`, `#selection-kind` | Note / Rest before Accidentals in the entry and Select palettes |
-| `.entry-direction-choices` | Relative pitch direction within the writing chooser |
+| `.entry-direction-choices` | Relative pitch direction and quick chord stacking (`+3rd`, `+5th`, `+8ve`) |
 | `.accidental-choices`, `#selection-chooser-accidentals` | Full accidental choices; retain readable grid layouts |
 
 Sharing this family preserves each control's behavior and state contract.

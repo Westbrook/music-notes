@@ -1,6 +1,6 @@
 # Event markings and interval harmonies
 
-Articulations, ornaments, and relative interval harmonies are children of the event they describe. They are musical data with their own source IDs, not free text positioned near a staff. They consume no additional time and do not generate playback or a chosen realization of a three-roads pitch.
+Articulations, ornaments, and relative interval harmonies are children of the event they describe. They are musical data with their own source IDs, not free text positioned near a staff. They consume no additional time and never mutate authored pitches; Author's **Listen** playback interprets standard articulations (gate/gain) and deterministically expands `<music-interval>` harmonies during Three Roads realization.
 
 ```html
 <music-note pitch="C5" duration="quarter">
@@ -59,7 +59,7 @@ Figures are centered near the actual slash head on the declared side. Collision 
 
 ## Ties and performance meaning
 
-Every tied road segment must explicitly carry the same complete interval set, including above/below placement. The validator compares musical values, not child IDs or their source order. Nothing is silently inherited. Adding, removing, or changing one interval halfway through the tie would require a separately modeled harmonic attack and is rejected. A tied road continuation must still use `direction="same"`; the main pitch and its harmony notes are held without another attack.
+Every tied road segment must explicitly carry the same complete interval set, including above/below placement. The validator compares musical values, not child IDs or their source order. Nothing is silently inherited. Adding, removing, or changing one interval halfway through the tie would require a separately modeled harmonic attack and is rejected. A tied road continuation must stay on the same line as the tie's starting road event (`higher`→`higher`, `same`→`same`, `lower`→`lower`); the main pitch and its harmony notes are held without another attack.
 
 Articulations and ornaments remain on exactly the tied segment where the author puts them. They are not automatically moved, copied to all segments, or turned into new attacks. Review the performance meaning: put force markings such as accent/marcato at the attack, duration/release markings at the end of the tied sound, and a fermata where the hold is intended. The [Dorico engraving discussion of tied-note articulations](https://blog.dorico.com/2014/12/development-diary-part-nine/) explains that useful distinction; this implementation leaves the placement explicit instead of automatically relocating it. A mark on a tied continuation does not cancel the tie.
 
@@ -94,4 +94,4 @@ Verified on **2026-08-28**, after the stem-placement and pointer-inspection chan
 
 An earlier production Author check on the same date rejected an invalid `14` interval, applied four attached markings as one change with Undo/Redo, changed an articulation to staccato, and retained markings in canonical source. A composed synthetic click through both score shadow roots selected an interval's owning event and populated its editing controls. That earlier check used the previous SVG pointer targets; the current geometry-routing regression replaces that pointer assumption. Direct browser-bridge inputs reported `isTrusted=false` and were not qualified as native pointer input.
 
-There is no ornament realization, automatic harmonic voicing, playback, retuning, independent timing for harmony notes, or automatic articulation relocation across ties. Browser checks do not certify native printing, saved PDFs, physical page turns, every dense score, or every browser. Record actual run results separately from these acceptance requirements.
+There is no ornament or fermata realization, automatic harmonic voicing, retuning, independent timing for harmony notes, or automatic articulation relocation across ties. Author's **Listen** playback interprets standard articulations (`accent`, `marcato`, `staccato`, `staccatissimo`, `tenuto`) and expands `<music-interval>` figures during Three Roads realization. Browser checks do not certify native printing, saved PDFs, physical page turns, every dense score, or every browser. Record actual run results separately from these acceptance requirements.

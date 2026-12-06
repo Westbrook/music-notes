@@ -171,7 +171,7 @@ export const ANNOTATION_CAPABILITIES = {
   direction: { label: 'Performance direction', routes: ['annotation'], limitation: 'Fixed-position text with explicit recipients; words do not create playback or new musical grammar.' },
   rehearsal: { label: 'Rehearsal mark', routes: ['annotation'], limitation: 'A fixed-position authored label; it does not create a structural navigation or repeat operation.' },
   dynamics: { label: 'Dynamics', routes: ['annotation'], limitation: 'Fixed-position dynamic text, not an event articulation or a playback envelope.' },
-  tempo: { label: 'Tempo', routes: ['annotation', 'tempo'], limitation: 'Optional metronome value and beat with fixed-position text; playback is not implemented.' },
+  tempo: { label: 'Tempo', routes: ['annotation', 'tempo'], limitation: 'Optional metronome value and beat with fixed-position text; Listen uses explicit BPM values for playback.' },
 } as const satisfies Readonly<Record<Annotation['kind'], NotationCapability>>;
 
 const annotationPlacement = { routes: ['annotation'], limitation: 'Printed side of a fixed-position instruction, independent of recipients and event ownership.' } as const;
@@ -185,7 +185,7 @@ export const MARK_PLACEMENT_CAPABILITIES = {
   below: { label: 'Below', routes: ['interval'], limitation: 'Musical direction below the main pitch for harmony intervals. Legacy articulation/ornament source values remain accepted but do not control printed placement.' },
 } as const satisfies Readonly<Record<EventMarking['placement'], NotationCapability>>;
 
-const barlineChoice = { routes: ['barline'], limitation: 'An authored ending barline; start-repeat has its own control and repeat playback is not implemented.' } as const;
+const barlineChoice = { routes: ['barline'], limitation: 'An authored ending barline; start-repeat, repeat counts, volta endings, and navigation jumps expand in Listen playback.' } as const;
 export const BARLINE_CAPABILITIES = {
   single: { label: 'Single', ...barlineChoice }, double: { label: 'Double', ...barlineChoice },
   final: { label: 'Final', ...barlineChoice }, 'repeat-end': { label: 'Repeat end', ...barlineChoice }, none: { label: 'None', ...barlineChoice },
@@ -256,8 +256,8 @@ export const NOTATION_ELEMENT_CAPABILITIES = {
     attributes: { label: source('Source score label is independent of document title metadata.'), bracket: source('Choose the source brace/bracket/none; templates provide initial brackets but there is no bracket form.'), ...inheritedContext, ...rawLayout },
   },
   'music-staff': {
-    description: 'Pitched, rhythm or road staff with explicit notation and initial context.', route: 'staff',
-    attributes: { label: { route: 'staff' }, notation: { route: 'staff' }, ...inheritedContext, clef: { route: 'staff' }, key: { route: 'staff' }, ...rawLayout },
+    description: 'Pitched, rhythm or road staff with explicit notation, instrument, and initial context.', route: 'staff',
+    attributes: { label: { route: 'staff' }, notation: { route: 'staff' }, instrument: { route: 'staff' }, ...inheritedContext, clef: { route: 'staff' }, key: { route: 'staff' }, ...rawLayout },
   },
   'music-measure': {
     description: 'Aligned bar with local context and publication/completion choices.', route: 'measure',

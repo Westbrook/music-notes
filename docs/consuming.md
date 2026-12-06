@@ -44,7 +44,8 @@ model can import from the package without mounting any elements.
 The elements are intentionally small: the only runtime dependencies are
 `lit` and the pinned `vexflow` package (which embeds the Bravura and Academico
 fonts — no font CDN is required). The package does **not** depend on
-`signal-polyfill` or `signal-utils`; those are confined to the Author workspace.
+`signal-polyfill`, `signal-utils`, or `@en-reve/*`; those are confined to the
+Author workspace.
 
 ## Markup
 
@@ -93,7 +94,8 @@ edit the generated SVG; edit the source.
 Invalid or unsupported notation is diagnosed rather than presented as a
 successful engraving. Errors block engraving and printing-like paths;
 warnings are surfaced as notices. The shadow root always embeds a diagnostics
-panel for errors, and `diagnosticsPresentation="errors"` hides non-error
+panel for errors, and `data-diagnostics-presentation="errors"` (or the
+reflected `diagnosticsPresentation = 'errors'` property) hides non-error
 notices.
 
 ## What is not included
@@ -101,7 +103,7 @@ notices.
 - The Author workspace (Write/Select/Listen/Pages, recovery, undo/redo, page
   printing) — a separate application on top of these same elements.
 - The workbook demo (`index.html`) and its controls.
-- The signal-polyfill/signal-utils state layer and the UI layer.
+- The `signal-polyfill`/`signal-utils` state layer and the `@en-reve/*` UI layer.
 
 ## Building and checking the package
 
