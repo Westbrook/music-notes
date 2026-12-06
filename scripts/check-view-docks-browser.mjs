@@ -46,26 +46,34 @@ try {
         assert.match(await page.locator('#read-location').textContent(), /measure 2/);
         await page.locator('#read-refit').click();
       } else {
-        for (const selector of ['#paper-inspector', '#break-inspector', '#turn-inspector', '.print-options']) {
-          await page.locator(`${selector} > summary`).click();
-          assert.ok(await page.locator(selector).evaluate(el => el.open));
-          assert.equal(await dock.evaluate(el => el.scrollWidth > el.clientWidth), false, `${selector}: no horizontal overflow`);
-          await page.locator(`${selector} > summary`).click();
+        const panels = [
+          { trigger: '#paper-inspector-trigger', panel: '#paper-inspector', close: '#close-paper-inspector' },
+          { trigger: '#break-inspector-trigger', panel: '#break-inspector', close: '#close-break-inspector' },
+          { trigger: '#turn-inspector-trigger', panel: '#turn-inspector', close: '#close-turn-inspector' },
+          { trigger: '#print-options-trigger', panel: '#print-options-panel', close: '#close-print-options' },
+        ];
+        for (const { trigger, panel, close } of panels) {
+          await page.locator(trigger).click();
+          assert.equal(await page.locator(panel).evaluate(el => el.matches(':popover-open')), true, `${panel}: popover opens`);
+          const openDock = await dock.boundingBox();
+          assert.equal(Math.round(openDock.height), Math.round(d.height), `${panel}: opening panel must not shift dock height`);
+          assert.equal(await dock.evaluate(el => el.scrollWidth > el.clientWidth), false, `${panel}: no horizontal overflow`);
+          await page.locator(close).click();
         }
       }
     }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.locator('#paper-inspector > summary').click();
+  await page.locator('#paper-inspector-trigger').click();
   await page.locator('#page-paper').selectOption('a4');
   await page.locator('#apply-pages').click();
   await page.waitForSelector('body[data-render-state="ready"]');
   assert.equal(await page.locator('#page-paper').inputValue(), 'a4');
-  await page.locator('#paper-inspector > summary').click();
-  await page.locator('.print-options > summary').click();
+  await page.locator('#close-paper-inspector').click();
+  await page.locator('#print-options-trigger').click();
   await page.locator('#print-draft').check();
   await page.locator('#print-draft').uncheck();
-  await page.locator('.print-options > summary').click();
+  await page.locator('#close-print-options').click();
   // Verify the print request only; native PDF output is outside this check.
   await page.evaluate(() => { window.__printRequests = 0; window.print = () => window.__printRequests++; });
   await page.locator('#print-score').click();

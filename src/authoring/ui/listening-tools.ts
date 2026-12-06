@@ -1,5 +1,7 @@
+import { phX } from '../../ui/icons/phosphor.js';
 import { html } from 'lit';
 import type { TemplateResult } from 'lit';
+import { buttonContent } from '../../ui/button-content.js';
 
 export function listeningTools(): TemplateResult {
   return html`
@@ -18,11 +20,18 @@ export function listeningTools(): TemplateResult {
       <div class="listen-feedback">
         <p id="listen-status" class="field-help" role="status">Preparing Listen…</p>
         <p id="listen-notices" class="field-help"></p>
-        <details class="listen-details"><summary>Playback details</summary>
+        <en-button id="listen-details-trigger" class="quiet-button listen-details-trigger" variant="ghost" popovertarget="listen-details-panel">Playback details</en-button>
+      </div>
+      <section id="listen-details-panel" class="surface-popover listen-details-panel nonprinting" popover="auto" aria-labelledby="listen-details-heading">
+        <div class="popover-heading">
+          <h2 id="listen-details-heading">Playback details</h2>
+          <en-button id="close-listen-details" class="quiet-button" variant="ghost" popovertarget="listen-details-panel" popovertargetaction="hide">${buttonContent(phX, 'Close', { layout: 'inline' })}</en-button>
+        </div>
+        <div class="popover-body">
           <p id="listen-tempo-help">Tempo changes keep their proportions. Without a written tempo, playback starts at 80 BPM. Tempo controls affect playback only.</p>
           <p>Plays the current score or selected part using a synthesized brass-like sound. WAV downloads contain the same audio. Built-in playback stays in this browser; selecting a local Ollama endpoint sends Three Roads score context to the configured URL only when you click Prepare.</p>
-        </details>
-      </div>
+        </div>
+      </section>
     </section>
   `;
 }

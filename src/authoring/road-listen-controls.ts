@@ -46,7 +46,7 @@ export class RoadListenControls extends LitElement {
   };
 
   static override styles = css`
-    :host { display: block; margin-top: 8px; }
+    :host { display: block; margin: 0; }
     :host([hidden]) { display: none !important; }
     .road-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .road-progress { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--author-muted, #55606e); }

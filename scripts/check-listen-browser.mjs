@@ -79,8 +79,12 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
+    let collapsedTop = null;
     for (const expanded of [false, true]) {
-      if (expanded) await page.locator('.listen-details summary').click();
+      if (expanded) {
+        await page.locator('#listen-details-trigger').click();
+        assert.equal(await page.locator('#listen-details-panel').evaluate(el => el.matches(':popover-open')), true, 'Playback details popover must open');
+      }
       const geometry = await page.evaluate(() => {
         const dock = document.querySelector('#listen-tools');
         const bounds = dock.getBoundingClientRect();
@@ -92,8 +96,10 @@ try {
       assert.equal(geometry.bottom, geometry.frameBottom, 'Listen stays in the bottom dock row');
       assert.equal(geometry.width, geometry.frameWidth);
       assert.ok(geometry.scoreBottom <= geometry.top + 1, 'Dock must not overlap the score');
-      assert.equal(geometry.overflow, false, 'Controls and expanded details must fit the dock width');
-      if (expanded) await page.locator('.listen-details summary').click();
+      assert.equal(geometry.overflow, false, 'Controls must fit the dock width');
+      if (!expanded) collapsedTop = geometry.top;
+      else assert.equal(geometry.top, collapsedTop, 'Opening Playback details must not shift the dock height');
+      if (expanded) await page.locator('#close-listen-details').click();
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });

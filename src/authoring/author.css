@@ -1017,13 +1017,13 @@ body:has(#author-confirmation[data-dialog-fallback="true"][open]) .author-worksp
 #read-tools .field { display: flex; align-items: center; min-width: 0; }
 #read-measure { width: max(140px, 8.75rem); }
 #read-tools > en-button:has(> music-button-content)::part(control), #pages-tools > en-button:has(> music-button-content)::part(control) { padding-block: var(--music-ui-control-padding-block); }
-#pages-tools { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)) minmax(220px, 1.5fr); align-items: center; }
-#pages-tools .page-controls, #pages-tools .page-disclosures { display: contents; }
-#pages-tools .inspector > summary { min-height: var(--music-ui-control-size); padding: 12px 6px; }
-#pages-tools .preflight-panel { gap: 0; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
-#pages-tools .print-options > :not(summary) { margin-block: 8px; }
-#pages-tools .print-options[open] { padding-bottom: 4px; }
+#pages-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+#pages-tools .page-controls, #pages-tools .page-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#pages-tools .page-panel-trigger::part(control) { min-height: var(--music-ui-control-size); }
+#pages-tools .preflight-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1 1 220px; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+#pages-tools .print-options-trigger::part(control) { min-height: 36px; padding-inline: 8px; }
 #pages-tools .inspector-content { margin: 0; }
+.page-settings-popover { width: min(460px, calc(100vw - 24px - var(--music-ui-safe-left) - var(--music-ui-safe-right))); }
 #pages-tools :is(.field-help, #page-preflight) { overflow-wrap: anywhere; }
 body:has(#author-workbench) .page-host { flex: 1; min-width: 0; min-height: 0; padding: 12px; overflow: auto; }
 body[data-view="read"] #author-workbench .pointer-tools { display: none; }
@@ -1182,8 +1182,8 @@ body:has(.surface-popover[data-popover-fallback="true"]:not([hidden])) .author-w
 .listen-feedback { flex: 1 1 210px; min-width: 0; }
 #listen-status, #listen-notices { margin: 0; overflow-wrap: anywhere; }
 #listen-notices:empty { display: none; }
-.listen-details { font-size: .75rem; }
-.listen-details p { margin-block: 6px; max-width: 90ch; }
+.listen-details-trigger::part(control) { min-height: 32px; padding: 4px 8px; font-size: .78rem; }
+.listen-details-panel .popover-body p { margin: 0; font-size: .84rem; line-height: 1.5; }
 #listen-tools :focus-visible { outline-offset: calc(-1 * var(--music-ui-focus-width)); }
 body[data-view="listen"] .score-source-note,
 body[data-view="listen"] .keyboard-help,
