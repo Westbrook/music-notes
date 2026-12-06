@@ -183,21 +183,21 @@ import{aU as We,aV as E,aW as S,aX as u,aY as c,aZ as ze,a_ as Xe,a$ as Ye,b0 as
   .en-menu[data-replaced] > slot::slotted(en-menu) { pointer-events: auto; }
   .en-menu[data-replacement] { inline-size: var(--_en-menu-replacement-width); min-inline-size: 0; pointer-events: auto; }
   ${de(p`.en-menu-back`)}
-  ${ue(p`.en-menu-back`,p`.en-menu-back:focus`)}
+  ${ue(p`.en-menu-back`,p`.en-menu-back:focus-visible`)}
   .en-menu-back { appearance: none; text-align: start; }
   .en-menu-back-icon { inline-size: 1em; block-size: 1em; flex: 0 0 auto; transform: rotate(90deg); }
   :host(:dir(rtl)) .en-menu-back-icon { transform: rotate(-90deg); }
-  ${pe(p`.en-menu-back:focus`,p`.en-menu-back`)}
+  ${pe(p`.en-menu-back:focus-visible`,p`.en-menu-back`)}
   .en-menu[popover]:not(:popover-open), .en-menu[hidden] { display: none; }
-  ${Le(p`.en-menu:focus`,{family:"overlay",inset:!0,restSelector:p`.en-menu`,baseShadow:u("--en-option-list-shadow",c("--en-shadow-overlay")),baseTransitions:he})}
+  ${Le(p`.en-menu:focus-visible`,{family:"overlay",inset:!0,restSelector:p`.en-menu`,baseShadow:u("--en-option-list-shadow",c("--en-shadow-overlay")),baseTransitions:he})}
   @media (forced-colors: active) {
     .en-menu { color: CanvasText; background: Canvas; border-color: CanvasText; box-shadow: none; }
-    .en-menu:focus { outline-color: Highlight; }
+    .en-menu:focus-visible { outline-color: Highlight; }
   }
 `),bt=S(p`
   :host(:focus-within) { position: relative; z-index: 1; }
   ${de(p`.en-menu-item`)}
-  ${ue(p`.en-menu-item`,p`.en-menu-item:not([aria-disabled='true']):focus`)}
+  ${ue(p`.en-menu-item`,p`.en-menu-item:not([aria-disabled='true']):focus-visible`)}
   .en-menu-item { appearance: none; }
   .en-menu-item-check, .en-menu-item-submenu { display: inline-flex; flex: 0 0 auto; inline-size: 1em; block-size: 1em; }
   .en-menu-item-check svg, .en-menu-item-submenu svg { inline-size: 100%; block-size: 100%; }
@@ -212,9 +212,9 @@ import{aU as We,aV as E,aW as S,aX as u,aY as c,aZ as ze,a_ as Xe,a$ as Ye,b0 as
     .en-menu-item { color: CanvasText; background: Canvas; }
     .en-menu-item[aria-disabled='true'] { color: GrayText; }
   }
-  ${pe(p`.en-menu-item:focus`,p`.en-menu-item`)}
+  ${pe(p`.en-menu-item:focus-visible`,p`.en-menu-item`)}
   @media (forced-colors: active) {
-    .en-menu-item[aria-disabled='true']:focus { color: GrayText; background: Canvas; outline-color: CanvasText; }
+    .en-menu-item[aria-disabled='true']:focus-visible { color: GrayText; background: Canvas; outline-color: CanvasText; }
   }
 `);S(p`
   .en-toolbar {
