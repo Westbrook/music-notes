@@ -8,7 +8,7 @@ import { mountAuthorShell } from './ui/author-shell.js';
 import type { ScoreViewport } from './ui/score-viewport.js';
 import type { AuthorViewSwitch } from './ui/view-switch.js';
 import { getAuthorToastRegion } from './ui/toast-region.js';
-import { buildViewUrl, readViewFromUrl, runViewTransition, supportsHistoryRouting, viewDocumentTitle } from './view-router.js';
+import { buildViewUrl, readViewFromUrl, supportsHistoryRouting, viewDocumentTitle } from './view-router.js';
 import { ControlScope } from './control-scope.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
 import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
@@ -2441,7 +2441,6 @@ export class AuthorWorkspace {
     const previous = this.mode;
     const changed = mode !== previous;
     const historyMode = options.history ?? (changed ? 'push' : 'none');
-    const useTransition = options.transition ?? changed;
 
     if (mode !== 'listen') {
       this.listen?.stop();
@@ -2513,8 +2512,7 @@ export class AuthorWorkspace {
       }
     }
 
-    if (useTransition) runViewTransition(document, applyDom);
-    else applyDom();
+    applyDom();
   }
 
   private syncToastDockOffset(): void {
