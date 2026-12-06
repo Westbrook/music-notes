@@ -32,7 +32,7 @@ function markup(): string {
   <section id="measure-inspector"><div class="inspector-content">${input('measure-meter')}${input('measure-groups')}${input('measure-key')}
     ${select('measure-clef', 'treble bass alto tenor')}${select('measure-end-bar', 'single double final repeat-end none')}
     ${input('measure-repeat-count')}${input('measure-ending')}${select('measure-nav-marker', ' segno coda')}${select('measure-nav-jump', ' fine to-coda dc dc-al-fine dc-al-coda ds ds-al-fine ds-al-coda')}
-    ${input('measure-pickup', true)}${input('measure-incomplete', true)}${input('measure-repeat-start', true)}${button('apply-measure')}</div></section>
+    ${input('measure-pickup', true)}${input('measure-incomplete', true)}${select('measure-repeat-start', 'default repeat-start')}${button('apply-measure')}</div></section>
   <section id="staff-inspector"><div class="inspector-content">${input('staff-label')}${select('staff-clef', 'treble bass alto tenor')}${input('staff-key')}
     ${select('staff-notation', 'pitched rhythm')}${button('apply-staff')}${button('add-staff')}</div></section>
   <section id="part-inspector"><div class="inspector-content">${input('part-label')}<div id="part-staves"></div>${button('add-part')}${button('update-part')}</div></section>

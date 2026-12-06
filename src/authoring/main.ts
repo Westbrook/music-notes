@@ -1804,7 +1804,7 @@ export class AuthorWorkspace {
         pickup: this.checked('measure-pickup'),
         incomplete: this.checked('measure-incomplete'),
         endBar,
-        repeatStart: this.checked('measure-repeat-start'),
+        repeatStart: this.value('measure-repeat-start') === 'repeat-start',
         repeatCount: endBar === 'repeat-end' ? parsedCount : null,
         ending: this.value('measure-ending').trim(),
         navMarker: this.value('measure-nav-marker') as MeasureInput['navMarker'],

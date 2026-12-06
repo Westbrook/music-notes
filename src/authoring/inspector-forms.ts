@@ -123,7 +123,7 @@ const fields: Record<InspectorFormName, readonly Field[]> = {
     { key: 'ending', id: 'measure-ending' }, { key: 'navMarker', id: 'measure-nav-marker' },
     { key: 'navJump', id: 'measure-nav-jump' }, { key: 'pickup', id: 'measure-pickup', check: true },
     { key: 'incomplete', id: 'measure-incomplete', check: true },
-    { key: 'repeatStart', id: 'measure-repeat-start', check: true },
+    { key: 'repeatStart', id: 'measure-repeat-start' },
   ],
   staff: [
     { key: 'label', id: 'staff-label' }, { key: 'clef', id: 'staff-clef' },
@@ -241,7 +241,7 @@ function readTarget(form: InspectorFormName, id: string, frame: Frame): Target |
       key: measure.key, clef: measure.clef, endBar: measure.endBar,
       repeatCount: measure.endBar === 'repeat-end' ? String(measure.repeatCount ?? 1) : '1',
       ending: measure.ending ?? '', navMarker: measure.navMarker ?? '', navJump: measure.navJump ?? '',
-      pickup: measure.pickup, incomplete: measure.incomplete, repeatStart: measure.repeatStart,
+      pickup: measure.pickup, incomplete: measure.incomplete, repeatStart: measure.repeatStart ? 'repeat-start' : 'default',
     }, { sourceId: id, staffId: staff.id, measureId: id, columnId: column?.id }, {
       meter: columnMusic, groups: columnMusic, pickup: columnMusic,
       incomplete: { meter: measure.meter, voices: measure.voices.map(voiceRhythm) },
