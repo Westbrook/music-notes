@@ -8,7 +8,7 @@ import { mountAuthorShell } from './ui/author-shell.js';
 import type { ScoreViewport } from './ui/score-viewport.js';
 import type { AuthorViewSwitch } from './ui/view-switch.js';
 import { getAuthorToastRegion } from './ui/toast-region.js';
-import { buildViewUrl, readViewFromUrl, supportsHistoryRouting, viewDocumentTitle } from './view-router.js';
+import { buildViewUrl, partUrlParam, readPartFromUrl, readViewFromUrl, resolvePartIdFromParam, supportsHistoryRouting, viewDocumentTitle } from './view-router.js';
 import { ControlScope } from './control-scope.js';
 import { composedAncestors, composedContains } from '../ui/composed-dom.js';
 import { isControlDisabled, setControlDisabled } from '../ui/control-state.js';
@@ -174,6 +174,8 @@ export class AuthorWorkspace {
   private set rangeEnd(value: string) { this.viewState.update({ rangeEnd: value }); }
   private get readingWidth(): number | undefined { return this.viewState.snapshot.get().readingWidth; }
   private set readingWidth(value: number | undefined) { this.viewState.update({ readingWidth: value }); }
+  /** Ephemeral visual-only screen zoom for Write, Read, and Listen; never modifies print staffScale or history. */
+  private screenZoom = 1;
   private pageView?: PageViewResult;
   private pageViewRevision = -1;
   private pageViewGeneration = -1;
@@ -497,9 +499,15 @@ export class AuthorWorkspace {
     // session's Source and view before inspecting focus or rendering geometry.
     this.syncSourceNotice(true);
     const initialMode = readViewFromUrl(window.location, this.mode);
+    const initialPartParam = readPartFromUrl(window.location);
+    if (initialPartParam) {
+      this.partId = resolvePartIdFromParam(initialPartParam, this.session.project.parts);
+    }
     window.addEventListener('popstate', () => {
       if (this.disposed) return;
       const next = readViewFromUrl(window.location, 'write');
+      const nextPart = resolvePartIdFromParam(readPartFromUrl(window.location), this.session.project.parts);
+      if (nextPart !== this.partId) this.setPartId(nextPart, { history: 'none' });
       if (next !== this.mode) this.setMode(next, { history: 'none', transition: true });
     }, { signal: this.abort.signal });
     this.setMode(initialMode, { history: 'none', transition: false });
@@ -1153,7 +1161,10 @@ export class AuthorWorkspace {
   private profile(): LayoutProfile { return this.session.project.layouts[this.partId] ?? defaultLayout(); }
   private syncPanels(_populateEvent: boolean): void {
     const project = this.session.project;
-    if (this.partId !== 'score' && !project.parts.some(part => part.id === this.partId)) this.partId = 'score';
+    if (this.partId !== 'score' && !project.parts.some(part => part.id === this.partId)) {
+      this.partId = 'score';
+      this.syncUrl('replace');
+    }
     this.session.setSelection(pruneSelection(this.session.selection, this.selectionContext()).state);
     this.anchorVisibleSelection();
     const location = this.location();
@@ -1169,7 +1180,13 @@ export class AuthorWorkspace {
     const viewedPartName = viewedPart ? partLabel(viewedPart, project.parts) : 'Full score';
     setControlLabel(this.el('active-part-label'), viewedPartName);
     this.syncHistoryControls();
-    this.options('part-select', [{ value: 'score', label: 'Full score' }, ...project.parts.map(part => ({ value: part.id, label: partLabel(part, project.parts) }))], this.partId);
+    const partOptions = [{ value: 'score', label: 'Full score' }, ...project.parts.map(part => ({ value: part.id, label: partLabel(part, project.parts) }))];
+    this.options('part-select', partOptions, this.partId);
+    const headerPartFocus = this.controls.get('header-part-focus');
+    if (headerPartFocus) {
+      headerPartFocus.hidden = project.parts.length <= 1;
+      this.options('header-part-select', partOptions, this.partId);
+    }
     this.options('staff-select', this.visibleStaves().map(staff => ({ value: staff.id, label: this.staffName(staff.id) })), location.staff.id);
     const measureOptions = location.staff.measures.map(measure => ({ value: measure.id, label: `${measure.number}${measure.annotations.find(item => item.kind === 'rehearsal') ? ` · ${measure.annotations.find(item => item.kind === 'rehearsal')!.text}` : ''}` }));
     this.options('measure-select', measureOptions, location.measure.id);
@@ -1675,10 +1692,13 @@ export class AuthorWorkspace {
       this.download(html, 'text/html', '.music.html'); this.status('Exported canonical musical HTML for this view. Download a project to retain all metadata and layout profiles.');
     });
     this.on('part-select', 'change', () => {
-      this.parkEntry(); this.clearActiveMarking(); this.partId = this.value('part-select'); this.pageView = undefined;
-      this.rangeStart = ''; this.rangeEnd = ''; this.check('ack-layout-warnings', false);
-      this.anchorVisibleSelection(); this.syncPanels(false); this.revealAfterRender = true; this.requestRender(); this.invalidateOffers();
+      this.setPartId(this.value('part-select'), { history: 'push' });
     });
+    if (this.controls.get('header-part-select')) {
+      this.on('header-part-select', 'change', () => {
+        this.setPartId(this.value('header-part-select'), { history: 'push' });
+      });
+    }
     this.on('staff-select', 'change', () => {
       this.parkEntry();
       const old = this.location(); const staff = this.session.signals.score.get().staves.find(item => item.id === this.value('staff-select'))!;
@@ -1964,6 +1984,16 @@ export class AuthorWorkspace {
     };
     this.on('page-zoom-out', 'click', () => stepPageZoom(-0.1));
     this.on('page-zoom-in', 'click', () => stepPageZoom(0.1));
+    const stepScreenZoom = (delta: number): void => {
+      const next = Math.round(Math.min(2, Math.max(0.5, this.screenZoom + delta)) * 100) / 100;
+      if (next === this.screenZoom) return;
+      this.screenZoom = next;
+      this.syncScreenZoomControls();
+      this.applyScreenZoom();
+      this.drawSelection();
+    };
+    if (this.controls.get('screen-zoom-out')) this.on('screen-zoom-out', 'click', () => stepScreenZoom(-0.1));
+    if (this.controls.get('screen-zoom-in')) this.on('screen-zoom-in', 'click', () => stepScreenZoom(0.1));
     this.on('page-scale-range', 'input', () => setPageScaleDraft(Number(this.el<HTMLInputElement>('page-scale-range').value)));
     this.on('page-scale', 'input', () => syncPageScaleReadout(this.value('page-scale')));
     for (const preset of this.el('paper-inspector').querySelectorAll<HTMLElement>('[data-page-scale-preset]')) {
@@ -2157,6 +2187,7 @@ export class AuthorWorkspace {
       this.el<HTMLInputElement>('page-scale-range').value = String(draftScale);
       this.el('page-scale-percent').textContent = `${Math.round(draftScale * 100)}%`;
     }
+    this.syncScreenZoomControls();
   }
   private applyInspector(form: InspectorFormName, action: (draft: InspectorResolution) => void, consume = false): void {
     try {
@@ -2513,15 +2544,39 @@ export class AuthorWorkspace {
 
     if (supportsHistoryRouting(window)) {
       document.title = viewDocumentTitle(mode);
-      if (historyMode === 'push') {
-        const nextUrl = buildViewUrl(mode, import.meta.env.BASE_URL, window.location.href);
-        if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
-          window.history.pushState({ view: mode }, '', nextUrl);
-        }
-      }
+      this.syncUrl(historyMode);
     }
 
     applyDom();
+  }
+
+  private setPartId(partId: string, options: { history?: 'push' | 'replace' | 'none' } = {}): void {
+    const project = this.session.project;
+    const nextPartId = partId !== 'score' && project.parts.some(part => part.id === partId) ? partId : 'score';
+    if (nextPartId === this.partId) return;
+    this.parkEntry();
+    this.clearActiveMarking();
+    this.partId = nextPartId;
+    this.pageView = undefined;
+    this.rangeStart = '';
+    this.rangeEnd = '';
+    this.check('ack-layout-warnings', false);
+    this.anchorVisibleSelection();
+    this.syncPanels(false);
+    this.revealAfterRender = true;
+    this.requestRender();
+    this.invalidateOffers();
+    this.syncUrl(options.history ?? 'push');
+  }
+
+  private syncUrl(historyMode: 'push' | 'replace' | 'none' = 'push'): void {
+    if (historyMode === 'none' || !supportsHistoryRouting(window)) return;
+    const partParam = partUrlParam(this.partId, this.session.project.parts);
+    const nextUrl = buildViewUrl(this.mode, import.meta.env.BASE_URL, window.location.href, partParam);
+    if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
+      if (historyMode === 'replace') window.history.replaceState({ view: this.mode, part: partParam }, '', nextUrl);
+      else window.history.pushState({ view: this.mode, part: partParam }, '', nextUrl);
+    }
   }
 
   private syncToastDockOffset(): void {
@@ -2648,11 +2703,12 @@ export class AuthorWorkspace {
       this.notationReviewContext = { surface, generation, documentId: project.id, sourceHtml: project.sourceHtml, partId: this.partId };
       surface.removeAttribute('print-preview');
       surface.style.width = mode === 'read' ? `${this.readingWidth ??= Math.max(240, Math.floor(this.el('score-host').getBoundingClientRect().width))}px` : '';
-      surface.addEventListener('notation-render', () => { this.staffInteraction.cancel('render'); this.drawSelection(); }, { once: true, signal: this.abort.signal });
+      surface.addEventListener('notation-render', () => { this.staffInteraction.cancel('render'); this.applyScreenZoom(); this.drawSelection(); }, { once: true, signal: this.abort.signal });
       await surface.refresh();
       if (!current()) return;
       this.collectNotationNotices(surface);
       if (surface.diagnostics.some(item => item.severity === 'error')) throw new Error(surface.diagnostics.filter(item => item.severity === 'error').map(item => item.message).join('\n'));
+      this.applyScreenZoom();
       this.drawSelection();
     }
     if (!current()) return;
@@ -2662,6 +2718,32 @@ export class AuthorWorkspace {
       if (this.revealAfterRender) { this.revealAfterRender = false; this.scrollToSelection(); }
       else if (this.tools.state.presentation !== 'sheet') this.viewport.restore(this.viewportRestore);
       this.viewportRestore = undefined; this.deferredSheetReturn = false; this.syncReturnControl(); this.drawSelection();
+    }
+  }
+
+  private syncScreenZoomControls(): void {
+    const group = this.controls.get('screen-zoom-group');
+    if (!group) return;
+    group.hidden = this.mode === 'pages';
+    const readout = this.controls.get('screen-zoom-value');
+    if (readout) readout.textContent = `${Math.round(this.screenZoom * 100)}%`;
+    const out = this.controls.get('screen-zoom-out') as HTMLButtonElement | undefined;
+    const inc = this.controls.get('screen-zoom-in') as HTMLButtonElement | undefined;
+    if (out) setControlDisabled(out, this.screenZoom <= 0.5);
+    if (inc) setControlDisabled(inc, this.screenZoom >= 2);
+  }
+
+  private applyScreenZoom(): void {
+    const projection = this.surface?.getRenderedProjection();
+    if (!projection) return;
+    for (const frame of projection.frames) {
+      if (this.screenZoom === 1) {
+        frame.svg.style.width = '';
+        frame.svg.style.height = '';
+      } else {
+        frame.svg.style.width = `${frame.system.width * this.screenZoom}px`;
+        frame.svg.style.height = `${frame.system.height * this.screenZoom}px`;
+      }
     }
   }
 

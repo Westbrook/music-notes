@@ -555,6 +555,9 @@ body:has(#author-workbench) .brand { flex: none; font-size: 1rem; }
 .document-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--author-control-ink); font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; line-height: 1.15; }
 .document-subline { display: flex; gap: 10px; min-width: 0; margin-top: 3px; color: var(--author-muted); font-size: 0.66rem; line-height: 1.3; }
 #active-part-label { flex: 0 1 auto; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-part-focus { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 170px; margin: 0; }
+.header-part-focus[hidden] { display: none; }
+.header-part-select { min-width: 0; max-width: 100%; min-height: var(--palette-control-size); height: var(--palette-control-size); padding: 4px 8px; font-size: 0.74rem; }
 #active-part-label.part-navigation,
 #workspace-dock > .location-trigger::part(control) { min-width: 44px; min-height: var(--palette-control-size); padding: 5px 8px; border-color: var(--author-divider); background: var(--author-surface); color: var(--author-control-ink); font-size: 0.72rem; line-height: 1.2; width: 100%; height: var(--palette-control-size); border-radius: 6px; }
 body:has(#author-workbench) .save-status { flex: 1; min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.66rem; text-align: start; }
@@ -1040,6 +1043,7 @@ body:has(#author-confirmation[data-dialog-fallback="true"][open]) .author-worksp
   #pages-tools #page-preflight li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .page-zoom-group { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--author-divider); border-radius: 8px; background: var(--paper, #fff); }
+.page-zoom-group[hidden] { display: none; }
 .page-zoom-step::part(control) { min-width: 26px; min-height: 30px; padding: 2px 5px; font-size: 0.9rem; font-weight: 600; }
 .page-zoom-value { min-width: 38px; text-align: center; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: var(--author-control-ink); }
 .page-scale-field { grid-column: 1 / -1; }

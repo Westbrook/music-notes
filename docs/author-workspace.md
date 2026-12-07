@@ -1,6 +1,6 @@
 # Author workspace
 
-Open `/author.html` (or directly `/author/write/`, `/author/read/`, `/author/listen/`, `/author/pages/`) after starting the development server with `npm run dev`. Author uses History API routing (`src/authoring/view-router.ts`) so each view has a bookmarkable URL that survives refresh. Author is separate from the notation demonstrations at `/index.html`; both use the same custom HTML elements, musical validation, and SVG engraving. Opening the workbook does not load the Author bundle or replace your composition.
+Open `/author.html` (or directly `/author/write/`, `/author/read/`, `/author/listen/`, `/author/pages/`) after starting the development server with `npm run dev`. Author uses History API routing (`src/authoring/view-router.ts`) so each view has a bookmarkable URL that survives refresh, and each section accepts an optional `?part=<slug>` (or `?instrument=<slug>`) query parameter—e.g. `/author/listen/?part=trumpet`—to focus on a single instrument/part in an ensemble composition. In multi-part compositions, a direct instrument/part focus picker in the persistent header stays synchronized across all four views alongside `Location & actions`. Author is separate from the notation demonstrations at `/index.html`; both use the same custom HTML elements, musical validation, and SVG engraving. Opening the workbook does not load the Author bundle or replace your composition.
 
 | View | Purpose |
 | --- | --- |
