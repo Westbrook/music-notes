@@ -164,6 +164,17 @@ export class MusicSurface extends MusicDataElement {
     super.attributeChangedCallback(name, previous, value);
   }
 
+  private screenScaleValue = 1;
+
+  /** Visual-only screen zoom (0.5–2). Re-engraves at width/screenScale so systems fill the available page width without changing print layout or source. */
+  get screenScale(): number { return this.screenScaleValue; }
+  set screenScale(value: number) {
+    const next = Number.isFinite(value) && value >= 0.5 && value <= 2 ? Math.round(value * 100) / 100 : 1;
+    if (next === this.screenScaleValue) return;
+    this.screenScaleValue = next;
+    if (this.isConnected && this.isRoot) this.scheduleRender('resize');
+  }
+
   /** Current complete frame association, without caching screen transforms. */
   getRenderedProjection(): RenderedProjection | undefined {
     const layout = this.getLayoutGeometry();
@@ -389,8 +400,12 @@ export class MusicSurface extends MusicDataElement {
       this.printed = undefined;
       this.printedGeometry = undefined;
     }
+    const baseWidth = this.width || 680;
+    const screenWidth = this.screenScaleValue === 1
+      ? baseWidth
+      : Math.max(120, Math.floor(baseWidth / this.screenScaleValue));
     return {
-      width: this.width || 680,
+      width: screenWidth,
       maxMeasures: this.hasAttribute('max-measures') ? positive('max-measures', 4, true) : undefined,
       justifyLast: this.hasAttribute('justify-last'),
       measureNumbers: ['system', 'all', 'none'].includes(numbering) ? numbering as 'system' | 'all' | 'none' : 'system',
@@ -435,6 +450,14 @@ export class MusicSurface extends MusicDataElement {
         // Keep a hidden projection measurable only while it is being engraved.
         if (getComputedStyle(screen).display === 'none') screen.classList.add('measuring');
         const rendered = engraving.renderScore(screen, result.score, options);
+        if (this.screenScaleValue !== 1 && rendered.systemGeometry) {
+          const svgs = [...screen.querySelectorAll<SVGSVGElement>('svg.notation-svg')];
+          for (let i = 0; i < rendered.systemGeometry.length && i < svgs.length; i++) {
+            const sys = rendered.systemGeometry[i];
+            svgs[i].style.width = `${sys.width * this.screenScaleValue}px`;
+            svgs[i].style.height = `${sys.height * this.screenScaleValue}px`;
+          }
+        }
         let printed = this.printed;
         let printedGeometry = this.printedGeometry;
         if (!printed) {

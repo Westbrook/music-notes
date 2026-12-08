@@ -9,6 +9,10 @@ import {
   VIEW_MODES,
 } from '../src/authoring/view-router.js';
 import type { PartDefinition } from '../src/authoring/types.js';
+import { EditorSession } from '../src/authoring/editor.js';
+import { createProject } from '../src/authoring/project.js';
+import { effectiveParts } from '../src/authoring/part-label.js';
+import { buildProjection } from '../src/authoring/projection.js';
 import { mountAuthorFixture } from './author-fixture.js';
 
 const ensembleParts: PartDefinition[] = [
@@ -101,5 +105,53 @@ describe('single-instrument focus URL routing across all four Author sections', 
     } finally {
       document.body.replaceChildren();
     }
+  });
+
+  it('exposes a newly added staff via effectiveParts immediately and removes it on Undo', () => {
+    const project = createProject(`<music-staff id="s1" label="Trumpet" instrument="trumpet" clef="treble" key="C" meter="4/4">
+      <music-measure id="m1"><music-note id="n1" pitch="C5" duration="whole"></music-note></music-measure>
+    </music-staff>`, 'Combo');
+    const session = new EditorSession(project);
+    expect(effectiveParts(session.project, session.score)).toHaveLength(1);
+
+    const added = session.execute({ type: 'add-staff', label: 'Bass', clef: 'bass', key: 'C', instrument: 'bass' });
+    const parts = effectiveParts(session.project, session.score);
+    expect(parts).toHaveLength(2);
+    const bassPart = parts[1];
+    expect(bassPart.label).toBe('Bass');
+    expect(bassPart.instrument).toBe('bass');
+    expect(bassPart.staffIds).toEqual([added.selectionId]);
+
+    const bassProjection = buildProjection(session.project, bassPart.id);
+    expect(bassProjection.score.staves.map(s => s.id)).toEqual([added.selectionId]);
+
+    session.undo();
+    expect(effectiveParts(session.project, session.score)).toHaveLength(1);
+    expect(session.score.staves).toHaveLength(1);
+  });
+
+  it('exposes and projects uncovered staves in existing multi-staff compositions as implicit parts', () => {
+    const multiStaffHtml = `<music-system id="sys">
+      <music-staff id="s1" label="Trumpet" instrument="trumpet" clef="treble" key="C" meter="4/4">
+        <music-measure id="m1"><music-note id="n1" pitch="C5" duration="whole"></music-note></music-measure>
+      </music-staff>
+      <music-staff id="s2" label="Bass" instrument="bass" clef="bass" key="C" meter="4/4">
+        <music-measure id="m2"><music-note id="n2" pitch="C3" duration="whole"></music-note></music-measure>
+      </music-staff>
+    </music-system>`;
+    // Simulate a legacy saved project where only the first staff had a PartDefinition.
+    const project = createProject(multiStaffHtml, 'Legacy Duet', [
+      { id: 'part-1', label: 'Trumpet', instrument: 'trumpet', staffIds: ['s1'] },
+    ]);
+    const score = buildProjection(project, 'score').score;
+    const parts = effectiveParts(project, score);
+    expect(parts.map(p => [p.id, p.label])).toEqual([
+      ['part-1', 'Trumpet'],
+      ['staff:s2', 'Bass'],
+    ]);
+    const bassProjection = buildProjection(project, 'staff:s2');
+    expect(bassProjection.score.staves.map(s => s.id)).toEqual(['s2']);
+    expect(resolvePartIdFromParam('bass', parts)).toBe('staff:s2');
+    expect(partUrlParam('staff:s2', parts)).toBe('bass');
   });
 });

@@ -31,7 +31,7 @@ import {
 import type { RoadListenControls } from './road-listen-controls.js';
 import './road-listen-controls.js';
 import { setControlDisabled } from '../ui/control-state.js';
-import { partLabel } from './part-label.js';
+import { effectiveParts, partLabel } from './part-label.js';
 import type { AuthorProject } from './types.js';
 import type { Score } from '../model/types.js';
 
@@ -228,7 +228,8 @@ export class ListenController {
       this.config = { ...this.config, staffRanges: new Map() };
       this.runs = [];
     }
-    const validPartIds = new Set(snapshot.project.parts.map(part => part.id));
+    const activeParts = effectiveParts(snapshot.project, this.fullScore ?? this.currentScore);
+    const validPartIds = new Set(activeParts.map(part => part.id));
     for (const id of [...this.excludedPartIds]) {
       if (!validPartIds.has(id)) this.excludedPartIds.delete(id);
     }
@@ -335,10 +336,11 @@ export class ListenController {
   }
 
   private excludedStaffIdsFor(snapshot: ListenSnapshot): ReadonlySet<string> | undefined {
-    if (snapshot.partId !== 'score' || snapshot.project.parts.length <= 1 || !this.excludedPartIds.size) return undefined;
+    const parts = effectiveParts(snapshot.project, this.fullScore ?? this.currentScore);
+    if (snapshot.partId !== 'score' || parts.length <= 1 || !this.excludedPartIds.size) return undefined;
     const includedStaves = new Set<string>();
     const excludedStaves = new Set<string>();
-    for (const part of snapshot.project.parts) {
+    for (const part of parts) {
       const target = this.excludedPartIds.has(part.id) ? excludedStaves : includedStaves;
       for (const staffId of part.staffIds) target.add(staffId);
     }
@@ -582,7 +584,8 @@ export class ListenController {
     const trigger = this.optionalControl<HTMLButtonElement>('listen-parts-trigger');
     const list = this.optionalControl('listen-parts-list');
     const includeAll = this.optionalControl<HTMLButtonElement>('listen-parts-include-all');
-    const multiPart = snapshot.partId === 'score' && snapshot.project.parts.length > 1;
+    const parts = effectiveParts(snapshot.project, this.fullScore ?? this.currentScore);
+    const multiPart = snapshot.partId === 'score' && parts.length > 1;
     if (trigger) {
       trigger.hidden = !multiPart;
       const mutedCount = multiPart ? this.excludedPartIds.size : 0;
@@ -593,7 +596,6 @@ export class ListenController {
       setControlDisabled(includeAll, !multiPart || this.excludedPartIds.size === 0);
     }
     if (list && multiPart) {
-      const parts = snapshot.project.parts;
       const partsKey = JSON.stringify(parts.map(part => [part.id, partLabel(part, parts)]));
       if (partsKey !== this.renderedPartsKey) {
         this.renderedPartsKey = partsKey;

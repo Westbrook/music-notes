@@ -31,7 +31,7 @@ function identifier(value: unknown, label: string): string {
   }
   return value;
 }
-function newId(kind: string, taken: ReadonlySet<string> = new Set()): string {
+export function newId(kind: string, taken: ReadonlySet<string> = new Set()): string {
   let id: string;
   do {
     const token = typeof globalThis.crypto?.randomUUID === 'function'

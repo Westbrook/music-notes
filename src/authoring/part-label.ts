@@ -1,7 +1,9 @@
-import type { AuthorProject } from './types.js';
+import type { Score } from '../model/types.js';
+import type { AuthorProject, PartDefinition } from './types.js';
 
 type Part = AuthorProject['parts'][number];
 const reservedNames = new Set(['Full score']);
+export const IMPLICIT_STAFF_PART_PREFIX = 'staff:';
 
 function displayedName(part: Part): string {
   return part.label.replace(/[\t\n\f\r ]+/g, ' ').trim() || part.id;
@@ -30,4 +32,25 @@ export function partLabel(part: Part, parts: readonly Part[]): string {
     if (entry.part.id === part.id) return label;
   }
   return name;
+}
+
+/**
+ * Returns all explicit project parts plus an implicit single-staff part for any
+ * staff in the score not yet covered by a PartDefinition (e.g. staves added via
+ * Source or saved before add-staff created parts automatically).
+ */
+export function effectiveParts(project: Pick<AuthorProject, 'parts'>, score?: Pick<Score, 'staves'> | null): PartDefinition[] {
+  const result: PartDefinition[] = [...project.parts];
+  if (!score) return result;
+  const covered = new Set(project.parts.flatMap(part => part.staffIds));
+  score.staves.forEach((staff, index) => {
+    if (covered.has(staff.id)) return;
+    result.push({
+      id: `${IMPLICIT_STAFF_PART_PREFIX}${staff.id}`,
+      label: staff.label || `Part ${index + 1}`,
+      staffIds: [staff.id],
+      ...(staff.instrument ? { instrument: staff.instrument } : {}),
+    });
+  });
+  return result;
 }

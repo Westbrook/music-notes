@@ -3,16 +3,33 @@ import { formatRational, validateScore } from '../model/index.js';
 import type { Annotation, Diagnostic, Score } from '../model/types.js';
 import { pageDimensions } from './pages.js';
 import { defaultLayout, findSource, parseSource } from './project.js';
+import { IMPLICIT_STAFF_PART_PREFIX } from './part-label.js';
 import type { AuthorProject, LayoutProfile, PagePlan, PartDefinition, ProjectionResult } from './types.js';
 
-function partFor(project: AuthorProject, targetPartId: string): PartDefinition | undefined {
+function partFor(project: AuthorProject, targetPartId: string, score?: Score): PartDefinition | undefined {
   if (targetPartId === 'score') return undefined;
   const part = project.parts.find(candidate => candidate.id === targetPartId);
-  if (!part) throw new RangeError(`The part "${targetPartId}" no longer exists. Choose a current part or the full score.`);
-  if (!part.staffIds.length || new Set(part.staffIds).size !== part.staffIds.length) {
-    throw new RangeError(`Part "${part.label}" must contain at least one staff, with no duplicate staff membership.`);
+  if (part) {
+    if (!part.staffIds.length || new Set(part.staffIds).size !== part.staffIds.length) {
+      throw new RangeError(`Part "${part.label}" must contain at least one staff, with no duplicate staff membership.`);
+    }
+    return part;
   }
-  return part;
+  if (targetPartId.startsWith(IMPLICIT_STAFF_PART_PREFIX)) {
+    const resolvedScore = score ?? readScore(parseSource(project.sourceHtml)).score;
+    const staffId = targetPartId.slice(IMPLICIT_STAFF_PART_PREFIX.length);
+    const staffIndex = resolvedScore.staves.findIndex(candidate => candidate.id === staffId);
+    if (staffIndex >= 0) {
+      const staff = resolvedScore.staves[staffIndex];
+      return {
+        id: targetPartId,
+        label: staff.label || `Part ${staffIndex + 1}`,
+        staffIds: [staff.id],
+        ...(staff.instrument ? { instrument: staff.instrument } : {}),
+      };
+    }
+  }
+  throw new RangeError(`The part "${targetPartId}" no longer exists. Choose a current part or the full score.`);
 }
 
 function profileFor(project: AuthorProject, targetPartId: string): LayoutProfile {
@@ -31,9 +48,9 @@ interface OriginalInstruction { annotation: Annotation; staffId: string; column:
  * Source IDs and explicit pitch spellings survive; no transposition is implied.
  */
 export function buildProjection(project: AuthorProject, targetPartId = 'score'): ProjectionResult {
-  const part = partFor(project, targetPartId);
   const source = parseSource(project.sourceHtml);
   const original = readScore(source);
+  const part = partFor(project, targetPartId, original.score);
   const diagnostics: Diagnostic[] = [];
   const profile = profileFor(project, targetPartId);
   const selected = part ? new Set(part.staffIds) : new Set(original.score.staves.map(staff => staff.id));

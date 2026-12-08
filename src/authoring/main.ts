@@ -48,7 +48,7 @@ import { ActionConfirmation } from './action-confirmation.js';
 import { confirmationReturnTarget } from './confirmation-focus.js';
 import type { MusicSourceEditor, SourceValueDetail } from './ui/source-editor.js';
 import { SelectedFileReader } from './selected-file-reader.js';
-import { partLabel } from './part-label.js';
+import { effectiveParts, partLabel } from './part-label.js';
 import { InspectorForms } from './inspector-forms.js';
 import type { InspectorFormName, InspectorResolution } from './inspector-forms.js';
 import { MarkingsEditor } from './markings-editor.js';
@@ -501,12 +501,12 @@ export class AuthorWorkspace {
     const initialMode = readViewFromUrl(window.location, this.mode);
     const initialPartParam = readPartFromUrl(window.location);
     if (initialPartParam) {
-      this.partId = resolvePartIdFromParam(initialPartParam, this.session.project.parts);
+      this.partId = resolvePartIdFromParam(initialPartParam, this.viewParts());
     }
     window.addEventListener('popstate', () => {
       if (this.disposed) return;
       const next = readViewFromUrl(window.location, 'write');
-      const nextPart = resolvePartIdFromParam(readPartFromUrl(window.location), this.session.project.parts);
+      const nextPart = resolvePartIdFromParam(readPartFromUrl(window.location), this.viewParts());
       if (nextPart !== this.partId) this.setPartId(nextPart, { history: 'none' });
       if (next !== this.mode) this.setMode(next, { history: 'none', transition: true });
     }, { signal: this.abort.signal });
@@ -936,9 +936,12 @@ export class AuthorWorkspace {
       { type: 'source', id: staff.measures[0].id }, this.selectionContext()).state);
   }
 
+  private viewParts() {
+    return effectiveParts(this.session.project, this.session.signals.score.get());
+  }
   private visibleStaves(): readonly Staff[] {
     const staves = this.session.signals.score.get().staves;
-    const part = this.session.project.parts.find(part => part.id === this.partId);
+    const part = this.viewParts().find(part => part.id === this.partId);
     return part ? staves.filter(staff => part.staffIds.includes(staff.id)) : staves;
   }
   private anchorVisibleSelection(): void {
@@ -1161,7 +1164,8 @@ export class AuthorWorkspace {
   private profile(): LayoutProfile { return this.session.project.layouts[this.partId] ?? defaultLayout(); }
   private syncPanels(_populateEvent: boolean): void {
     const project = this.session.project;
-    if (this.partId !== 'score' && !project.parts.some(part => part.id === this.partId)) {
+    const parts = this.viewParts();
+    if (this.partId !== 'score' && !parts.some(part => part.id === this.partId)) {
       this.partId = 'score';
       this.syncUrl('replace');
     }
@@ -1176,15 +1180,15 @@ export class AuthorWorkspace {
     }
     document.title = `${project.metadata.title || 'Untitled composition'} — Author · Music Notes`;
     this.el('document-title').textContent = project.metadata.title || 'Untitled composition';
-    const viewedPart = project.parts.find(part => part.id === this.partId);
-    const viewedPartName = viewedPart ? partLabel(viewedPart, project.parts) : 'Full score';
+    const viewedPart = parts.find(part => part.id === this.partId);
+    const viewedPartName = viewedPart ? partLabel(viewedPart, parts) : 'Full score';
     setControlLabel(this.el('active-part-label'), viewedPartName);
     this.syncHistoryControls();
-    const partOptions = [{ value: 'score', label: 'Full score' }, ...project.parts.map(part => ({ value: part.id, label: partLabel(part, project.parts) }))];
+    const partOptions = [{ value: 'score', label: 'Full score' }, ...parts.map(part => ({ value: part.id, label: partLabel(part, parts) }))];
     this.options('part-select', partOptions, this.partId);
     const headerPartFocus = this.controls.get('header-part-focus');
     if (headerPartFocus) {
-      headerPartFocus.hidden = project.parts.length <= 1;
+      headerPartFocus.hidden = parts.length <= 1;
       this.options('header-part-select', partOptions, this.partId);
     }
     this.options('staff-select', this.visibleStaves().map(staff => ({ value: staff.id, label: this.staffName(staff.id) })), location.staff.id);
@@ -1989,8 +1993,7 @@ export class AuthorWorkspace {
       if (next === this.screenZoom) return;
       this.screenZoom = next;
       this.syncScreenZoomControls();
-      this.applyScreenZoom();
-      this.drawSelection();
+      this.requestRender();
     };
     if (this.controls.get('screen-zoom-out')) this.on('screen-zoom-out', 'click', () => stepScreenZoom(-0.1));
     if (this.controls.get('screen-zoom-in')) this.on('screen-zoom-in', 'click', () => stepScreenZoom(0.1));
@@ -2551,8 +2554,8 @@ export class AuthorWorkspace {
   }
 
   private setPartId(partId: string, options: { history?: 'push' | 'replace' | 'none' } = {}): void {
-    const project = this.session.project;
-    const nextPartId = partId !== 'score' && project.parts.some(part => part.id === partId) ? partId : 'score';
+    const parts = this.viewParts();
+    const nextPartId = partId !== 'score' && parts.some(part => part.id === partId) ? partId : 'score';
     if (nextPartId === this.partId) return;
     this.parkEntry();
     this.clearActiveMarking();
@@ -2571,7 +2574,7 @@ export class AuthorWorkspace {
 
   private syncUrl(historyMode: 'push' | 'replace' | 'none' = 'push'): void {
     if (historyMode === 'none' || !supportsHistoryRouting(window)) return;
-    const partParam = partUrlParam(this.partId, this.session.project.parts);
+    const partParam = partUrlParam(this.partId, this.viewParts());
     const nextUrl = buildViewUrl(this.mode, import.meta.env.BASE_URL, window.location.href, partParam);
     if (window.location.pathname + window.location.search + window.location.hash !== nextUrl) {
       if (historyMode === 'replace') window.history.replaceState({ view: this.mode, part: partParam }, '', nextUrl);
@@ -2703,12 +2706,12 @@ export class AuthorWorkspace {
       this.notationReviewContext = { surface, generation, documentId: project.id, sourceHtml: project.sourceHtml, partId: this.partId };
       surface.removeAttribute('print-preview');
       surface.style.width = mode === 'read' ? `${this.readingWidth ??= Math.max(240, Math.floor(this.el('score-host').getBoundingClientRect().width))}px` : '';
-      surface.addEventListener('notation-render', () => { this.staffInteraction.cancel('render'); this.applyScreenZoom(); this.drawSelection(); }, { once: true, signal: this.abort.signal });
+      surface.screenScale = this.screenZoom;
+      surface.addEventListener('notation-render', () => { this.staffInteraction.cancel('render'); this.drawSelection(); }, { once: true, signal: this.abort.signal });
       await surface.refresh();
       if (!current()) return;
       this.collectNotationNotices(surface);
       if (surface.diagnostics.some(item => item.severity === 'error')) throw new Error(surface.diagnostics.filter(item => item.severity === 'error').map(item => item.message).join('\n'));
-      this.applyScreenZoom();
       this.drawSelection();
     }
     if (!current()) return;
@@ -2731,20 +2734,6 @@ export class AuthorWorkspace {
     const inc = this.controls.get('screen-zoom-in') as HTMLButtonElement | undefined;
     if (out) setControlDisabled(out, this.screenZoom <= 0.5);
     if (inc) setControlDisabled(inc, this.screenZoom >= 2);
-  }
-
-  private applyScreenZoom(): void {
-    const projection = this.surface?.getRenderedProjection();
-    if (!projection) return;
-    for (const frame of projection.frames) {
-      if (this.screenZoom === 1) {
-        frame.svg.style.width = '';
-        frame.svg.style.height = '';
-      } else {
-        frame.svg.style.width = `${frame.system.width * this.screenZoom}px`;
-        frame.svg.style.height = `${frame.system.height * this.screenZoom}px`;
-      }
-    }
   }
 
   private drawSelection(): void {
