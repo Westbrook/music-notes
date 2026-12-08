@@ -6,7 +6,7 @@ Open `/author.html` (or directly `/author/write/`, `/author/read/`, `/author/lis
 | --- | --- |
 | **Write** | Enter and revise music, stack chord tones, select events or measures, use the right-click context menu for atomic rebeaming/restructuring, and open focused controls for voices, tuplets, repeats/navigation, and instructions. The writing frame keeps its width when tools open or close. |
 | **Read** | Hide entry controls and keep the current reading width stable. Use the bottom dock’s Previous/Next controls to move between systems, Go to measure, or **Refit this window** to recalculate wrapping. |
-| **Listen** | Play or pause the current accepted score/part with per-instrument stereo Web Audio synthesis, repeat/volta/navigation expansion, Three Roads pitch realization, note highlights, and WAV download. |
+| **Listen** | Play or pause the current accepted score/part with per-instrument stereo Web Audio synthesis, optional metronome click track, play-along part muting in multi-part scores, repeat/volta/navigation expansion, Three Roads pitch realization, note highlights, and WAV download. |
 | **Pages** | Compose the full score or selected part into Letter or A4 page boxes with configurable notation zoom (`staffScale`), adjust layout and boundaries, review turns, and request native printing. |
 
 ## Start and write

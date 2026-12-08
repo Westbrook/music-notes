@@ -10,9 +10,17 @@ export interface PlaybackNote {
   readonly staffIndex?: number;
 }
 export interface PlaybackCue { readonly id: string; readonly start: number; readonly end: number }
+export interface PlaybackClick { readonly time: number; readonly accent: boolean }
+export interface PlaybackPlanOptions {
+  /** Staff IDs whose sounding notes are muted for play-along while keeping cues and tempos. */
+  readonly excludedStaffIds?: ReadonlySet<string>;
+  /** Include a beat-accurate metronome click track following meter, groups, pickups, repeats, and tempo. */
+  readonly metronome?: boolean;
+}
 export interface PlaybackPlan {
   readonly notes: readonly PlaybackNote[];
   readonly cues: readonly PlaybackCue[];
+  readonly clicks?: readonly PlaybackClick[];
   readonly duration: number;
   readonly baseBpm: number;
   readonly startBpm: number;
@@ -168,8 +176,34 @@ export function expandScorePlaybackOrder(score: Score): { readonly sequence: rea
   return { sequence: expandNavigationOrder(nav), notices: [...notices] };
 }
 
+function measureClickBeats(meter: Score['staves'][number]['measures'][number]['meter'], measureLength: number, pickup: boolean): { beat: number; accent: boolean }[] {
+  const clicks: { beat: number; accent: boolean }[] = [];
+  const unit = 4 / meter.denominator;
+  if (meter.denominator >= 8 && meter.groups.length > 1) {
+    let beat = 0;
+    for (let i = 0; i < meter.groups.length && beat < measureLength - 1e-8; i++) {
+      clicks.push({ beat, accent: !pickup && i === 0 });
+      beat += meter.groups[i] * unit;
+    }
+    return clicks;
+  }
+  const compound = meter.denominator === 8 && meter.numerator >= 6 && meter.numerator % 3 === 0;
+  const step = compound ? unit * 3 : unit;
+  if (!(step > 0)) return clicks;
+  for (let i = 0; i * step < measureLength - 1e-8; i++) {
+    clicks.push({ beat: i * step, accent: !pickup && i === 0 });
+  }
+  return clicks;
+}
+
 /** Musical timing comes from the accepted model, never SVG positions or saved files. */
-export function createPlaybackPlan(score: Score, startingBpm?: number, realization?: ReadonlyMap<string, number>, extraNotices: readonly string[] = []): PlaybackPlan {
+export function createPlaybackPlan(
+  score: Score,
+  startingBpm?: number,
+  realization?: ReadonlyMap<string, number>,
+  extraNotices: readonly string[] = [],
+  options?: PlaybackPlanOptions,
+): PlaybackPlan {
   if (startingBpm !== undefined && (!Number.isFinite(startingBpm) || startingBpm < 20 || startingBpm > 300)) throw new Error('Choose a starting tempo from 20 to 300 quarter notes per minute.');
   const diagnostics = validateScore(score);
   const error = diagnostics.find(item => item.severity === 'error');
@@ -180,17 +214,21 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   const notices = new Set<string>([...extraNotices, ...expanded.notices]);
   const sequence = expanded.sequence;
   const stepOffsets: number[] = [];
+  const stepLengths: number[] = [];
   let total = 0;
   for (const measureIndex of sequence) {
     stepOffsets.push(total);
     const measure = reference.measures[measureIndex];
     const length = measure.pickup ? measure.voices[0].events.reduce((sum, event) => sum + toNumber(event.time) * 4, 0) : toNumber(meterTime(measure.meter)) * 4;
+    stepLengths.push(length);
     total += length;
   }
   const tempos = new Map<number, number>();
   const notes: RawNote[] = [];
   const cues: PlaybackCue[] = [];
+  const excluded = options?.excludedStaffIds;
   score.staves.forEach((staff, staffIndex) => {
+    const muted = excluded?.has(staff.id) ?? false;
     let level = .8;
     const ties = new Map<string, RawNote>();
     sequence.forEach((measureIndex, step) => {
@@ -226,7 +264,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
           const end = start + length;
           cues.push({ id: event.id, start, end });
           for (const mark of event.markings ?? []) if (mark.kind === 'ornament' || mark.kind === 'articulation' && mark.type === 'fermata') notices.add('Ornaments and fermatas are shown in the score but are not interpreted in this preview.');
-          if (event.kind === 'rest') continue;
+          if (muted || event.kind === 'rest') continue;
           let midis: number[];
           if (event.kind === 'note' || event.kind === 'chord') {
             midis = event.pitches.map(pitchToMidi);
@@ -290,6 +328,15 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
   };
   const duration = seconds(total);
   if (!Number.isFinite(duration) || duration > 600 || notes.length > 25_000) throw new Error('This preview supports up to 10 minutes and 25,000 sounding notes. Choose a shorter part or a faster tempo.');
+  const clicks: PlaybackClick[] | undefined = options?.metronome
+    ? sequence.flatMap((measureIndex, step) => {
+        const measure = reference.measures[measureIndex];
+        return measureClickBeats(measure.meter, stepLengths[step], Boolean(measure.pickup)).map(click => ({
+          time: seconds(stepOffsets[step] + click.beat),
+          accent: click.accent,
+        }));
+      })
+    : undefined;
   return {
     notes: notes.map(note => ({
       frequency: 440 * 2 ** ((note.midi - 69) / 12),
@@ -300,6 +347,7 @@ export function createPlaybackPlan(score: Score, startingBpm?: number, realizati
       staffIndex: note.staffIndex,
     })),
     cues: cues.map(cue => ({ ...cue, start: seconds(cue.start), end: seconds(cue.end) })),
+    ...(clicks ? { clicks } : {}),
     duration,
     baseBpm,
     startBpm: startingBpm ?? baseBpm,

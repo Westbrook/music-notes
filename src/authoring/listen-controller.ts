@@ -31,6 +31,7 @@ import {
 import type { RoadListenControls } from './road-listen-controls.js';
 import './road-listen-controls.js';
 import { setControlDisabled } from '../ui/control-state.js';
+import { partLabel } from './part-label.js';
 import type { AuthorProject } from './types.js';
 import type { Score } from '../model/types.js';
 
@@ -87,6 +88,9 @@ export class ListenController {
   private audioKey = '';
   private documentId = '';
   private tempo?: number;
+  private metronome = false;
+  private excludedPartIds = new Set<string>();
+  private renderedPartsKey = '';
   private offset = 0;
   private started = 0;
   private frame = 0;
@@ -114,6 +118,26 @@ export class ListenController {
       this.audioKey = '';
       this.refresh();
     });
+    this.optionalControl('listen-metronome')?.addEventListener('click', () => {
+      this.metronome = !this.metronome;
+      this.audioKey = '';
+      this.refresh();
+    }, { signal: this.abort.signal });
+    this.optionalControl('listen-parts-list')?.addEventListener('change', event => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || !target.dataset.listenPartId) return;
+      const partId = target.dataset.listenPartId;
+      if (target.checked) this.excludedPartIds.delete(partId);
+      else this.excludedPartIds.add(partId);
+      this.audioKey = '';
+      this.refresh();
+    }, { signal: this.abort.signal });
+    this.optionalControl('listen-parts-include-all')?.addEventListener('click', () => {
+      if (!this.excludedPartIds.size) return;
+      this.excludedPartIds.clear();
+      this.audioKey = '';
+      this.refresh();
+    }, { signal: this.abort.signal });
     const roadControls = this.roadControls();
     if (roadControls) {
       roadControls.addEventListener('road-prepare', () => { void this.startRoadPrepare(); }, { signal: this.abort.signal });
@@ -146,12 +170,16 @@ export class ListenController {
     window.addEventListener('pagehide', () => { this.cancelRoadPrepare(true); this.stop(); }, { signal: this.abort.signal });
   }
 
-  private roadControls(): RoadListenControls | null {
+  private optionalControl<T extends HTMLElement = HTMLElement>(id: string): T | null {
     try {
-      return this.options.control<RoadListenControls>('listen-road-controls') ?? null;
+      return this.options.control<T>(id) ?? null;
     } catch {
       return null;
     }
+  }
+
+  private roadControls(): RoadListenControls | null {
+    return this.optionalControl<RoadListenControls>('listen-road-controls');
   }
 
   private updateNonLoopbackWarning(): void {
@@ -195,17 +223,24 @@ export class ListenController {
     if (snapshot.project.id !== this.documentId) {
       this.documentId = snapshot.project.id;
       this.tempo = undefined;
+      this.excludedPartIds.clear();
+      this.renderedPartsKey = '';
       this.config = { ...this.config, staffRanges: new Map() };
       this.runs = [];
+    }
+    const validPartIds = new Set(snapshot.project.parts.map(part => part.id));
+    for (const id of [...this.excludedPartIds]) {
+      if (!validPartIds.has(id)) this.excludedPartIds.delete(id);
     }
     const nextSourceKey = `${snapshot.project.id}::${snapshot.project.sourceHtml}`;
     if (nextSourceKey !== this.sourceScoreKey) {
       this.sourceScoreKey = nextSourceKey;
       this.runs = [];
     }
+    const excludedKey = snapshot.partId === 'score' ? [...this.excludedPartIds].sort() : [];
     const nextRealizationKey = this.serializeRealizationKey(snapshot);
     const realizationChanged = nextRealizationKey !== this.realizationKey;
-    const nextAudioKey = JSON.stringify([this.realization?.id ?? 'pitched', nextRealizationKey, this.tempo]);
+    const nextAudioKey = JSON.stringify([this.realization?.id ?? 'pitched', nextRealizationKey, this.tempo, this.metronome, excludedKey]);
     const audioChanged = nextAudioKey !== this.audioKey;
 
     if (!realizationChanged && !audioChanged) {
@@ -251,13 +286,13 @@ export class ListenController {
         if (scoreHasRoadEvents(projection.score)) {
           this.updateNonLoopbackWarning();
           this.state = { kind: 'idle', needsPrepare: true };
-          this.audioKey = JSON.stringify(['unprepared', nextRealizationKey, this.tempo]);
+          this.audioKey = JSON.stringify(['unprepared', nextRealizationKey, this.tempo, this.metronome, excludedKey]);
           this.checkOnsetWarning(projection.score);
           this.status('Choose Prepare to realize Three Roads playback (score unchanged).');
         } else {
           this.buildAudioPlan(projection.score, undefined, []);
           this.state = { kind: 'ready', realizationId: 'pitched', isEphemeralRoad: false };
-          this.audioKey = JSON.stringify(['pitched', nextRealizationKey, this.tempo]);
+          this.audioKey = JSON.stringify(['pitched', nextRealizationKey, this.tempo, this.metronome, excludedKey]);
           this.status('Ready · current accepted music.');
         }
       } catch (error) {
@@ -270,7 +305,7 @@ export class ListenController {
       return;
     }
 
-    // Only tempo changed: keep cached RealizationOverlay and rebuild PlaybackPlan + AudioBuffer only.
+    // Only tempo, metronome, or muted parts changed: keep cached RealizationOverlay and rebuild PlaybackPlan + AudioBuffer only.
     this.audioKey = nextAudioKey;
     this.generation++;
     this.stop();
@@ -299,6 +334,18 @@ export class ListenController {
     this.updatePosition();
   }
 
+  private excludedStaffIdsFor(snapshot: ListenSnapshot): ReadonlySet<string> | undefined {
+    if (snapshot.partId !== 'score' || snapshot.project.parts.length <= 1 || !this.excludedPartIds.size) return undefined;
+    const includedStaves = new Set<string>();
+    const excludedStaves = new Set<string>();
+    for (const part of snapshot.project.parts) {
+      const target = this.excludedPartIds.has(part.id) ? excludedStaves : includedStaves;
+      for (const staffId of part.staffIds) target.add(staffId);
+    }
+    for (const staffId of includedStaves) excludedStaves.delete(staffId);
+    return excludedStaves.size ? excludedStaves : undefined;
+  }
+
   private checkOnsetWarning(score: Score): void {
     try {
       const previewPlan = prepareRoadPlan(score, this.config.staffRanges);
@@ -311,7 +358,16 @@ export class ListenController {
   }
 
   private buildAudioPlan(score: Score, overlay: RealizationOverlay | undefined, extraNotices: readonly string[]): void {
-    this.plan = createPlaybackPlan(score, this.tempo, overlay, extraNotices);
+    const snapshot = this.options.snapshot();
+    const excludedStaffIds = this.excludedStaffIdsFor(snapshot);
+    const notices = [...extraNotices];
+    if (excludedStaffIds && excludedStaffIds.size >= score.staves.length && !this.metronome) {
+      notices.push('All parts are muted. Turn on Metronome or include a part to hear audio.');
+    }
+    this.plan = createPlaybackPlan(score, this.tempo, overlay, notices, {
+      excludedStaffIds,
+      metronome: this.metronome,
+    });
     this.options.control<HTMLInputElement>('listen-tempo').value = String(Math.round(this.plan.startBpm * 100) / 100);
     this.options.control('listen-notices').textContent = this.plan.notices.join(' ');
   }
@@ -421,7 +477,8 @@ export class ListenController {
       this.runs = [record, ...this.runs].slice(0, MAX_COMPARISON_RUNS);
       this.realization = { id: realizationId, overlay: result.overlay, notices: result.notices };
       this.buildAudioPlan(score, result.overlay, result.notices);
-      this.audioKey = JSON.stringify([realizationId, this.realizationKey, this.tempo]);
+      const excludedKey = snapshot.partId === 'score' ? [...this.excludedPartIds].sort() : [];
+      this.audioKey = JSON.stringify([realizationId, this.realizationKey, this.tempo, this.metronome, excludedKey]);
       this.state = { kind: 'ready', realizationId, isEphemeralRoad: true };
       this.status('Ready · ephemeral realization (score unchanged).');
     } catch (error) {
@@ -473,7 +530,9 @@ export class ListenController {
     this.pending = undefined;
     this.realization = { id: record.id, overlay: record.overlay, notices: record.notices };
     this.buildAudioPlan(this.currentScore, record.overlay, record.notices);
-    this.audioKey = JSON.stringify([record.id, this.realizationKey, this.tempo]);
+    const snapshot = this.options.snapshot();
+    const excludedKey = snapshot.partId === 'score' ? [...this.excludedPartIds].sort() : [];
+    this.audioKey = JSON.stringify([record.id, this.realizationKey, this.tempo, this.metronome, excludedKey]);
     this.state = { kind: 'ready', realizationId: record.id, isEphemeralRoad: true };
     const strategyLabel = strategyInfoOf(record.metrics.strategy).shortLabel;
     this.status(`Loaded ${strategyLabel} (${record.metrics.totalDurationMs} ms, ${record.metrics.requestCount} req) · press Play to compare.`);
@@ -514,6 +573,50 @@ export class ListenController {
     el.currentPartId = this.options.snapshot().partId;
   }
 
+  private syncPracticeControls(): void {
+    const snapshot = this.options.snapshot();
+    const metronomeBtn = this.optionalControl('listen-metronome');
+    if (metronomeBtn) {
+      metronomeBtn.setAttribute('aria-pressed', String(this.metronome));
+    }
+    const trigger = this.optionalControl<HTMLButtonElement>('listen-parts-trigger');
+    const list = this.optionalControl('listen-parts-list');
+    const includeAll = this.optionalControl<HTMLButtonElement>('listen-parts-include-all');
+    const multiPart = snapshot.partId === 'score' && snapshot.project.parts.length > 1;
+    if (trigger) {
+      trigger.hidden = !multiPart;
+      const mutedCount = multiPart ? this.excludedPartIds.size : 0;
+      trigger.textContent = mutedCount > 0 ? `Parts · ${mutedCount} muted` : 'Parts';
+      trigger.dataset.muted = String(mutedCount > 0);
+    }
+    if (includeAll) {
+      setControlDisabled(includeAll, !multiPart || this.excludedPartIds.size === 0);
+    }
+    if (list && multiPart) {
+      const parts = snapshot.project.parts;
+      const partsKey = JSON.stringify(parts.map(part => [part.id, partLabel(part, parts)]));
+      if (partsKey !== this.renderedPartsKey) {
+        this.renderedPartsKey = partsKey;
+        list.replaceChildren(...parts.map(part => {
+          const row = document.createElement('label');
+          row.className = 'check-field';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.dataset.listenPartId = part.id;
+          input.checked = !this.excludedPartIds.has(part.id);
+          const text = document.createElement('span');
+          text.textContent = partLabel(part, parts);
+          row.append(input, text);
+          return row;
+        }));
+      } else {
+        for (const input of list.querySelectorAll<HTMLInputElement>('input[data-listen-part-id]')) {
+          input.checked = !this.excludedPartIds.has(input.dataset.listenPartId!);
+        }
+      }
+    }
+  }
+
   private status(message: string): void { this.options.control('listen-status').textContent = message; }
   private fail(error: unknown): void { this.status(error instanceof Error ? error.message : String(error)); }
   private controls(): void {
@@ -524,6 +627,7 @@ export class ListenController {
     this.options.control('listen-play').textContent = this.source ? 'Pause' : this.offset > 0 ? 'Resume' : 'Play';
     setControlDisabled(this.options.control<HTMLButtonElement>('listen-stop'), !this.source && this.offset === 0 && !rendering);
     setControlDisabled(this.options.control<HTMLButtonElement>('listen-download'), !enabled);
+    this.syncPracticeControls();
   }
   private position(): number { return this.source && this.context ? Math.min(this.plan?.duration ?? 0, this.offset + this.context.currentTime - this.started) : this.offset; }
   private updatePosition(): void {

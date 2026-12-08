@@ -310,18 +310,18 @@ export class AuthorWorkspace {
     const panelIds = new Set([
       'document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser',
       'workspace-review', 'source-panel', 'score-setup',
-      'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
+      'listen-parts-panel', 'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
     ]);
     this.surfaces = new NativeSurfaces({
       ids: [
         'document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser',
         'source-panel', 'score-setup', 'continuation-review', 'pointer-recovery', 'workspace-review',
-        'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
+        'listen-parts-panel', 'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
       ],
       positionedIds: [
         'document-menu', 'location-panel', 'entry-settings', 'entry-value-chooser', 'entry-direction-chooser',
         'workspace-review', 'source-panel', 'score-setup',
-        'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
+        'listen-parts-panel', 'listen-details-panel', 'paper-inspector', 'break-inspector', 'turn-inspector', 'print-options-panel',
       ],
       unanchoredIds: ['source-panel', 'score-setup', 'workspace-review'],
       panelBounds: (id, invoker) => panelIds.has(id) ? authorPanelBounds(document, invoker) : undefined,

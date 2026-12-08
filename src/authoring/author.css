@@ -1223,7 +1223,17 @@ body:has(.surface-popover[data-popover-fallback="true"]:not([hidden])) .author-w
   .listen-feedback { flex: 1 1 0; flex-wrap: nowrap; min-width: 0; }
   #listen-status { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-.listen-details-panel .popover-body p { margin: 0; font-size: .84rem; line-height: 1.5; }
+.listen-details-panel .popover-body p,
+.listen-parts-panel .popover-body p { margin: 0; font-size: .84rem; line-height: 1.5; }
+.listen-parts-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.listen-parts-list .check-field { min-height: 40px; align-items: center; gap: 8px; cursor: pointer; }
+#listen-metronome[aria-pressed="true"]::part(control),
+#listen-parts-trigger[data-muted="true"]::part(control) {
+  background: var(--music-ui-color-active);
+  border-color: var(--music-ui-color-border);
+  color: var(--music-ui-color-ink);
+  font-weight: 600;
+}
 #listen-tools :focus-visible { outline-offset: calc(-1 * var(--music-ui-focus-width)); }
 body[data-view="listen"] .score-source-note,
 body[data-view="listen"] .keyboard-help,

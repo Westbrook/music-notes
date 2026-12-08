@@ -356,6 +356,33 @@ function scheduleNote(ctx: SynthVoiceContext, note: PlaybackNote, target: AudioN
 }
 
 /** Portable Web Audio synthesis with per-instrument voices. One rendered buffer serves playback and export. */
+function scheduleMetronomeClick(
+  ctx: SynthVoiceContext,
+  time: number,
+  accent: boolean,
+  target: AudioNode,
+): void {
+  const { context } = ctx;
+  const duration = accent ? 0.032 : 0.024;
+  const osc = context.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(accent ? 1320 : 880, time);
+  osc.frequency.exponentialRampToValueAtTime(accent ? 980 : 660, time + duration);
+
+  const env = context.createGain();
+  const peak = accent ? 0.85 : 0.55;
+  env.gain.setValueAtTime(0.0001, time);
+  env.gain.linearRampToValueAtTime(peak, time + 0.0015);
+  env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+  osc.connect(env);
+  env.connect(target);
+  osc.start(time);
+  osc.stop(time + duration + 0.005);
+
+  addTransientBurst(ctx, time, 0.01, accent ? 2800 : 2100, 2.2, accent ? 0.28 : 0.18, target);
+}
+
 export async function renderPlayback(plan: PlaybackPlan): Promise<AudioBuffer> {
   if (typeof OfflineAudioContext === 'undefined') throw new Error('This browser does not support offline audio rendering.');
   const tailSeconds = 0.42;
@@ -408,6 +435,14 @@ export async function renderPlayback(plan: PlaybackPlan): Promise<AudioBuffer> {
 
   for (const note of plan.notes) {
     scheduleNote(synthCtx, note, busForStaff(note.staffIndex ?? 0));
+  }
+  if (plan.clicks?.length) {
+    const clickBus = context.createGain();
+    clickBus.gain.value = 0.34;
+    clickBus.connect(context.destination);
+    for (const click of plan.clicks) {
+      scheduleMetronomeClick(synthCtx, click.time, click.accent, clickBus);
+    }
   }
 
   const buffer = await context.startRendering();
