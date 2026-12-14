@@ -1,12 +1,12 @@
 import { phArrowDown, phArrowUp, phTrash } from '../ui/icons/phosphor.js';
-import { ARTICULATION_TYPES, ORNAMENT_TYPES, harmonyIntervalText, pitchDescription } from '../model/index.js';
+import { ARTICULATION_TYPES, LYRIC_SYLLABICS, ORNAMENT_TYPES, harmonyIntervalText, pitchDescription } from '../model/index.js';
 import { html, render } from 'lit';
 import { buttonContent } from '../ui/button-content.js';
 import { setControlLabel } from '../ui/control-content.js';
 import { renderNativeOptions } from '../ui/native-options.js';
 import type { NativeOption } from '../ui/native-options.js';
 import { articulationIcon, ornamentIcon } from '../ui/notation-icons.js';
-import type { ArticulationType, EventMarking, MusicEvent, OrnamentType, Score, Staff } from '../model/types.js';
+import type { ArticulationType, EventMarking, LyricSyllabic, MusicEvent, OrnamentType, Score, Staff } from '../model/types.js';
 import { asControlScope } from './control-scope.js';
 import type { ControlRoot, ControlScope } from './control-scope.js';
 import type { EditorSession } from './editor.js';
@@ -41,7 +41,13 @@ export interface EventMarkingRow {
   type: string;
   /** Raw text stays editable until Apply, including unfinished interval figures. */
   value: string;
-  /** Form defaults for automatic marks; only interval direction is editable. */
+  /** Raw text for lyric and fingering markings. */
+  text: string;
+  /** Verse number (1-based string) for lyric markings. */
+  verse: string;
+  /** Syllabic role for lyric markings. */
+  syllabic: string;
+  /** Form defaults for automatic marks; interval direction and fingering side are editable. */
   placement: 'auto' | 'above' | 'below';
 }
 export interface EventMarkingsDraft { rows: EventMarkingRow[] }
@@ -73,13 +79,18 @@ function location(score: Score, id: string | undefined): Location | undefined {
 }
 
 function rowsFor(event: MusicEvent): EventMarkingRow[] {
-  return (event.markings ?? []).filter(marking => marking.kind === 'articulation' || marking.kind === 'ornament' || marking.kind === 'interval').map(marking => ({
+  return (event.markings ?? []).map(marking => ({
     key: marking.id, markingId: marking.id, kind: marking.kind,
-    type: marking.kind === 'interval' ? '' : marking.type,
+    type: marking.kind === 'articulation' || marking.kind === 'ornament' ? marking.type : '',
     value: marking.kind === 'interval' ? harmonyIntervalText(marking.interval) : '',
+    text: marking.kind === 'lyric' || marking.kind === 'fingering' ? marking.text : '',
+    verse: marking.kind === 'lyric' ? String(marking.verse) : '1',
+    syllabic: marking.kind === 'lyric' ? marking.syllabic : 'single',
     // Legacy sides have no active engraving meaning for standard marks. Keep
     // them out of draft comparisons without changing the source or model.
-    placement: marking.kind === 'interval' ? marking.placement : marking.kind === 'articulation' ? 'auto' : 'above',
+    placement: marking.kind === 'interval' || marking.kind === 'fingering' ? marking.placement
+      : marking.kind === 'lyric' ? 'below'
+        : marking.kind === 'articulation' ? 'auto' : 'above',
   }));
 }
 
@@ -91,21 +102,31 @@ function eventName(event: MusicEvent): string {
   return event.rhythmic ? 'Rhythmic slash' : 'Open slash';
 }
 
-function supports(kind: EventMarking['kind'], event: MusicEvent): boolean {
-  return kind === 'articulation' || kind === 'ornament' && (event.kind === 'note' || event.kind === 'road')
-    || kind === 'interval' && event.kind === 'road';
-}
 function fermataOnly(event: MusicEvent): boolean { return event.kind === 'rest' || event.kind === 'slash' && !event.rhythmic; }
+function supports(kind: EventMarking['kind'], event: MusicEvent): boolean {
+  return kind === 'articulation'
+    || kind === 'ornament' && (event.kind === 'note' || event.kind === 'road')
+    || kind === 'interval' && event.kind === 'road'
+    || kind === 'lyric' && !fermataOnly(event)
+    || kind === 'fingering' && event.kind !== 'rest' && event.kind !== 'slash';
+}
 function unusedTypes(kind: 'articulation' | 'ornament', event: MusicEvent, rows: readonly EventMarkingRow[]): readonly (ArticulationType | OrnamentType)[] {
   const allowed = kind === 'ornament' ? ORNAMENT_TYPES : fermataOnly(event) ? ['fermata'] as const : ARTICULATION_TYPES;
   return allowed.filter(type => !rows.some(row => row.kind === kind && row.type === type));
 }
-function rowFields(row: EventMarkingRow): readonly EventMarkingField[] { return row.kind === 'interval' ? ['value', 'placement'] : ['type']; }
+function rowFields(row: EventMarkingRow): readonly EventMarkingField[] {
+  return row.kind === 'interval' ? ['value', 'placement']
+    : row.kind === 'lyric' ? ['text', 'verse', 'syllabic']
+      : row.kind === 'fingering' ? ['text', 'placement']
+        : ['type'];
+}
 function rowChanged(row: EventMarkingRow, base: EventMarkingRow | undefined): boolean {
   return !base || row.kind !== base.kind || rowFields(row).some(field => row[field] !== base[field]);
 }
 function rowDescription(row: EventMarkingRow | undefined): string {
   if (!row) return 'removed';
+  if (row.kind === 'lyric') return `Lyric ${row.text || '(unfinished text)'} · verse ${row.verse}`;
+  if (row.kind === 'fingering') return `Fingering ${row.text || '(unfinished text)'} · ${row.placement}`;
   const name = row.kind === 'interval' ? `Harmony interval ${row.value || '(unfinished figure)'}`
     : names[row.type as keyof typeof names] ?? row.type;
   return `${name} · ${row.kind === 'interval' ? row.placement : 'automatic placement'}`;
@@ -117,6 +138,8 @@ function recoveryRow(row: EventMarkingRow, current: readonly EventMarkingRow[]):
 }
 function inputFor(row: EventMarkingRow, accepted?: EventMarking): EventMarkingInput {
   if (row.kind === 'interval') return { kind: 'interval', value: row.value, placement: row.placement as 'above' | 'below' };
+  if (row.kind === 'lyric') return { kind: 'lyric', text: row.text, verse: Number(row.verse), syllabic: row.syllabic as LyricSyllabic };
+  if (row.kind === 'fingering') return { kind: 'fingering', text: row.text, placement: row.placement as 'above' | 'below' };
   if (row.kind === 'ornament') return { kind: 'ornament', type: row.type as OrnamentType,
     placement: accepted?.kind === 'ornament' ? accepted.placement : row.placement as 'above' | 'below' };
   return { kind: 'articulation', type: row.type as ArticulationType,
@@ -173,7 +196,7 @@ export class EventMarkingsEditor {
       const control = element?.closest<HTMLInputElement | HTMLSelectElement>('[data-marking-field]');
       const row = control?.closest<HTMLElement>('[data-marking-row]');
       const field = control?.dataset.markingField as EventMarkingField | undefined;
-      if (!row || !control || !field || !['type', 'value', 'placement'].includes(field)) return;
+      if (!row || !control || !field || !['type', 'value', 'placement', 'text', 'verse', 'syllabic'].includes(field)) return;
       // Record intent against the displayed owner and baseline before reading
       // new source. Otherwise a pristine form can silently rebind this input.
       const value = control.value;
@@ -202,7 +225,7 @@ export class EventMarkingsEditor {
       this.patchRows(rows);
       this.focusNearRow(index);
     }), { signal: this.abort.signal });
-    for (const kind of ['articulation', 'ornament', 'interval'] as const) this.listen(`add-event-${kind}`, () => this.add(kind));
+    for (const kind of ['articulation', 'ornament', 'interval', 'lyric', 'fingering'] as const) this.listen(`add-event-${kind}`, () => this.add(kind));
     this.listen('apply-event-markings', () => this.apply());
     this.listen('discard-event-markings', () => this.discard());
     this.listen('return-event-markings', () => this.returnToDraft());
@@ -363,16 +386,25 @@ export class EventMarkingsEditor {
     this.intervalScope = requested; this.message = ''; this.error = false;
     this.render(); this.notify();
   }
-  private add(kind: 'articulation' | 'ornament' | 'interval'): void {
+  private add(kind: EventMarking['kind']): void {
     const view = this.requireDisplayed();
     const event = this.displayed!.event!;
-    if (!supports(kind, event)) throw new Error(kind === 'interval' ? 'Harmony intervals attach only to 3 roads main notes.' : 'Ornaments attach only to single notes or 3 roads main notes.');
-    const nextType = kind === 'interval' ? '' : unusedTypes(kind, event, view.values!.rows)[0];
+    if (!supports(kind, event)) throw new Error(kind === 'interval' ? 'Harmony intervals attach only to 3 roads main notes.'
+      : kind === 'lyric' ? 'Lyrics attach only to sounding notes, chords, rhythm notes, road events, or rhythmic slashes.'
+        : kind === 'fingering' ? 'Fingerings attach only to notes, chords, rhythm notes, or road events.'
+          : 'Ornaments attach only to single notes or 3 roads main notes.');
+    const nextType = kind === 'articulation' || kind === 'ornament' ? unusedTypes(kind, event, view.values!.rows)[0] : '';
     if (nextType === undefined) throw new Error(`Every supported ${kind} type is already in this draft. Edit or remove an existing row.`);
+    const usedVerses = new Set(view.values!.rows.filter(r => r.kind === 'lyric').map(r => Number(r.verse)));
+    let nextVerse = 1;
+    while (usedVerses.has(nextVerse) && nextVerse < 9) nextVerse++;
     // Authored source IDs cannot contain whitespace; pending rows cannot alias them.
-    const row: EventMarkingRow = { key: `new marking:${this.instance}:${++this.sequence}`, kind,
+    const row: EventMarkingRow = {
+      key: `new marking:${this.instance}:${++this.sequence}`, kind,
       type: nextType,
-      value: '', placement: kind === 'articulation' ? 'auto' : 'above' };
+      value: '', text: '', verse: String(nextVerse), syllabic: 'single',
+      placement: kind === 'articulation' ? 'auto' : kind === 'lyric' ? 'below' : 'above',
+    };
     this.patchRows([...view.values!.rows, row]);
     const control = [...this.rowViews.get(row.key)!.controls.values()].find(control => !control.disabled);
     if (control) this.focusInPane(control); else this.focusStatus();
@@ -479,10 +511,12 @@ export class EventMarkingsEditor {
     element.dataset.markingRow = row.key; element.dataset.markingKind = row.kind;
     if (row.markingId) element.dataset.markingId = row.markingId;
     const legend = this.doc.createElement('legend'); legend.textContent = kindNames[row.kind]; element.append(legend);
-    const grid = this.doc.createElement('div'); grid.className = row.kind === 'interval' ? 'field-grid two-fields' : 'field-grid'; element.append(grid);
-    if (row.kind !== 'interval') grid.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    const grid = this.doc.createElement('div');
+    grid.className = row.kind === 'interval' || row.kind === 'fingering' ? 'field-grid two-fields' : 'field-grid';
+    element.append(grid);
+    if (row.kind === 'articulation' || row.kind === 'ornament') grid.style.gridTemplateColumns = 'minmax(0, 1fr)';
     const controls = new Map<EventMarkingField, HTMLInputElement | HTMLSelectElement>();
-    const field = (key: EventMarkingField, title: string, choices?: readonly NativeOption[]) => {
+    const field = (key: EventMarkingField, title: string, choices?: readonly NativeOption[], inputOpts?: { type?: string; placeholder?: string; min?: string; max?: string }) => {
       const label = this.doc.createElement('label'); label.className = 'field'; label.append(this.doc.createTextNode(title));
       const control = this.doc.createElement(choices ? 'select' : 'input') as HTMLInputElement | HTMLSelectElement;
       control.id = `event-marking-${this.instance}-${++this.sequence}-${key}`; control.name = control.id;
@@ -491,7 +525,14 @@ export class EventMarkingsEditor {
       if (choices) {
         const button = this.doc.createElement('button'); button.type = 'button'; button.append(this.doc.createElement('selectedcontent')); control.append(button);
         renderNativeOptions(control as HTMLSelectElement, choices, row[key]);
-      } else { const input = control as HTMLInputElement; input.type = 'text'; input.placeholder = '5, b3, #11'; input.autocomplete = 'off'; input.spellcheck = false; }
+      } else {
+        const input = control as HTMLInputElement;
+        input.type = inputOpts?.type ?? 'text';
+        input.placeholder = inputOpts?.placeholder ?? '5, b3, #11';
+        if (inputOpts?.min) input.min = inputOpts.min;
+        if (inputOpts?.max) input.max = inputOpts.max;
+        input.autocomplete = 'off'; input.spellcheck = false;
+      }
       label.append(control); grid.append(label); controls.set(key, control);
     };
     if (row.kind === 'interval') {
@@ -499,6 +540,18 @@ export class EventMarkingsEditor {
       field('placement', 'Harmony direction', [
         { value: 'above', label: 'Above main pitch', icon: phArrowUp },
         { value: 'below', label: 'Below main pitch', icon: phArrowDown },
+      ]);
+    } else if (row.kind === 'lyric') {
+      field('text', 'Lyric text', undefined, { placeholder: 'Syllable or solfege' });
+      field('verse', 'Verse', undefined, { type: 'number', placeholder: '1', min: '1', max: '9' });
+      field('syllabic', 'Syllabic', LYRIC_SYLLABICS.map(value => ({
+        value, label: value === 'single' ? 'Single word' : value === 'begin' ? 'Begin (hyphen after)' : value === 'middle' ? 'Middle (hyphen after)' : 'End',
+      })));
+    } else if (row.kind === 'fingering') {
+      field('text', 'Fingering', undefined, { placeholder: '0, 1-3, 2…' });
+      field('placement', 'Placement', [
+        { value: 'above', label: 'Above staff', icon: phArrowUp },
+        { value: 'below', label: 'Below staff', icon: phArrowDown },
       ]);
     } else field('type', `${kindNames[row.kind]} type`, row.kind === 'articulation'
       ? ARTICULATION_TYPES.map(type => ({ value: type, label: names[type], icon: articulationIcon(type) }))
@@ -622,12 +675,15 @@ export class EventMarkingsEditor {
       mounted.remove.setAttribute('aria-label', `${recovery ? 'Discard row change for' : 'Remove'} ${rowDescription(row)}${row.markingId ? ` (${row.markingId})` : ''}`);
     });
     this.el('event-markings-empty').hidden = rows.length > 0;
-    for (const kind of ['articulation', 'ornament', 'interval'] as const) {
+    for (const kind of ['articulation', 'ornament', 'interval', 'lyric', 'fingering'] as const) {
       const button = this.el<HTMLButtonElement>(`add-event-${kind}`);
-      const exhausted = !!place && kind !== 'interval' && !unusedTypes(kind, place.event, rows).length;
+      const exhausted = !!place && (kind === 'articulation' || kind === 'ornament') && !unusedTypes(kind, place.event, rows).length;
       setControlDisabled(button, blocked || !place || !supports(kind, place.event) || exhausted);
       button.title = button.disabled ? view.blockedReason ?? (exhausted ? `Every supported ${kind} type is already in this draft.`
-        : kind === 'interval' ? 'Harmony intervals require a 3 roads main note.' : 'Ornaments require a single note or 3 roads main note.') : '';
+        : kind === 'interval' ? 'Harmony intervals require a 3 roads main note.'
+          : kind === 'lyric' ? 'Lyrics require a sounding event.'
+            : kind === 'fingering' ? 'Fingerings require a note, chord, rhythm note, or road event.'
+              : 'Ornaments require a single note or 3 roads main note.') : '';
     }
     this.el('event-markings-availability').textContent = !place ? '' : fermataOnly(place.event) ? 'Rests and open slashes accept fermatas only.'
       : place.event.kind === 'road' ? 'Articulations, ornaments, and harmony intervals attach to this main note.'

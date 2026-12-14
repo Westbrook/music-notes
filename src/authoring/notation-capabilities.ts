@@ -40,9 +40,12 @@ export const AUTHORING_ROUTES = {
   ornament: { path: 'Write notes → Attack; Tools → Edit → Attached marks → Add ornament', controls: ['entry-attack', 'add-event-ornament', 'event-markings-rows', 'apply-event-markings'] },
   interval: { path: 'Tools → Edit → Attached marks → Add harmony interval', controls: ['add-event-interval', 'event-markings-rows', 'apply-event-markings'] },
   intervalChain: { path: 'Tools → Edit → Attached marks → Apply interval edits to the complete tie chain', controls: ['event-markings-tie-scope', 'event-markings-tie-help', 'apply-event-markings'] },
+  lyric: { path: 'Tools → Edit → Attached marks → Add lyric', controls: ['add-event-lyric', 'event-markings-rows', 'apply-event-markings'] },
+  fingering: { path: 'Tools → Edit → Attached marks → Add fingering', controls: ['add-event-fingering', 'event-markings-rows', 'apply-event-markings'] },
   ties: { path: 'Tools → Rhythm → Tie selected notes or Remove ties', controls: ['range-start', 'range-end', 'tie-events', 'clear-ties'] },
+  slurs: { path: 'Tools → Rhythm → Slur selected notes or Remove slurs', controls: ['range-start', 'range-end', 'slur-events', 'clear-slurs'] },
   tuplet: { path: 'Tools → Rhythm → Tuplet group', controls: ['tuplet-actual', 'tuplet-normal', 'tuplet-bracket', 'tuplet-ratio', 'wrap-tuplet'] },
-  staff: { path: 'Document → Score setup → Staves', controls: ['score-setup-trigger', 'staff-label', 'staff-notation', 'staff-clef', 'staff-key', 'add-staff'] },
+  staff: { path: 'Document → Score setup → Staves', controls: ['score-setup-trigger', 'staff-label', 'staff-instrument', 'staff-transpose', 'staff-notation', 'staff-clef', 'staff-key', 'add-staff'] },
   measure: { path: 'Tools → Measure → Measure settings', controls: ['measure-meter', 'measure-groups', 'measure-clef', 'measure-key', 'apply-measure'] },
   voice: { path: 'Tools → Measure → Add voice; Location & actions → Voice', controls: ['add-voice', 'event-voice'] },
   barline: { path: 'Tools → Measure → Ending barline and Start repeat', controls: ['measure-end-bar', 'measure-repeat-start'] },
@@ -111,8 +114,8 @@ export const MARKING_CAPABILITIES = {
   articulation: { label: 'Articulation', events: ['note', 'chord', 'rest', 'slash', 'rhythm', 'road'], routes: ['attached', 'articulation'], limitation: 'Attached to the complete event, not a separate chord tone. Rests and open slashes allow fermata only. Placement is automatic opposite the drawn stem, or above without a stem.' },
   ornament: { label: 'Ornament', events: ['note', 'road'], routes: ['attached', 'ornament'], limitation: 'A printed instruction on one main pitch, not written auxiliary notes, realized playback or a chord-tone selector. Placement is automatic opposite the drawn stem, or above without a stem.' },
   interval: { label: 'Harmony interval', events: ['road'], routes: ['attached', 'interval', 'intervalChain'], limitation: 'Figures 1–13 with optional flat/sharp, excluding lowered unison, on road main notes. Above/below is musical direction. Explicit complete-tie scope applies interval edits across connected segments, preserving each segment’s articulations and ornaments; nothing is inherited automatically.' },
-  lyric: { label: 'Lyric', events: ['note', 'chord', 'rhythm', 'road', 'slash'], routes: ['source'], limitation: 'Verse-indexed lyric or solfege syllables aligned below sounding events; edited in Source.' },
-  fingering: { label: 'Fingering', events: ['note', 'chord', 'rhythm', 'road'], routes: ['source'], limitation: 'Valve, slide, or fingering labels above or below an event; edited in Source.' },
+  lyric: { label: 'Lyric', events: ['note', 'chord', 'rhythm', 'road', 'slash'], routes: ['attached', 'lyric'], limitation: 'Verse-indexed lyric or solfege syllables aligned below sounding events; rests and open slashes cannot carry lyrics.' },
+  fingering: { label: 'Fingering', events: ['note', 'chord', 'rhythm', 'road'], routes: ['attached', 'fingering'], limitation: 'Valve, slide, or fingering labels above or below an event; rests and slashes cannot carry fingerings.' },
 } as const satisfies Readonly<Record<EventMarking['kind'], MarkingCapability>>;
 
 const attackArticulation = { routes: ['attached', 'articulation'], limitation: 'Requires a prescribed attack/release; unavailable on rests and open slashes.' } as const;
@@ -242,7 +245,7 @@ const writtenRhythm = {
   duration: { route: 'selected' }, dots: { route: 'selected' },
   dotted: source('Legacy one-dot boolean; visual controls edit the supported dot count rather than selecting this spelling.'),
   beam: { route: 'engraving' }, stem: { route: 'engraving' }, tie: { route: 'ties' },
-  slur: source('Phrase/articulation slur policy (start, continue, end); edited in Source.'),
+  slur: { route: 'slurs' },
   triplet: source('Legacy flat triplet syntax. Tools → Rhythm authors explicit tuplet groups instead of this alias.'),
 } satisfies Record<string, AttributeCapability>;
 const positionedText = {
@@ -260,8 +263,8 @@ export const NOTATION_ELEMENT_CAPABILITIES = {
     attributes: { label: source('Source score label is independent of document title metadata.'), bracket: source('Choose the source brace/bracket/none; templates provide initial brackets but there is no bracket form.'), ...inheritedContext, ...rawLayout },
   },
   'music-staff': {
-    description: 'Pitched, rhythm or road staff with explicit notation, instrument, and initial context.', route: 'staff',
-    attributes: { label: { route: 'staff' }, notation: { route: 'staff' }, instrument: { route: 'staff' }, transpose: source('Semitone offset from written pitch to sounding concert pitch (e.g. -2 for Bb trumpet); edited in Source.'), ...inheritedContext, clef: { route: 'staff' }, key: { route: 'staff' }, ...rawLayout },
+    description: 'Pitched, rhythm or road staff with explicit notation, instrument, transposition, and initial context.', route: 'staff',
+    attributes: { label: { route: 'staff' }, notation: { route: 'staff' }, instrument: { route: 'staff' }, transpose: { route: 'staff' }, ...inheritedContext, clef: { route: 'staff' }, key: { route: 'staff' }, ...rawLayout },
   },
   'music-measure': {
     description: 'Aligned bar with local context and publication/completion choices.', route: 'measure',
@@ -286,8 +289,8 @@ export const NOTATION_ELEMENT_CAPABILITIES = {
   'music-articulation': { description: 'Event-owned articulation with its own source identity.', route: 'articulation', attributes: { type: { route: 'articulation' }, placement: source('Legacy values are preserved. Automatic placement puts articulations opposite the drawn stem, or above without a stem; this attribute is not an engraving override.') } },
   'music-ornament': { description: 'Event-owned ornament instruction, not auxiliary written notes.', route: 'ornament', attributes: { type: { route: 'ornament' }, placement: source('Legacy values are preserved. Automatic placement puts ornaments opposite the drawn stem, or above without a stem; this attribute is not an engraving override.') } },
   'music-interval': { description: 'Harmony interval attached to a road main note, distinct from a chord symbol; complete-tie scope is an explicit editing operation.', route: 'interval', attributes: { value: { route: 'interval', note: 'Choose complete-tie scope to apply interval changes across connected tied road notes without changing each segment’s other marks.' }, placement: { route: 'interval', note: 'Above/below is musical direction, not a cosmetic placement setting; complete-tie scope also applies this direction change.' } } },
-  'music-lyric': { description: 'Event-attached lyric syllable or solfege label aligned in verse lanes below the staff.', route: 'source', attributes: { text: source('Lyric syllable text; may also be authored as element text content in Source.'), verse: source('Positive integer verse lane (defaults to 1); edited in Source.'), syllabic: source('Syllable position (single, begin, middle, end); edited in Source.') } },
-  'music-fingering': { description: 'Event-attached valve combination, slide position, or fingering label.', route: 'source', attributes: { text: source('Fingering text; may also be authored as element text content in Source.'), placement: source('Display side above or below the staff (defaults to above); edited in Source.') } },
+  'music-lyric': { description: 'Event-attached lyric syllable or solfege label aligned in verse lanes below the staff.', route: 'lyric', attributes: { text: { route: 'lyric' }, verse: { route: 'lyric' }, syllabic: { route: 'lyric' } } },
+  'music-fingering': { description: 'Event-attached valve combination, slide position, or fingering label.', route: 'fingering', attributes: { text: { route: 'fingering' }, placement: { route: 'fingering' } } },
   'music-meter': { description: 'Alternate child-element meter syntax; Measure exposes the musical signature and groups.', route: 'measure', attributes: { top: { route: 'measure' }, bottom: { route: 'measure' }, groups: { route: 'measure' } } },
   'music-tempo': { description: 'Fixed-position tempo text and optional metronome value.', route: 'tempo', attributes: { marking: { route: 'annotation' }, bpm: { route: 'tempo' }, beat: { route: 'tempo' }, dots: { route: 'tempo' }, dotted: source('Legacy tempo-dot alias; the tempo form edits the dot count.'), ...positionedText } },
   'music-dynamics': { description: 'Fixed-position dynamic text with explicit instruction recipients.', route: 'annotation', attributes: { level: { route: 'annotation' }, ...positionedText } },

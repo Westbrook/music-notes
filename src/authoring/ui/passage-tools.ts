@@ -29,6 +29,10 @@ export function passageTools(): TemplateResult {
         <en-button id="tie-events" variant="secondary">${buttonContent(phLink, 'Tie selected notes')}</en-button>
         <en-button id="clear-ties" variant="secondary">${buttonContent(phLinkBreak, html`<span id="clear-ties-label" data-control-label>Clear connected ties</span>`)}</en-button>
       </div>
+      <div class="button-row">
+        <en-button id="slur-events" variant="secondary">${buttonContent(phLink, 'Slur selected notes')}</en-button>
+        <en-button id="clear-slurs" variant="secondary">${buttonContent(phLinkBreak, html`<span id="clear-slurs-label" data-control-label>Remove slurs</span>`)}</en-button>
+      </div>
       <section id="tuplet-inspector" class="subsection tuplet-section" aria-label="Tuplets">
         <div class="panel-heading">
           <h2>Tuplets</h2>

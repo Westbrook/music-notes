@@ -1,4 +1,4 @@
-import type { ArticulationType, Clef, Diagnostic, Duration, InstrumentId, MarkingPlacement, OrnamentType, PitchAlteration, PitchDirection, Score, StaffNotation } from '../model/types.js';
+import type { ArticulationType, Clef, Diagnostic, Duration, InstrumentId, LyricSyllabic, MarkingPlacement, OrnamentType, PitchAlteration, PitchDirection, Score, StaffNotation } from '../model/types.js';
 
 export type ViewMode = 'write' | 'read' | 'listen' | 'pages';
 export type PaperSize = 'letter' | 'a4';
@@ -88,13 +88,15 @@ export interface AnnotationInput {
   dots?: number;
 }
 
-/** Raw interval text belongs to a marking draft, never to the scalar event form. */
+/** Raw interval/lyric/fingering text belongs to a marking draft, never to the scalar event form. */
 export type EventMarkingInput =
   | { kind: 'articulation'; type: ArticulationType; placement: MarkingPlacement | 'auto' }
   | { kind: 'ornament'; type: OrnamentType; placement: MarkingPlacement }
-  | { kind: 'interval'; value: string; placement: MarkingPlacement };
+  | { kind: 'interval'; value: string; placement: MarkingPlacement }
+  | { kind: 'lyric'; text: string; verse: number; syllabic: LyricSyllabic }
+  | { kind: 'fingering'; text: string; placement: MarkingPlacement };
 
-export type EventMarkingField = 'type' | 'value' | 'placement';
+export type EventMarkingField = 'type' | 'value' | 'placement' | 'text' | 'verse' | 'syllabic';
 export type EventMarkingEdit =
   | { type: 'add'; value: EventMarkingInput }
   | { type: 'update'; markingId: string; value: EventMarkingInput; fields?: readonly EventMarkingField[] }
@@ -137,8 +139,8 @@ export type AuthorCommand =
   | { type: 'duplicate-measures'; measureIds: string[] }
   | { type: 'move-measure'; measureId: string; direction: -1 | 1 }
   | { type: 'remove-measure'; measureId: string }
-  | { type: 'add-staff'; label: string; clef: Clef; key?: string; notation?: StaffNotation; instrument?: InstrumentId | '' }
-  | { type: 'set-staff'; staffId: string; label: string; clef: Clef; key: string; notation?: StaffNotation; instrument?: InstrumentId | '' }
+  | { type: 'add-staff'; label: string; clef: Clef; key?: string; notation?: StaffNotation; instrument?: InstrumentId | ''; transpose?: number }
+  | { type: 'set-staff'; staffId: string; label: string; clef: Clef; key: string; notation?: StaffNotation; instrument?: InstrumentId | ''; transpose?: number }
   | { type: 'add-voice'; measureId: string }
   | { type: 'set-measure'; measureId: string; values: MeasureInput }
   | { type: 'add-annotation'; measureId: string; value: AnnotationInput }
@@ -149,6 +151,8 @@ export type AuthorCommand =
   | { type: 'unwrap-tuplet'; tupletId: string }
   | { type: 'tie-events'; eventIds: string[] }
   | { type: 'clear-ties'; eventIds: string[] }
+  | { type: 'slur-events'; eventIds: string[] }
+  | { type: 'clear-slurs'; eventIds: string[] }
   | { type: 'convert-events'; eventIds: string[]; kind: 'note' | 'rest' | 'slash' | 'rhythm' | 'road'; rhythmic: boolean; pitch: string; pitchPlacement?: 'staff-middle'; pitchDirection?: PitchDirection }
   | { type: 'rebeam-events'; eventIds: readonly string[]; mode: 'auto' | 'none' | 'groups'; groups?: readonly number[] }
   | { type: 'restructure-events'; eventIds: readonly string[]; segments: readonly { readonly duration: Duration; readonly dots: number }[] };

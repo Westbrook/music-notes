@@ -126,7 +126,7 @@ const fields: Record<InspectorFormName, readonly Field[]> = {
     { key: 'repeatStart', id: 'measure-repeat-start' },
   ],
   staff: [
-    { key: 'label', id: 'staff-label' }, { key: 'instrument', id: 'staff-instrument' },
+    { key: 'label', id: 'staff-label' }, { key: 'instrument', id: 'staff-instrument' }, { key: 'transpose', id: 'staff-transpose' },
     { key: 'clef', id: 'staff-clef' }, { key: 'key', id: 'staff-key' }, { key: 'notation', id: 'staff-notation' },
   ],
   part: [
@@ -255,7 +255,7 @@ function readTarget(form: InspectorFormName, id: string, frame: Frame): Target |
     const staff = score.staves.find(item => item.id === id);
     if (!staff) return null;
     const notation = staff.notation ?? 'pitched';
-    return target(frame, id, staff.label || 'Staff', { label: staff.label, instrument: staff.instrument ?? '', clef: staff.clef, key: staff.key, notation },
+    return target(frame, id, staff.label || 'Staff', { label: staff.label, instrument: staff.instrument ?? '', transpose: String(staff.transpose ?? 0), clef: staff.clef, key: staff.key, notation },
       { staffId: id, sourceId: id }, {
         clef: notation, key: notation,
         notation: staff.measures.flatMap(measure => measure.voices.flatMap(voice => voice.events.map(event => ({ id: event.id, kind: event.kind })))),

@@ -1384,6 +1384,9 @@ export class AuthorWorkspace {
     setControlDisabled(this.el<HTMLButtonElement>('tie-events'), blocked || !!tieReason);
     setControlDisabled(this.el<HTMLButtonElement>('clear-ties'), blocked || !chosen.some(event => event.tie !== 'none'));
     setControlLabel(this.el('clear-ties'), 'Clear connected ties');
+    const slurable = chosen.length >= 2 && contiguous && chosen.every(event => event.kind === 'note' || event.kind === 'chord' || event.kind === 'road');
+    setControlDisabled(this.el<HTMLButtonElement>('slur-events'), blocked || !slurable);
+    setControlDisabled(this.el<HTMLButtonElement>('clear-slurs'), blocked || !chosen.some(event => event.slur && event.slur !== 'none'));
     const oneBar = ids.length > 0 && ids.every(id => this.location(id).measure.id === place.measure.id);
     const wrap = this.el<HTMLButtonElement>('wrap-tuplet');
     setControlDisabled(wrap, wrap.disabled || blocked || !contiguous || !oneBar || chosen.some(event => event.measureRest));
@@ -1394,7 +1397,7 @@ export class AuthorWorkspace {
   }
   private syncStaffNotation(): void {
     const pitchless = this.value('staff-notation') !== 'pitched';
-    for (const id of ['staff-clef', 'staff-key']) {
+    for (const id of ['staff-clef', 'staff-key', 'staff-transpose']) {
       this.el<Control>(id).disabled ||= pitchless;
       this.el(id).closest('label')!.hidden = pitchless;
     }
@@ -1862,7 +1865,9 @@ export class AuthorWorkspace {
     this.on('apply-staff', 'click', () => this.applyInspector('staff', draft => {
       const notation = this.value('staff-notation') as StaffNotation;
       const instrument = this.value('staff-instrument') as InstrumentId | '';
-      this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation, instrument });
+      const rawTranspose = this.value('staff-transpose').trim();
+      const transpose = notation === 'pitched' && rawTranspose ? Number(rawTranspose) : 0;
+      this.execute({ type: 'set-staff', staffId: draft.targetId, label: this.value('staff-label').trim(), clef: this.value('staff-clef') as Clef, key: this.value('staff-key').trim(), notation, instrument, transpose });
       if (this.entryMode && this.cursor.staffId === draft.targetId && !entryKinds[notation].includes(this.value('event-kind'))) {
         this.setValue('event-kind', defaultEntryKind[notation]);
         this.check('event-rhythmic', false);
@@ -1873,8 +1878,10 @@ export class AuthorWorkspace {
     this.on('add-staff', 'click', () => this.applyInspector('staff', () => {
       const notation = this.value('staff-notation') as StaffNotation;
       const instrument = this.value('staff-instrument') as InstrumentId | '';
+      const rawTranspose = this.value('staff-transpose').trim();
+      const transpose = notation === 'pitched' && rawTranspose ? Number(rawTranspose) : 0;
       this.execute({ type: 'add-staff', label: this.value('staff-label').trim() || 'New staff',
-        clef: this.value('staff-clef') as Clef, notation, instrument,
+        clef: this.value('staff-clef') as Clef, notation, instrument, transpose,
         ...(notation === 'pitched' ? { key: this.value('staff-key').trim() } : {}) });
     }, true));
     for (const id of ['range-start', 'range-end']) this.on(id, 'change', () => {
@@ -1891,6 +1898,8 @@ export class AuthorWorkspace {
       this.syncRangeFields(); this.syncPanels(false); this.drawSelection(); this.invalidateOffers();
     });
     this.on('tie-events', 'click', () => this.execute({ type: 'tie-events', eventIds: this.selectedEvents() }));
+    this.on('slur-events', 'click', () => this.execute({ type: 'slur-events', eventIds: this.selectedEvents() }));
+    this.on('clear-slurs', 'click', () => this.execute({ type: 'clear-slurs', eventIds: this.selectedEvents() }));
     this.on('clear-ties', 'click', async () => {
       const ids = this.selectedEvents();
       const command: AuthorCommand = { type: 'clear-ties', eventIds: ids };

@@ -263,4 +263,70 @@ describe('Issues #9-#13 consumer features', () => {
       surface.remove();
     });
   });
+
+  describe('Author workspace support for transpose, slurs, breath, lyrics, and fingerings', () => {
+    it('supports staff transpose, slur-events/clear-slurs, and lyric/fingering markings through EditorSession with single-step Undo', async () => {
+      const { createProject } = await import('../src/authoring/project.js');
+      const { EditorSession } = await import('../src/authoring/editor.js');
+      const session = new EditorSession(createProject(`
+        <music-system id="sys">
+          <music-staff id="s1" label="Trumpet" instrument="trumpet" clef="treble" meter="4/4">
+            <music-measure id="m1">
+              <music-note id="n1" pitch="C4" duration="quarter"></music-note>
+              <music-note id="n2" pitch="D4" duration="quarter"></music-note>
+              <music-note id="n3" pitch="E4" duration="half"></music-note>
+            </music-measure>
+          </music-staff>
+        </music-system>
+      `));
+
+      // 1. Staff transposition via set-staff and add-staff
+      session.execute({ type: 'set-staff', staffId: 's1', label: 'B♭ Trumpet', clef: 'treble', key: 'C', notation: 'pitched', instrument: 'trumpet', transpose: -2 });
+      expect(session.score.staves[0].transpose).toBe(-2);
+      session.execute({ type: 'add-staff', label: 'Tenor Sax', clef: 'treble', key: 'C', notation: 'pitched', instrument: 'tenor-sax', transpose: -14 });
+      expect(session.score.staves[1].transpose).toBe(-14);
+      session.undo();
+      expect(session.score.staves).toHaveLength(1);
+
+      // 2. Phrase slurs via slur-events and clear-slurs
+      session.execute({ type: 'slur-events', eventIds: ['n1', 'n2', 'n3'] });
+      expect(session.score.staves[0].measures[0].voices[0].events.map(e => e.slur)).toEqual(['start', 'continue', 'end']);
+      session.execute({ type: 'clear-slurs', eventIds: ['n2'] });
+      expect(session.score.staves[0].measures[0].voices[0].events.map(e => e.slur)).toEqual([undefined, undefined, undefined]);
+      session.undo();
+      expect(session.score.staves[0].measures[0].voices[0].events.map(e => e.slur)).toEqual(['start', 'continue', 'end']);
+
+      // 3. Breath articulation, lyric, and fingering via edit-event-markings
+      session.execute({
+        type: 'edit-event-markings',
+        eventId: 'n1',
+        edits: [
+          { type: 'add', value: { kind: 'articulation', type: 'breath', placement: 'auto' } },
+          { type: 'add', value: { kind: 'lyric', text: 'ド', verse: 1, syllabic: 'begin' } },
+          { type: 'add', value: { kind: 'fingering', text: '1-3', placement: 'below' } },
+        ],
+      });
+      const marks = session.score.staves[0].measures[0].voices[0].events[0].markings ?? [];
+      expect(marks).toHaveLength(3);
+      expect(marks[0]).toMatchObject({ kind: 'articulation', type: 'breath' });
+      expect(marks[1]).toMatchObject({ kind: 'lyric', text: 'ド', verse: 1, syllabic: 'begin' });
+      expect(marks[2]).toMatchObject({ kind: 'fingering', text: '1-3', placement: 'below' });
+
+      // Update lyric & fingering in one transaction
+      session.execute({
+        type: 'edit-event-markings',
+        eventId: 'n1',
+        edits: [
+          { type: 'update', markingId: marks[1].id, value: { kind: 'lyric', text: 'レ', verse: 2, syllabic: 'end' }, fields: ['text', 'verse', 'syllabic'] },
+          { type: 'update', markingId: marks[2].id, value: { kind: 'fingering', text: '0', placement: 'above' }, fields: ['text', 'placement'] },
+        ],
+      });
+      const updated = session.score.staves[0].measures[0].voices[0].events[0].markings ?? [];
+      expect(updated[1]).toMatchObject({ kind: 'lyric', text: 'レ', verse: 2, syllabic: 'end' });
+      expect(updated[2]).toMatchObject({ kind: 'fingering', text: '0', placement: 'above' });
+
+      session.undo();
+      expect(session.score.staves[0].measures[0].voices[0].events[0].markings?.[1]).toMatchObject({ kind: 'lyric', text: 'ド', verse: 1, syllabic: 'begin' });
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { phArrowCounterClockwise, phArrowUUpLeft, phArrowsOutCardinal, phCheck, phMagnifyingGlass, phTrash } from '../../ui/icons/phosphor.js';
+import { phArrowCounterClockwise, phArrowUUpLeft, phArrowsOutCardinal, phCheck, phMagnifyingGlass, phPlus, phSlidersHorizontal, phTrash } from '../../ui/icons/phosphor.js';
 import { bravuraAccidentalSharp, bravuraArticAccentAbove, bravuraNote128thUp, bravuraNote16thUp, bravuraNote32ndUp, bravuraNote64thUp, bravuraNote8thUp, bravuraNoteDoubleWhole, bravuraNoteHalfUp, bravuraNoteQuarterUp, bravuraNoteWhole, bravuraNoteheadBlack, bravuraOrnamentTrill } from '../../ui/icons/bravura.js';
 import { nativeOptionTemplate, nativeSelectDefault } from '../../ui/option-content.js';
 import { html } from 'lit';
@@ -146,6 +146,8 @@ export function eventMarkings(): TemplateResult {
         <en-button id="add-event-articulation" variant="secondary">${buttonContent(bravuraArticAccentAbove, 'Add articulation')}</en-button>
         <en-button id="add-event-ornament" variant="secondary">${buttonContent(bravuraOrnamentTrill, 'Add ornament')}</en-button>
         <en-button id="add-event-interval" variant="secondary">${buttonContent(bravuraNoteheadBlack, 'Add harmony interval')}</en-button>
+        <en-button id="add-event-lyric" variant="secondary">${buttonContent(phPlus, 'Add lyric')}</en-button>
+        <en-button id="add-event-fingering" variant="secondary">${buttonContent(phSlidersHorizontal, 'Add fingering')}</en-button>
       </div>
       <p id="event-markings-availability" class="field-help"></p>
       <p id="event-markings-placement-help" class="field-help">Articulations and ornaments are placed automatically opposite the drawn stem, or above when there is no stem. Harmony direction stays above or below the main pitch.</p>

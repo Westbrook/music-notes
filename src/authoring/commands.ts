@@ -3,7 +3,7 @@ import type { ReadScoreResult } from '../dom/index.js';
 import {
   add, compare, durationTime, formatRational, meterBoundaries, meterTime, multiply,
   parseMeter, parsePitch, pitchPosition, pitchText, middleLinePitch, rational, subtract, validateAlteration, validateClef, validateKey, validatePitchDirection,
-  validateArticulationType, validateOrnamentType, isInstrumentId,
+  validateArticulationType, validateOrnamentType, validateStaffTranspose, isInstrumentId,
 } from '../model/index.js';
 import type { Annotation, Duration, Measure, Meter, MusicEvent, Rational, Staff, Voice } from '../model/types.js';
 import { applyEventPropertyChange } from './batch-properties.js';
@@ -924,6 +924,9 @@ function addStaff(context: EditContext, command: Extract<AuthorCommand, { type: 
     requireCondition(isInstrumentId(command.instrument), `Unsupported staff instrument "${command.instrument}".`);
     staff.setAttribute('instrument', command.instrument);
   }
+  if (command.transpose !== undefined && command.transpose !== 0) {
+    staff.setAttribute('transpose', String(validateStaffTranspose(command.transpose)));
+  }
   if (notation !== 'pitched') staff.setAttribute('notation', notation);
   else {
     staff.setAttribute('clef', command.clef);
@@ -1199,6 +1202,47 @@ function clearTies(context: EditContext, ids: readonly string[]): EditResult {
     node.removeAttribute('tie');
   }
   return { selectionId: ids[0], message: cleared ? `Cleared ties on ${cleared} events, including their connected chains.` : 'The selected events have no ties.' };
+}
+
+function slurEvents(context: EditContext, ids: readonly string[]): EditResult {
+  const selected = context.selected(ids);
+  requireCondition(selected.length >= 2, 'Select at least two consecutive pitched notes, chords, or 3 roads events to slur.');
+  const first = selected[0];
+  requireCondition(selected.every(location => location.staff.id === first.staff.id && location.voiceIndex === first.voiceIndex), 'Slurs must connect events in the same staff and voice.');
+  const timeline = first.staff.measures.flatMap(measure => measure.voices[first.voiceIndex]?.events ?? []);
+  const order = new Map(timeline.map((event, index) => [event.id, index]));
+  selected.sort((a, b) => order.get(a.event.id)! - order.get(b.event.id)!);
+  const start = order.get(selected[0].event.id)!;
+  requireCondition(selected.every((location, index) => order.get(location.event.id) === start + index), 'Slurs connect consecutive events; include every intervening event in this voice.');
+  requireCondition(selected.every(location => location.event.kind === 'note' || location.event.kind === 'chord' || location.event.kind === 'road'),
+    'Slurs attach to pitched notes, chords, or 3 roads events; rests, rhythm notes, and slashes cannot be slurred.');
+  for (let index = selected[0].measureIndex; index <= selected.at(-1)!.measureIndex; index++) {
+    requireCondition(first.staff.measures[index].voices[first.voiceIndex], 'The slurred voice must exist in every intervening measure.');
+  }
+  selected.forEach((location, index) => context.node(location.event.id).setAttribute('slur', index === 0 ? 'start' : index === selected.length - 1 ? 'end' : 'continue'));
+  return { selectionId: selected.at(-1)!.event.id, message: `Slurred ${selected.length} consecutive events in the same voice.` };
+}
+
+function clearSlurs(context: EditContext, ids: readonly string[]): EditResult {
+  const selected = context.selected(ids);
+  const chosen = new Set(ids);
+  for (const location of selected) {
+    const timeline = location.staff.measures.flatMap(measure => measure.voices[location.voiceIndex]?.events ?? []);
+    const idx = timeline.findIndex(event => event.id === location.event.id);
+    if (idx < 0 || !timeline[idx].slur || timeline[idx].slur === 'none') continue;
+    let from = idx;
+    while (from > 0 && (timeline[from].slur === 'continue' || timeline[from].slur === 'end')) from--;
+    let through = idx;
+    while (through < timeline.length - 1 && (timeline[through].slur === 'start' || timeline[through].slur === 'continue')) through++;
+    for (let i = from; i <= through; i++) chosen.add(timeline[i].id);
+  }
+  let cleared = 0;
+  for (const id of chosen) {
+    const node = context.node(id);
+    if (node.hasAttribute('slur')) cleared++;
+    node.removeAttribute('slur');
+  }
+  return { selectionId: ids[0], message: cleared ? `Removed slurs on ${cleared} events.` : 'The selected events have no slurs.' };
 }
 
 function convertEvents(context: EditContext, command: Extract<AuthorCommand, { type: 'convert-events' }>): EditResult {
@@ -1736,6 +1780,13 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
           staff.removeAttribute('instrument');
         }
       }
+      if (command.transpose !== undefined) {
+        if (command.transpose !== 0 && notation === 'pitched') {
+          staff.setAttribute('transpose', String(validateStaffTranspose(command.transpose)));
+        } else {
+          staff.removeAttribute('transpose');
+        }
+      }
       if (notation !== 'pitched') {
         staff.setAttribute('notation', notation);
         // Changing staff notation is explicit. Remove its incompatible pitch
@@ -1743,6 +1794,7 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
         for (const owner of [staff, ...directChildren(staff, 'music-measure')]) {
           owner.removeAttribute('clef'); owner.removeAttribute('key');
         }
+        staff.removeAttribute('transpose');
       } else {
         if (staff.getAttribute('notation') === 'rhythm' || staff.getAttribute('notation') === 'three-roads') staff.removeAttribute('notation');
         staff.setAttribute('clef', command.clef);
@@ -1809,6 +1861,8 @@ export function applyCommand(source: Element, command: AuthorCommand): EditResul
     }
     case 'tie-events': result = tieEvents(context, command.eventIds); break;
     case 'clear-ties': result = clearTies(context, command.eventIds); break;
+    case 'slur-events': result = slurEvents(context, command.eventIds); break;
+    case 'clear-slurs': result = clearSlurs(context, command.eventIds); break;
     case 'convert-events': result = convertEvents(context, command); break;
     case 'rebeam-events': result = rebeamEvents(context, command); break;
     case 'restructure-events': result = restructureEvents(context, command); break;

@@ -1,8 +1,8 @@
-import { harmonyIntervalText, parseHarmonyInterval, validateArticulationType, validateOrnamentType } from '../model/index.js';
+import { harmonyIntervalText, parseHarmonyInterval, validateArticulationType, validateLyricSyllabic, validateLyricVerse, validateOrnamentType } from '../model/index.js';
 import type { EventMarking, IntervalMarking, MarkingPlacement, MusicEvent, Score, TiePolicy } from '../model/types.js';
 import type { EventInput, EventMarkingEdit, EventMarkingField, EventMarkingInput } from './types.js';
 
-const FIELDS = new Set<EventMarkingField>(['type', 'value', 'placement']);
+const FIELDS = new Set<EventMarkingField>(['type', 'value', 'placement', 'text', 'verse', 'syllabic']);
 
 function requireCondition(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -135,18 +135,37 @@ export function inspectRoadTieChain(score: Score, eventId: string): RoadTieChain
   return { eventId, staffId: selected.staff.id, voiceIndex: selected.voiceIndex, tied: members.length > 1, members };
 }
 
-function validatePlacement(kind: EventMarking['kind'], placement: EventMarkingInput['placement']): void {
+function validatePlacement(kind: EventMarking['kind'], placement: string): void {
   requireCondition(placement === 'above' || placement === 'below' || kind === 'articulation' && placement === 'auto',
     kind === 'articulation' ? 'Choose automatic, above, or below placement for the articulation.'
       : kind === 'interval' ? 'Choose above or below for the harmony interval; direction is part of its musical meaning.'
-        : 'Choose above or below placement for the ornament.');
+        : kind === 'fingering' ? 'Choose above or below placement for the fingering.'
+          : 'Choose above or below placement for the ornament.');
 }
 
 function newMarkingAttributes(value: EventMarkingInput): Map<string, string> {
-  requireCondition(value && ['articulation', 'ornament', 'interval'].includes(value.kind),
-    'Choose an articulation, ornament, or harmony interval.');
-  validatePlacement(value.kind, value.placement);
+  requireCondition(value && ['articulation', 'ornament', 'interval', 'lyric', 'fingering'].includes(value.kind),
+    'Choose an articulation, ornament, harmony interval, lyric, or fingering.');
   const attributes = new Map<string, string>();
+  if (value.kind === 'lyric') {
+    const text = typeof value.text === 'string' ? value.text.trim() : '';
+    requireCondition(text.length > 0, 'Enter lyric text before applying.');
+    attributes.set('text', text);
+    const verse = validateLyricVerse(value.verse);
+    if (verse !== 1) attributes.set('verse', String(verse));
+    const syllabic = validateLyricSyllabic(value.syllabic);
+    if (syllabic !== 'single') attributes.set('syllabic', syllabic);
+    return attributes;
+  }
+  if (value.kind === 'fingering') {
+    const text = typeof value.text === 'string' ? value.text.trim() : '';
+    requireCondition(text.length > 0, 'Enter fingering text before applying.');
+    validatePlacement('fingering', value.placement);
+    attributes.set('text', text);
+    attributes.set('placement', value.placement);
+    return attributes;
+  }
+  validatePlacement(value.kind, value.placement);
   if (value.kind === 'articulation') attributes.set('type', validateArticulationType(value.type));
   else if (value.kind === 'ornament') attributes.set('type', validateOrnamentType(value.type));
   else attributes.set('value', harmonyIntervalText(parseHarmonyInterval(value.value)));
@@ -156,17 +175,20 @@ function newMarkingAttributes(value: EventMarkingInput): Map<string, string> {
 
 /** Validate only named fields; unrelated unfinished controls are not consumed. */
 function markingPatch(accepted: EventMarking, value: EventMarkingInput, fields?: readonly EventMarkingField[]): Map<string, string> {
-  const names = fields ?? (accepted.kind === 'interval' ? ['value', 'placement'] : ['type', 'placement']);
+  const names = fields ?? (accepted.kind === 'interval' ? ['value', 'placement']
+    : accepted.kind === 'lyric' ? ['text', 'verse', 'syllabic']
+      : accepted.kind === 'fingering' ? ['text', 'placement']
+        : ['type', 'placement']);
   requireCondition(Array.isArray(names) && names.every(field => FIELDS.has(field as EventMarkingField)),
-    'Choose supported marking fields: type, value, or placement.');
+    'Choose supported marking fields: type, value, text, verse, syllabic, or placement.');
   const selected = new Set(names);
   const attributes = new Map<string, string>();
   if (!selected.size) return attributes;
   requireCondition(value && value.kind === accepted.kind,
     'A marking keeps its own family. Remove it and explicitly add another family instead.');
   if (selected.has('type')) {
-    requireCondition(accepted.kind !== 'interval' && value.kind !== 'interval',
-      'A harmony interval uses a value, not an articulation or ornament type.');
+    requireCondition((accepted.kind === 'articulation' || accepted.kind === 'ornament') && (value.kind === 'articulation' || value.kind === 'ornament'),
+      'Only an articulation or ornament has a marking type.');
     const next = accepted.kind === 'articulation' ? validateArticulationType(value.type) : validateOrnamentType(value.type);
     if (next !== accepted.type) attributes.set('type', next);
   }
@@ -178,7 +200,25 @@ function markingPatch(accepted: EventMarking, value: EventMarkingInput, fields?:
       attributes.set('value', harmonyIntervalText(next));
     }
   }
+  if (selected.has('text')) {
+    requireCondition((accepted.kind === 'lyric' || accepted.kind === 'fingering') && (value.kind === 'lyric' || value.kind === 'fingering'),
+      'Only a lyric or fingering has text.');
+    const next = typeof value.text === 'string' ? value.text.trim() : '';
+    requireCondition(next.length > 0, `Enter ${accepted.kind} text before applying.`);
+    if (next !== accepted.text) attributes.set('text', next);
+  }
+  if (selected.has('verse')) {
+    requireCondition(accepted.kind === 'lyric' && value.kind === 'lyric', 'Only a lyric has a verse number.');
+    const next = validateLyricVerse(value.verse);
+    if (next !== accepted.verse) attributes.set('verse', String(next));
+  }
+  if (selected.has('syllabic')) {
+    requireCondition(accepted.kind === 'lyric' && value.kind === 'lyric', 'Only a lyric has a syllabic role.');
+    const next = validateLyricSyllabic(value.syllabic);
+    if (next !== accepted.syllabic) attributes.set('syllabic', next);
+  }
   if (selected.has('placement')) {
+    requireCondition(accepted.kind !== 'lyric' && value.kind !== 'lyric', 'Lyrics are always aligned below the staff.');
     validatePlacement(accepted.kind, value.placement);
     if (value.placement !== accepted.placement) attributes.set('placement', value.placement);
   }

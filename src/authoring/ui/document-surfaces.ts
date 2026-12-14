@@ -95,6 +95,8 @@ export function scoreSetup(): TemplateResult {
                 ${instrumentOptions}
               </select>
             </label>
+            <label class="field" for="staff-transpose">Transpose (semitones)<input id="staff-transpose" name="staff-transpose" type="number" min="-24" max="24" step="1" value="0" placeholder="0 (e.g. -2 for B♭)">
+            </label>
             <label class="field" for="staff-notation">Notation<select id="staff-notation" name="staff-notation" class="author-select">
                 <button type="button"><selectedcontent></selectedcontent></button>
                 <option value="pitched">Pitched · five lines</option>
