@@ -160,7 +160,9 @@ describe('COVERAGE-VOCABULARY model choices and actual Author controls', () => {
     shell();
     expect(AUTHORING_ROUTES.attached.path).toMatch(/exact.*row/i);
     expect(AUTHORING_ROUTES.attached.controls).toEqual(expect.arrayContaining(['edit-selected-event', 'note-attached-marks', 'event-markings-rows']));
-    for (const capability of Object.values(MARKING_CAPABILITIES)) expect(capability.routes).toContain('attached');
+    for (const capability of Object.values(MARKING_CAPABILITIES)) {
+      expect(capability.routes.some(route => route === 'attached' || route === 'source')).toBe(true);
+    }
     expect(document.getElementById('note-attached-marks')?.closest('#note-editor')).not.toBeNull();
     expect(document.getElementById('event-markings-rows')?.closest('#selection-inspector')).not.toBeNull();
     expect(AUTHORING_ROUTES.attached.controls).not.toContain('annotation-text');
@@ -229,7 +231,9 @@ describe('COVERAGE-VOCABULARY model choices and actual Author controls', () => {
     const editor = new EventMarkingsEditor({ session, context: () => ({ mode: 'write', selectionId: 'main-note', rangeEventIds: ['main-note'] }), select: id => session.select(id) });
     cleanups.push(() => editor.dispose());
     const before = { source: session.project.sourceHtml, revision: session.revision };
-    for (const kind of Object.keys(MARKING_CAPABILITIES)) (document.getElementById(`add-event-${kind}`) as HTMLButtonElement).click();
+    for (const [kind, capability] of Object.entries(MARKING_CAPABILITIES)) {
+      if ((capability.routes as readonly string[]).includes('attached')) (document.getElementById(`add-event-${kind}`) as HTMLButtonElement).click();
+    }
     for (const [kind, types] of [['articulation', ARTICULATION_CAPABILITIES], ['ornament', ORNAMENT_CAPABILITIES]] as const) {
       const element = document.querySelector<HTMLSelectElement>(`[data-marking-kind="${kind}"] [data-marking-field="type"]`);
       expect(element).not.toBeNull();

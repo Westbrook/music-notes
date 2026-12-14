@@ -24,9 +24,11 @@ export function canShareRest(a: MusicEvent, b: MusicEvent): boolean {
     && equals(a.onset, b.onset) && equals(a.time, b.time);
 }
 
-/** Standard symbols always oppose the printed stem; only intervals author a side. */
+/** Standard symbols always oppose the printed stem; intervals and fingerings author a side, lyrics sit below, breaths sit above. */
 export function eventMarkingPlacement(marking: EventMarking, stem: 'up' | 'down' | 'none'): MarkingPlacement {
-  if (marking.kind === 'interval') return marking.placement;
+  if (marking.kind === 'interval' || marking.kind === 'fingering') return marking.placement;
+  if (marking.kind === 'lyric') return 'below';
+  if (marking.kind === 'articulation' && marking.type === 'breath') return 'above';
   // Legacy standard-mark placement remains serializable source data, but it
   // cannot override this rule, including for fermatas, ornaments or polyphony.
   return stem === 'up' ? 'below' : 'above';
@@ -36,7 +38,9 @@ export function eventMarkingPlacement(marking: EventMarking, stem: 'up' | 'down'
 export function eventMarkingOrder(marking: EventMarking): number {
   if (marking.kind === 'interval') return marking.interval.number * 0.02 + marking.interval.alter * 0.001;
   if (marking.kind === 'ornament') return 8;
-  return { staccato: 1, tenuto: 2, staccatissimo: 3, accent: 4, marcato: 5, fermata: 6 }[marking.type];
+  if (marking.kind === 'fingering') return 9;
+  if (marking.kind === 'lyric') return 10 + (marking.verse - 1) * 0.5;
+  return { staccato: 1, tenuto: 2, staccatissimo: 3, accent: 4, marcato: 5, fermata: 6, breath: 7 }[marking.type];
 }
 
 export interface MarkingPlacementRequest {

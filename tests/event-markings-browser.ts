@@ -28,6 +28,7 @@ let dense: Fixture | undefined;
 const articulations = {
   accent: ['\uE4A0', '\uE4A1'], staccato: ['\uE4A2', '\uE4A3'], tenuto: ['\uE4A4', '\uE4A5'],
   staccatissimo: ['\uE4A6', '\uE4A7'], marcato: ['\uE4AC', '\uE4AD'], fermata: ['\uE4C0', '\uE4C1'],
+  breath: ['\uE4CE', '\uE4CE'],
 } as const;
 const ornaments = {
   trill: '\uE566', turn: '\uE567', 'inverted-turn': '\uE568', 'upper-mordent': '\uE56C', 'lower-mordent': '\uE56D',

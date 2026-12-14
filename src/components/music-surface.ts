@@ -1,11 +1,17 @@
 import { render } from 'lit/html.js';
 import { readScore, serializeScore } from '../dom/index.js';
+import { resolveScoreDescriptionMessages } from '../model/describe.js';
+import type { DescribeScoreOptions, DiagnosticFormatter } from '../model/describe.js';
 import type { Diagnostic, Score } from '../model/types.js';
 import type { EngravingOptions, EngravingResult, HitRegion, SystemGeometry } from '../engraving/render.js';
 import { MusicDataElement, reflectAttributes } from './data-element.js';
 import { describeScore } from './score-description.js';
 import { surfaceTemplate } from './surface-template.js';
 import type { SurfaceView } from './surface-template.js';
+
+export interface SurfaceDescriptionOptions extends DescribeScoreOptions {
+  readonly formatDiagnostic?: DiagnosticFormatter;
+}
 
 /** A snapshot of the currently displayed projection; coordinates belong to its SVGs. */
 export interface LayoutGeometry {
@@ -55,13 +61,14 @@ let surfaceSequence = 0;
 const diagnosticsPresentationAttribute = 'data-diagnostics-presentation';
 
 function hasSourceChanges(records: readonly MutationRecord[]): boolean {
-  // This one metadata attribute configures presentation, never musical meaning.
-  return records.some(record => record.type !== 'attributes' || record.attributeName !== diagnosticsPresentationAttribute);
+  // Presentation/locale metadata attributes never change musical meaning.
+  return records.some(record => record.type !== 'attributes'
+    || (record.attributeName !== diagnosticsPresentationAttribute && record.attributeName !== 'lang'));
 }
 
 /** One coordinator owns all descendant music; nested surfaces remain source data. */
 export class MusicSurface extends MusicDataElement {
-  static override observedAttributes = [...MusicDataElement.observedAttributes, diagnosticsPresentationAttribute];
+  static override observedAttributes = [...MusicDataElement.observedAttributes, diagnosticsPresentationAttribute, 'lang'];
   declare label: string;
   declare meter: string;
   declare groups: string;
@@ -75,7 +82,9 @@ export class MusicSurface extends MusicDataElement {
   /** Reflects presentation metadata without changing music or invalidating engraving. */
   declare diagnosticsPresentation: 'all' | 'errors';
 
-  private readonly observer = new MutationObserver(records => { if (hasSourceChanges(records)) this.scheduleRender(); });
+  private readonly observer = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(records => { if (hasSourceChanges(records)) this.scheduleRender(); })
+    : undefined;
   private resizeObserver?: ResizeObserver;
   private revision = 0;
   private scheduled = false;
@@ -94,6 +103,8 @@ export class MusicSurface extends MusicDataElement {
   private layoutGeometry?: LayoutGeometry;
   private printedGeometry?: LayoutGeometry;
   private renderedProjection?: { projection: RenderedProjection; mount: HTMLElement };
+  private eventStates = new Map<string, string>();
+  private descriptionOptionsValue?: SurfaceDescriptionOptions;
   private readonly onNotationChange = () => this.scheduleRender();
   private readonly onViewportScroll = (event: Event) => {
     const scroller = event.composedPath()[0];
@@ -149,6 +160,24 @@ export class MusicSurface extends MusicDataElement {
     this.addEventListener('click', this.onHostSelection);
   }
 
+  private resolvedDescriptionOptions(): SurfaceDescriptionOptions {
+    const locale = this.descriptionOptionsValue?.locale
+      ?? this.getAttribute('lang')
+      ?? this.closest?.('[lang]')?.getAttribute('lang')
+      ?? undefined;
+    return { ...this.descriptionOptionsValue, ...(locale ? { locale } : {}) };
+  }
+
+  private updateDescriptionView(score: Score | undefined = this.currentScore): void {
+    const opts = this.resolvedDescriptionOptions();
+    const messages = resolveScoreDescriptionMessages(opts);
+    this.updateView({
+      messages,
+      formatDiagnostic: opts.formatDiagnostic,
+      ...(score ? { description: describeScore(score, opts), label: score.label || messages.defaultScoreLabel } : {}),
+    });
+  }
+
   private updateView(patch: Partial<SurfaceView> = {}): void {
     this.view = { ...this.view, ...patch };
     // Commit synchronously inside the existing projection lifecycle so its
@@ -161,7 +190,44 @@ export class MusicSurface extends MusicDataElement {
       if (previous !== value) this.updateView({ diagnosticsPresentation: value === 'errors' ? 'errors' : 'all' });
       return;
     }
+    if (name === 'lang') {
+      if (previous !== value && this.isConnected && this.isRoot) this.updateDescriptionView();
+      return;
+    }
     super.attributeChangedCallback(name, previous, value);
+  }
+
+  /** Locale, message overrides, and diagnostic formatter for accessible labels and text transcripts. */
+  get descriptionOptions(): SurfaceDescriptionOptions | undefined { return this.descriptionOptionsValue; }
+  set descriptionOptions(value: SurfaceDescriptionOptions | undefined) {
+    this.descriptionOptionsValue = value;
+    if (this.isConnected && this.isRoot) this.updateDescriptionView();
+  }
+
+  /** Apply non-destructive visual highlight states (e.g. 'active', 'correct', 'sharp', 'flat', 'missed') to rendered event SVG groups without re-engraving or mutating source DOM. */
+  setEventStates(states: ReadonlyMap<string, string> | Record<string, string> | null): void {
+    this.eventStates.clear();
+    if (states instanceof Map) {
+      for (const [id, state] of states) if (state) this.eventStates.set(id, state);
+    } else if (states) {
+      for (const [id, state] of Object.entries(states)) if (state) this.eventStates.set(id, state);
+    }
+    this.applyEventStates();
+  }
+
+  /** Clear all non-destructive per-event highlight states. */
+  clearEventStates(): void {
+    this.setEventStates(null);
+  }
+
+  private applyEventStates(): void {
+    const screen = this.shadowRoot?.querySelector<HTMLElement>('.screen');
+    if (!screen) return;
+    for (const group of screen.querySelectorAll<SVGGElement>('g.vf-music-event[data-source-id]')) {
+      const state = this.eventStates.get(group.dataset.sourceId ?? '');
+      if (state) group.dataset.eventState = state;
+      else delete group.dataset.eventState;
+    }
   }
 
   private screenScaleValue = 1;
@@ -257,7 +323,7 @@ export class MusicSurface extends MusicDataElement {
     this.updateView({ visible: this.isRoot, initialized: this.view.initialized || this.isRoot });
     const surface = this.shadowRoot!.querySelector<HTMLElement>('.surface')!;
     if (!this.isRoot) return;
-    this.observer.observe(this, {
+    this.observer?.observe(this, {
       subtree: true, childList: true, characterData: true, attributes: true,
     });
     this.addEventListener('notation-change', this.onNotationChange);
@@ -287,7 +353,7 @@ export class MusicSurface extends MusicDataElement {
   }
 
   disconnectedCallback(): void {
-    this.observer.disconnect();
+    this.observer?.disconnect();
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     this.width = -1;
@@ -303,7 +369,7 @@ export class MusicSurface extends MusicDataElement {
 
   /** Await source edits. Use refresh() for an immediate ancestor-width change. */
   get renderComplete(): Promise<void> {
-    if (hasSourceChanges(this.observer.takeRecords())) this.scheduleRender();
+    if (hasSourceChanges(this.observer?.takeRecords() ?? [])) this.scheduleRender();
     return this.complete;
   }
 
@@ -317,13 +383,13 @@ export class MusicSurface extends MusicDataElement {
    * A viewport-only resize retains the token when the fixed print view is cached.
    */
   get renderRevision(): number {
-    if (hasSourceChanges(this.observer.takeRecords())) this.scheduleRender();
+    if (hasSourceChanges(this.observer?.takeRecords() ?? [])) this.scheduleRender();
     return this.geometryRevision;
   }
 
   /** Undefined while current geometry is unavailable, invalidated, or erroneous. */
   getLayoutGeometry(): LayoutGeometry | undefined {
-    if (hasSourceChanges(this.observer.takeRecords())) this.scheduleRender();
+    if (hasSourceChanges(this.observer?.takeRecords() ?? [])) this.scheduleRender();
     return this.layoutGeometry;
   }
 
@@ -429,7 +495,7 @@ export class MusicSurface extends MusicDataElement {
       this.sources = result.sources;
       diagnostics = [...result.diagnostics];
       const options = this.options(diagnostics, result.score.id);
-      this.updateView({ description: describeScore(result.score), label: result.score.label || 'Music score' });
+      this.updateDescriptionView(result.score);
       // The displayed print projection has not changed during a viewport-only
       // resize, so its selection coordinates remain valid while screen work waits.
       this.hits = this.hasAttribute('print-preview') && this.printed ? this.printed.hitRegions : [];
@@ -458,6 +524,7 @@ export class MusicSurface extends MusicDataElement {
             svgs[i].style.height = `${sys.height * this.screenScaleValue}px`;
           }
         }
+        this.applyEventStates();
         let printed = this.printed;
         let printedGeometry = this.printedGeometry;
         if (!printed) {
@@ -500,7 +567,7 @@ export class MusicSurface extends MusicDataElement {
             layoutGeometry: this.layoutGeometry, renderRevision: this.geometryRevision } }));
         // A consumer may edit the source from either event handler. That new
         // revision must finish before this batch's completion promise resolves.
-        if (hasSourceChanges(this.observer.takeRecords())) this.scheduleRender();
+        if (hasSourceChanges(this.observer?.takeRecords() ?? [])) this.scheduleRender();
         if (revision === this.revision) this.finishRender();
       }
     }

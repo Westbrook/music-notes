@@ -627,7 +627,7 @@ describe('attached-marking drafts in the actual author shell', () => {
       { type: 'add', value: { kind: 'interval', value: 'b3', placement: 'below' } },
     ] });
     expect(markings(h.editor)).toHaveLength(3);
-    expect(markings(h.editor).map(marking => [marking.kind, marking.placement])).toEqual([
+    expect(markings(h.editor).map(marking => [marking.kind, 'placement' in marking ? marking.placement : 'below'])).toEqual([
       ['articulation', 'auto'], ['ornament', 'above'], ['interval', 'below'],
     ]);
     expect(h.editor.revision).toBe(1);

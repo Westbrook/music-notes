@@ -2,6 +2,7 @@ import {
   add, durationTime, meterTime, multiply, parseDuration, parseMeter,
   parsePitch, rational, validateClef, validateKey, validatePitchDirection, validateScore,
   parseHarmonyInterval, validateArticulationType, validateOrnamentType,
+  validateLyricSyllabic, validateLyricVerse, validateStaffTranspose,
   NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses, INSTRUMENT_IDS,
 } from '../model/index.js';
 import type {
@@ -27,7 +28,7 @@ let identitySequence = 0;
 const MAX_TUPLET_DEPTH = 16;
 const rhythmTags = new Set(['music-note', 'music-chord', 'music-rest', 'music-slash', 'music-rhythm', 'music-road']);
 const annotationTags = new Set(['music-tempo', 'music-dynamics', 'music-direction', 'music-harmony', 'music-rehearsal']);
-const markingTags = new Set(['music-articulation', 'music-ornament', 'music-interval']);
+const markingTags = new Set(['music-articulation', 'music-ornament', 'music-interval', 'music-lyric', 'music-fingering']);
 const zero = rational(0);
 const one = rational(1);
 
@@ -249,22 +250,46 @@ class Reader {
       const tag = tagOf(child);
       if (!markingTags.has(tag)) continue;
       this.attributes(child, measureId);
-      this.leaf(child, measureId);
       const id = this.id(child);
-      if (tag === 'music-articulation') {
-        const type = this.attempt(child, 'invalid-articulation', () => validateArticulationType(child.getAttribute('type') ?? ''), measureId);
-        if (type) markings.push({ id, kind: 'articulation', type,
-          placement: this.choice(child, 'placement', ['auto', 'above', 'below'], 'auto', measureId) });
-      } else if (tag === 'music-ornament') {
-        const type = this.attempt(child, 'invalid-ornament', () => validateOrnamentType(child.getAttribute('type') ?? ''), measureId);
-        if (type) markings.push({ id, kind: 'ornament', type,
-          placement: this.choice(child, 'placement', ['above', 'below'], 'above', measureId) });
+      if (tag === 'music-lyric') {
+        if ([...child.querySelectorAll('*')].some(grand => tagOf(grand).startsWith('music-'))) {
+          this.problem(child, 'nested-notation', 'A lyric marking cannot contain nested music elements.', measureId);
+        }
+        const text = (child.getAttribute('text') ?? child.textContent ?? '').trim();
+        const rawVerse = child.getAttribute('verse');
+        const verse = rawVerse === null ? 1 : this.attempt(child, 'invalid-lyric', () => {
+          if (!/^\d+$/.test(rawVerse.trim())) throw new RangeError('Lyric verse must be an integer from 1 to 8.');
+          return validateLyricVerse(Number(rawVerse.trim()));
+        }, measureId);
+        const rawSyllabic = child.getAttribute('syllabic');
+        const syllabic = rawSyllabic === null ? 'single' : this.attempt(child, 'invalid-lyric', () => validateLyricSyllabic(rawSyllabic.trim().toLowerCase()), measureId);
+        if (!text) this.problem(child, 'invalid-lyric', '<music-lyric> needs text via its text attribute or element text.', measureId);
+        else if (verse !== undefined && syllabic !== undefined) markings.push({ id, kind: 'lyric', text, verse, syllabic });
+      } else if (tag === 'music-fingering') {
+        if ([...child.querySelectorAll('*')].some(grand => tagOf(grand).startsWith('music-'))) {
+          this.problem(child, 'nested-notation', 'A fingering marking cannot contain nested music elements.', measureId);
+        }
+        const text = (child.getAttribute('text') ?? child.textContent ?? '').trim();
+        const placement = this.choice(child, 'placement', ['above', 'below'], 'above', measureId);
+        if (!text) this.problem(child, 'invalid-fingering', '<music-fingering> needs text via its text attribute or element text.', measureId);
+        else markings.push({ id, kind: 'fingering', text, placement });
       } else {
-        const interval = this.attempt(child, 'invalid-harmony-interval', () => parseHarmonyInterval(child.getAttribute('value') ?? ''), measureId);
-        const placement = child.getAttribute('placement');
-        if (placement !== 'above' && placement !== 'below') {
-          this.problem(child, 'invalid-interval-placement', 'An interval harmony needs explicit placement="above" or placement="below". This chooses its musical direction from the main pitch.', measureId);
-        } else if (interval) markings.push({ id, kind: 'interval', interval, placement });
+        this.leaf(child, measureId);
+        if (tag === 'music-articulation') {
+          const type = this.attempt(child, 'invalid-articulation', () => validateArticulationType(child.getAttribute('type') ?? ''), measureId);
+          if (type) markings.push({ id, kind: 'articulation', type,
+            placement: this.choice(child, 'placement', ['auto', 'above', 'below'], 'auto', measureId) });
+        } else if (tag === 'music-ornament') {
+          const type = this.attempt(child, 'invalid-ornament', () => validateOrnamentType(child.getAttribute('type') ?? ''), measureId);
+          if (type) markings.push({ id, kind: 'ornament', type,
+            placement: this.choice(child, 'placement', ['above', 'below'], 'above', measureId) });
+        } else {
+          const interval = this.attempt(child, 'invalid-harmony-interval', () => parseHarmonyInterval(child.getAttribute('value') ?? ''), measureId);
+          const placement = child.getAttribute('placement');
+          if (placement !== 'above' && placement !== 'below') {
+            this.problem(child, 'invalid-interval-placement', 'An interval harmony needs explicit placement="above" or placement="below". This chooses its musical direction from the main pitch.', measureId);
+          } else if (interval) markings.push({ id, kind: 'interval', interval, placement });
+        }
       }
     }
     return markings;
@@ -300,8 +325,9 @@ class Reader {
     const beam = this.choice(element, 'beam', ['auto', 'start', 'continue', 'end', 'none'], measureRest ? 'none' : 'auto', measureId);
     const stem = this.choice(element, 'stem', ['auto', 'up', 'down'], 'auto', measureId);
     const tie = this.choice(element, 'tie', ['none', 'start', 'continue', 'end'], 'none', measureId);
-    if (measureRest && (duration !== 'whole' || dots !== 0 || tuplets.length || (beam !== 'none' && beam !== 'auto') || tie !== 'none')) {
-      this.problem(element, 'invalid-measure-rest', 'A measure rest fills the meter: use music-rest measure without dots, tuplets, beams, ties, or another duration.', measureId);
+    const slur = this.choice(element, 'slur', ['none', 'start', 'continue', 'end'], 'none', measureId);
+    if (measureRest && (duration !== 'whole' || dots !== 0 || tuplets.length || (beam !== 'none' && beam !== 'auto') || tie !== 'none' || slur !== 'none')) {
+      this.problem(element, 'invalid-measure-rest', 'A measure rest fills the meter: use music-rest measure without dots, tuplets, beams, ties, slurs, or another duration.', measureId);
       return;
     }
     const time = this.attempt(element, 'invalid-time', () => measureRest ? meterTime(context.meter) : multiply(durationTime(duration, dots), multiplier), measureId);
@@ -312,6 +338,7 @@ class Reader {
       id: this.id(element), kind, pitches, duration, dots, onset: voice.onset, time,
       tupletIds: tuplets.map(tuplet => tuplet.id), beam, stem, tie, measureRest,
       rhythmic: kind === 'slash' && this.boolean(element, 'rhythmic', measureId),
+      ...(slur !== 'none' ? { slur } : {}),
       ...(pitchDirection !== undefined ? { pitchDirection } : {}),
       ...(markings.length ? { markings } : {}),
     };
@@ -489,11 +516,22 @@ class Reader {
         else this.problem(element, 'invalid-attribute', `Attribute "instrument" must be one of ${INSTRUMENT_IDS.join(', ')}.`, id);
       }
     }
+    let transpose: number | undefined;
+    if (!standaloneMeasure && element.hasAttribute('transpose')) {
+      const raw = (element.getAttribute('transpose') ?? '').trim();
+      if (raw) {
+        transpose = this.attempt(element, 'invalid-transpose', () => {
+          if (!/^[+-]?\d+$/.test(raw)) throw new RangeError('Staff transpose must be an integer number of semitones from -24 to 24.');
+          return validateStaffTranspose(Number(raw));
+        });
+      }
+    }
     return {
       id,
       label: standaloneMeasure ? '' : element.getAttribute('label') ?? '',
       ...(!standaloneMeasure && element.hasAttribute('notation') ? { notation } : {}),
       ...(instrument !== undefined ? { instrument } : {}),
+      ...(transpose !== undefined ? { transpose } : {}),
       clef: initial.clef, key: initial.key, measures,
     };
   }

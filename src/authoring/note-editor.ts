@@ -60,7 +60,10 @@ function selectedMark(state: NoteEditorState): EventMarking | undefined {
 }
 
 function markingName(mark: EventMarking): string {
-  return mark.kind === 'interval' ? `${harmonyIntervalText(mark.interval)} ${mark.placement} interval` : mark.type.replaceAll('-', ' ');
+  return mark.kind === 'interval' ? `${harmonyIntervalText(mark.interval)} ${mark.placement} interval`
+    : mark.kind === 'lyric' ? `lyric ${mark.text}`
+      : mark.kind === 'fingering' ? `fingering ${mark.text}`
+        : mark.type.replaceAll('-', ' ');
 }
 
 function identity(event: MusicEvent): string {

@@ -56,6 +56,23 @@ export function serializeScore(score: Score): string {
   };
 
   const writeMarking = (marking: EventMarking, depth: number): void => {
+    if (marking.kind === 'lyric') {
+      leaf(depth, 'music-lyric', [
+        ['id', claim(marking.id)],
+        ['text', marking.text],
+        ['verse', marking.verse !== 1 ? marking.verse : undefined],
+        ['syllabic', marking.syllabic !== 'single' ? marking.syllabic : undefined],
+      ]);
+      return;
+    }
+    if (marking.kind === 'fingering') {
+      leaf(depth, 'music-fingering', [
+        ['id', claim(marking.id)],
+        ['text', marking.text],
+        ['placement', marking.placement !== 'above' ? marking.placement : undefined],
+      ]);
+      return;
+    }
     leaf(depth, `music-${marking.kind}`, [
       ['id', claim(marking.id)],
       ...(marking.kind === 'interval' ? [['value', harmonyIntervalText(marking.interval)] as Attribute]
@@ -83,6 +100,7 @@ export function serializeScore(score: Score): string {
       ['beam', event.beam !== (event.measureRest ? 'none' : 'auto') ? event.beam : undefined],
       ['stem', event.stem !== 'auto' ? event.stem : undefined],
       ['tie', event.tie !== 'none' ? event.tie : undefined],
+      ['slur', event.slur && event.slur !== 'none' ? event.slur : undefined],
       ['rhythmic', event.rhythmic],
     ];
     if (!event.markings?.length) leaf(depth, `music-${event.kind}`, values);
@@ -147,7 +165,7 @@ export function serializeScore(score: Score): string {
     const pitched = (staff.notation ?? 'pitched') === 'pitched';
     open(1, 'music-staff', [
       ['id', claim(staff.id)], ['label', staff.label || undefined], ['notation', staff.notation],
-      ['instrument', staff.instrument],
+      ['instrument', staff.instrument], ['transpose', staff.transpose],
       ['clef', pitched && staff.clef !== 'treble' ? staff.clef : undefined],
       ['key', pitched && staff.key !== 'C' ? staff.key : undefined],
     ]);

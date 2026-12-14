@@ -15,7 +15,7 @@ const source = `<music-staff id="staff"><music-measure id="bar" incomplete>
 const control = <T extends HTMLElement = HTMLElement>(id: string) => findAuthorControl<T>(document, id)!;
 const group = (id: string) => control<MusicToggleButtonGroup>(id);
 const event = (id: string) => app!.session.score.staves[0].measures[0].voices[0].events.find(event => event.id === id)!;
-const marks = (id: string) => event(id).markings?.map(mark => mark.kind === 'interval' ? 'interval' : mark.type) ?? [];
+const marks = (id: string) => event(id).markings?.map(mark => mark.kind === 'articulation' || mark.kind === 'ornament' ? mark.type : mark.kind) ?? [];
 async function flush() { await Promise.resolve(); await Promise.resolve(); }
 async function select(id: string, more = false) {
   control('score-host').dispatchEvent(new CustomEvent('notation-select', { bubbles: true, composed: true,

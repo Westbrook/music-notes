@@ -134,3 +134,29 @@ export function keyAlterations(key: string): Readonly<Record<Step, number>> {
   for (const step of order.slice(0, Math.abs(count))) result[step] = count < 0 ? -1 : 1;
   return result;
 }
+
+const STEP_SEMITONES: Readonly<Record<Step, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** Continuous MIDI note number for a written pitch (C4 = 60, A4 = 69; supports quarter-tones). */
+export function pitchToMidi(pitch: Pitch): number {
+  checkPitch(pitch);
+  return (pitch.octave + 1) * 12 + STEP_SEMITONES[pitch.step] + pitch.alter;
+}
+
+/** Sounding concert MIDI note number after applying written-to-sounding transposition in semitones. */
+export function writtenToSoundingMidi(pitch: Pitch, transposeSemitones = 0): number {
+  if (!Number.isFinite(transposeSemitones)) throw new RangeError('Transposition must be a finite number of semitones.');
+  return pitchToMidi(pitch) + transposeSemitones;
+}
+
+/** Frequency in Hz for a MIDI note number under a configurable concert A4 reference (default 440 Hz). */
+export function midiToFrequency(midi: number, referenceA4Hz = 440): number {
+  if (!Number.isFinite(midi)) throw new RangeError('MIDI note number must be finite.');
+  if (!Number.isFinite(referenceA4Hz) || referenceA4Hz <= 0) throw new RangeError('Reference A4 frequency must be a positive number in Hz.');
+  return referenceA4Hz * 2 ** ((midi - 69) / 12);
+}
+
+/** Sounding concert frequency in Hz for a written pitch, staff transposition, and reference A4 tuning. */
+export function pitchToSoundingFrequency(pitch: Pitch, transposeSemitones = 0, referenceA4Hz = 440): number {
+  return midiToFrequency(writtenToSoundingMidi(pitch, transposeSemitones), referenceA4Hz);
+}

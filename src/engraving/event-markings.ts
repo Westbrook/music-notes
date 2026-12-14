@@ -13,6 +13,7 @@ const ARTICULATION: Record<ArticulationType, Record<MarkingPlacement, string>> =
   marcato: { above: Glyphs.articMarcatoAbove, below: Glyphs.articMarcatoBelow },
   staccatissimo: { above: Glyphs.articStaccatissimoAbove, below: Glyphs.articStaccatissimoBelow },
   fermata: { above: Glyphs.fermataAbove, below: Glyphs.fermataBelow },
+  breath: { above: Glyphs.breathMarkComma, below: Glyphs.breathMarkComma },
 };
 const ORNAMENT: Record<OrnamentType, string> = {
   trill: Glyphs.ornamentTrill,
@@ -46,6 +47,15 @@ function part(text: string, family: string, size: number, x = 0, y = 0): Marking
 }
 
 function measureMarking(marking: EventMarking, placement: MarkingPlacement): MeasuredMarking {
+  if (marking.kind === 'lyric') {
+    const label = marking.syllabic === 'begin' || marking.syllabic === 'middle' ? `${marking.text}-` : marking.text;
+    const textPart = part(label, 'Academico', 13);
+    return { parts: [textPart], ink: textPart.ink };
+  }
+  if (marking.kind === 'fingering') {
+    const textPart = part(marking.text, 'Academico', 11);
+    return { parts: [textPart], ink: textPart.ink };
+  }
   if (marking.kind !== 'interval') {
     const glyph = marking.kind === 'articulation' ? ARTICULATION[marking.type][placement] : ORNAMENT[marking.type];
     const glyphPart = part(glyph, 'Bravura', 40);
@@ -77,8 +87,11 @@ export class MarkedStaveNote extends StaveNote {
     this.markingWidth = Math.max(0, ...markings.map(marking => {
       // The final stem can change during voice/beam formatting. A legacy side
       // on a standard symbol cannot constrain either its final side or width.
-      const width = marking.kind === 'interval' ? measureMarking(marking, marking.placement).ink.width
-        : Math.max(measureMarking(marking, 'above').ink.width, measureMarking(marking, 'below').ink.width);
+      const width = marking.kind === 'interval' || marking.kind === 'fingering'
+        ? measureMarking(marking, marking.placement).ink.width
+        : marking.kind === 'lyric'
+          ? measureMarking(marking, 'below').ink.width
+          : Math.max(measureMarking(marking, 'above').ink.width, measureMarking(marking, 'below').ink.width);
       return width + (marking.kind === 'interval' ? FIGURE_SHIFT * 2 : 0) + 4;
     }));
     return this;
@@ -151,15 +164,35 @@ export function drawEventMarkings(events: readonly MarkedEvent[], staffGroup: SV
     return drawn.event.markings.map(marking => ({ drawn, marking, head, stem,
       placement: eventMarkingPlacement(marking, stem) }));
   }).sort((a, b) => eventMarkingOrder(a.marking) - eventMarkingOrder(b.marking));
+  const lyricBaseline = new Map<number, number>();
   for (const { drawn, marking, head, stem, placement } of requests) {
     const measured = measureMarking(marking, placement);
     const stave = drawn.note.checkStave();
+    const staffTop = stave.getYForLine(0);
+    const staffBottom = stave.getYForLine(stave.getNumLines() - 1);
     const outside = marking.kind === 'ornament'
-      || (marking.kind === 'articulation' && (marking.type === 'fermata' || marking.type === 'marcato'));
-    const box = placeEventMarking({ head, placement, width: measured.ink.width, height: measured.ink.height,
-      obstacles, ...(outside ? { outsideStaff: { top: stave.getYForLine(0), bottom: stave.getYForLine(stave.getNumLines() - 1) } } : {}),
-      lateralShift: marking.kind === 'interval' ? FIGURE_SHIFT : 0, preferredShift: stem === 'down' ? 1 : -1 });
+      || marking.kind === 'lyric'
+      || marking.kind === 'fingering'
+      || (marking.kind === 'articulation' && (marking.type === 'fermata' || marking.type === 'marcato' || marking.type === 'breath'));
+    let box: InkBox;
+    if (marking.kind === 'articulation' && marking.type === 'breath') {
+      const breathHead: InkBox = { x: head.x + head.width + 6, y: staffTop, width: measured.ink.width, height: 1 };
+      box = placeEventMarking({ head: breathHead, placement: 'above', width: measured.ink.width, height: measured.ink.height,
+        obstacles, outsideStaff: { top: staffTop, bottom: staffBottom } });
+    } else if (marking.kind === 'lyric') {
+      const verseOffset = (marking.verse - 1) * 18;
+      const laneTop = lyricBaseline.get(marking.verse) ?? (staffBottom + 14 + verseOffset);
+      box = placeEventMarking({ head, placement: 'below', width: measured.ink.width, height: measured.ink.height,
+        obstacles, outsideStaff: { top: staffTop, bottom: Math.max(staffBottom, laneTop - 4) } });
+      lyricBaseline.set(marking.verse, Math.max(laneTop, box.y));
+    } else {
+      box = placeEventMarking({ head, placement, width: measured.ink.width, height: measured.ink.height,
+        obstacles, ...(outside ? { outsideStaff: { top: staffTop, bottom: staffBottom } } : {}),
+        lateralShift: marking.kind === 'interval' ? FIGURE_SHIFT : 0, preferredShift: stem === 'down' ? 1 : -1 });
+    }
     const group = drawn.context.openGroup('music-marking');
+    if (marking.kind === 'lyric') group.classList.add('music-lyric');
+    else if (marking.kind === 'fingering') group.classList.add('music-fingering');
     // VexFlow's SVG disables pointer events by default. Keep font character
     // cells inert: their em boxes are far larger than the painted symbols.
     group.setAttribute('pointer-events', 'none');
@@ -167,11 +200,15 @@ export function drawEventMarkings(events: readonly MarkedEvent[], staffGroup: SV
     group.dataset.eventId = drawn.event.id;
     group.dataset.kind = marking.kind;
     group.dataset.placement = placement;
-    group.dataset.requestedPlacement = marking.placement;
+    if (marking.kind !== 'lyric') group.dataset.requestedPlacement = marking.placement;
     group.dataset.headX = String(head.x + head.width / 2);
     group.dataset.headY = String(head.y + head.height / 2);
-    if (marking.kind !== 'interval') group.dataset.type = marking.type;
-    else group.dataset.interval = `${marking.interval.alter < 0 ? 'b' : marking.interval.alter > 0 ? '#' : ''}${marking.interval.number}`;
+    if (marking.kind === 'articulation' || marking.kind === 'ornament') group.dataset.type = marking.type;
+    else if (marking.kind === 'interval') group.dataset.interval = `${marking.interval.alter < 0 ? 'b' : marking.interval.alter > 0 ? '#' : ''}${marking.interval.number}`;
+    else if (marking.kind === 'lyric') {
+      group.dataset.verse = String(marking.verse);
+      group.dataset.syllabic = marking.syllabic;
+    }
     for (const item of measured.parts) item.element.renderText(drawn.context,
       box.x - measured.ink.x + item.x, box.y - measured.ink.y + item.y);
     drawn.context.closeGroup();

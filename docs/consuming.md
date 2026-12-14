@@ -6,9 +6,10 @@ package within this repo — the root `package.json` declares the entry point,
 types, and `sideEffects`, and `npm run build:lib` emits the built package to
 `dist-lib/`.
 
-The elements are **browser-only**: they use shadow DOM, custom elements,
-MutationObserver, ResizeObserver, and `document.fonts`. They do not run in
-Node or during server-side rendering.
+The custom elements render in the browser (using shadow DOM, custom elements,
+MutationObserver, ResizeObserver, and `document.fonts`), and guard browser
+globals at module-evaluation time so SSR imports do not throw. For pure
+Node/Edge server-side code, import the zero-DOM `music-notes/model` subpath.
 
 ## Installing
 
@@ -32,14 +33,22 @@ must be built (the `prepare` script handles this for `file:` installs).
 ## Import
 
 ```js
-import 'music-notes';
+import 'music-notes';                // registers all music-* elements in browsers + full API
+import 'music-notes/define';         // explicit registration entrypoint (SSR-safe no-op)
+import { parsePitch, validateScore, describeScore, writtenToSoundingMidi, midiToFrequency } from 'music-notes/model';
+import { createPlaybackPlan, renderPlayback, encodeWav } from 'music-notes/playback';
+import { JA_SCORE_DESCRIPTION_MESSAGES } from 'music-notes/locales/ja';
 ```
 
-Importing the package registers every element as a side effect (the component
-modules call `customElements.define` at import time) and re-exports the full
-API: the element classes, `readScore` / `serializeScore` / `describeScore`,
-the score model types, and the engraving types. A consumer that only needs the
-model can import from the package without mounting any elements.
+Importing the root package registers every element as a side effect when
+`customElements` is available and re-exports the full API: the element classes,
+`readScore` / `serializeScore` / `describeScore`, the score model types, and the
+engraving types. `music-notes/model` and `music-notes/locales/ja` have zero DOM
+or VexFlow dependencies and are safe in any Node/SSR runtime. `music-notes/playback`
+exports the headless `createPlaybackPlan()` planner (supporting staff
+`transpose`, `useInstrumentDefaultTranspose`, `referenceA4Hz`, play-along staff
+muting, and metronome clicks) plus the Web Audio `renderPlayback()` / `encodeWav()`
+synthesizer.
 
 The elements are intentionally small: the only runtime dependencies are
 `lit` and the pinned `vexflow` package (which embeds the Bravura and Academico

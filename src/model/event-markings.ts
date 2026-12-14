@@ -1,10 +1,13 @@
-import type { ArticulationType, HarmonyInterval, IntervalNumber, MarkingPlacement, OrnamentType } from './types.js';
+import type { ArticulationType, HarmonyInterval, IntervalNumber, LyricSyllabic, MarkingPlacement, OrnamentType } from './types.js';
 
 export const ARTICULATION_TYPES: readonly ArticulationType[] = Object.freeze([
-  'accent', 'staccato', 'tenuto', 'marcato', 'staccatissimo', 'fermata',
+  'accent', 'staccato', 'tenuto', 'marcato', 'staccatissimo', 'fermata', 'breath',
 ]);
 export const ORNAMENT_TYPES: readonly OrnamentType[] = Object.freeze([
   'trill', 'turn', 'inverted-turn', 'upper-mordent', 'lower-mordent',
+]);
+export const LYRIC_SYLLABICS: readonly LyricSyllabic[] = Object.freeze([
+  'single', 'begin', 'middle', 'end',
 ]);
 
 export function validateArticulationType(value: string): ArticulationType {
@@ -15,6 +18,25 @@ export function validateArticulationType(value: string): ArticulationType {
 export function validateOrnamentType(value: string): OrnamentType {
   if (ORNAMENT_TYPES.includes(value as OrnamentType)) return value as OrnamentType;
   throw new RangeError(`Ornament type must be ${ORNAMENT_TYPES.join(', ')}.`);
+}
+
+export function validateLyricSyllabic(value: string): LyricSyllabic {
+  if (LYRIC_SYLLABICS.includes(value as LyricSyllabic)) return value as LyricSyllabic;
+  throw new RangeError(`Lyric syllabic must be ${LYRIC_SYLLABICS.join(', ')}.`);
+}
+
+export function validateLyricVerse(value: number): number {
+  if (!Number.isInteger(value) || value < 1 || value > 8) {
+    throw new RangeError('Lyric verse must be an integer from 1 to 8.');
+  }
+  return value;
+}
+
+export function validateStaffTranspose(value: number): number {
+  if (!Number.isInteger(value) || value < -24 || value > 24) {
+    throw new RangeError('Staff transpose must be an integer number of semitones from -24 to 24.');
+  }
+  return value;
 }
 
 const SEMITONES = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21] as const;

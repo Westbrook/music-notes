@@ -1,5 +1,5 @@
 import VexFlow, {
-  Accidental, Barline, Beam, Dot, Element as EngravingElement, Formatter, Fraction,
+  Accidental, Barline, Beam, Curve, CurvePosition, Dot, Element as EngravingElement, Formatter, Fraction,
   Renderer, Stave, StaveConnector, StaveModifier, StaveNote, StaveTie, Stem,
   SVGContext, TimeSignature, Tuplet as EngravedTuplet, Voice as EngravedVoice, prefix,
 } from 'vexflow/bravura';
@@ -860,6 +860,48 @@ function drawTies(score: Score, notes: Map<string, DrawnNote>): void {
   }
 }
 
+function drawSlurs(score: Score, notes: Map<string, DrawnNote>): void {
+  const draw = (owner: DrawnNote, from: StaveNote | undefined, to: StaveNote | undefined, first: DrawnNote, last: DrawnNote, boundary: string) => {
+    const group = owner.context.openGroup('music-slur');
+    group.dataset.startSourceId = first.event.id;
+    group.dataset.endSourceId = last.event.id;
+    group.dataset.boundary = boundary;
+    const invert = first.note.getStemDirection() === Stem.UP;
+    const curve = new Curve(from, to, {
+      invert,
+      position: CurvePosition.NEAR_HEAD,
+      positionEnd: CurvePosition.NEAR_HEAD,
+    });
+    curve.setContext(owner.context).draw();
+    owner.context.closeGroup();
+    owner.staffGroup.append(group);
+  };
+  for (const staff of score.staves) {
+    const pending = new Map<number, DrawnNote>();
+    for (const measure of staff.measures) measure.voices.forEach((voice, voiceIndex) => {
+      for (const event of voice.events) {
+        const current = notes.get(event.id);
+        if (!current) continue;
+        const policy = event.slur ?? 'none';
+        if (policy === 'end') {
+          const first = pending.get(voiceIndex);
+          if (first) {
+            if (first.system === current.system) {
+              draw(current, first.note, current.note, first, current, 'within');
+            } else {
+              draw(first, first.note, undefined, first, current, 'outgoing');
+              draw(current, undefined, current.note, first, current, 'incoming');
+            }
+          }
+          pending.delete(voiceIndex);
+        } else if (policy === 'start') {
+          pending.set(voiceIndex, current);
+        }
+      }
+    });
+  }
+}
+
 /** Fill only the gaps between staves; do not overpaint their own barline strokes. */
 function drawConnectors(system: DrawnSystem, score: Score, diagnostics: Diagnostic[]): void {
   if (score.staves.length < 2) return;
@@ -1077,6 +1119,7 @@ export function renderScore(container: HTMLElement, score: Score, options: Engra
           const event = staff.events.get(id)!;
           const group = context.openGroup('music-event');
           group.dataset.sourceId = id;
+          group.dataset.eventId = id;
           group.dataset.onset = formatRational(event.onset);
           group.dataset.staffId = staffModel.id;
           group.dataset.measureId = staff.measure.id;
@@ -1109,6 +1152,7 @@ export function renderScore(container: HTMLElement, score: Score, options: Engra
     drawnSystems.push({ context, renderer, wrapper, columns, staffGroups, width: system.width + left + RIGHT_MARGIN });
   });
   drawTies(score, drawnNotes);
+  drawSlurs(score, drawnNotes);
   drawnSystems.forEach((system, index) => {
     const { context, columns } = system;
     const firstHit = hitRegions.length;

@@ -31,9 +31,10 @@ export type BeamPolicy = 'auto' | 'start' | 'continue' | 'end' | 'none';
 export type StemDirection = 'auto' | 'up' | 'down';
 export type TiePolicy = 'none' | 'start' | 'continue' | 'end';
 
-export type ArticulationType = 'accent' | 'staccato' | 'tenuto' | 'marcato' | 'staccatissimo' | 'fermata';
+export type ArticulationType = 'accent' | 'staccato' | 'tenuto' | 'marcato' | 'staccatissimo' | 'fermata' | 'breath';
 export type OrnamentType = 'trill' | 'turn' | 'inverted-turn' | 'upper-mordent' | 'lower-mordent';
 export type MarkingPlacement = 'above' | 'below';
+export type LyricSyllabic = 'single' | 'begin' | 'middle' | 'end';
 export type IntervalNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 /** Major/perfect interval number; alter changes its magnitude before direction is applied. */
 export interface HarmonyInterval {
@@ -61,7 +62,21 @@ export interface IntervalMarking {
   /** Musical direction from the main pitch, not an interchangeable display preference. */
   readonly placement: MarkingPlacement;
 }
-export type EventMarking = ArticulationMarking | OrnamentMarking | IntervalMarking;
+export interface LyricMarking {
+  readonly id: string;
+  readonly kind: 'lyric';
+  readonly text: string;
+  /** 1-based verse/lane index; defaults to 1. */
+  readonly verse: number;
+  readonly syllabic: LyricSyllabic;
+}
+export interface FingeringMarking {
+  readonly id: string;
+  readonly kind: 'fingering';
+  readonly text: string;
+  readonly placement: MarkingPlacement;
+}
+export type EventMarking = ArticulationMarking | OrnamentMarking | IntervalMarking | LyricMarking | FingeringMarking;
 
 export interface MusicEvent {
   readonly id: string;
@@ -79,6 +94,8 @@ export interface MusicEvent {
   readonly beam: BeamPolicy;
   readonly stem: StemDirection;
   readonly tie: TiePolicy;
+  /** Optional phrase/articulation slur across distinct pitches; omitted or 'none' means none. */
+  readonly slur?: TiePolicy;
   readonly measureRest: boolean;
   /** Slashes with stems prescribe rhythm; stemless slashes leave rhythm improvised. */
   readonly rhythmic: boolean;
@@ -146,6 +163,8 @@ export interface Staff {
   readonly notation?: StaffNotation;
   /** Semantic instrument association used to inform playback preparation. */
   readonly instrument?: InstrumentId;
+  /** Written-to-sounding transposition in signed semitones (e.g. -2 for Bb trumpet; 0 or omitted = concert pitch). */
+  readonly transpose?: number;
   /** Rhythm and three-roads retain neutral treble/C defaults for compatibility; neither is printed. */
   readonly clef: Clef;
   readonly key: string;

@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["src/components", "src/dom", "src/model", "src/engraving"]
+  "include": ["src/components", "src/dom", "src/model", "src/engraving", "src/playback"]
 }

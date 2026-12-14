@@ -404,18 +404,19 @@ tests.push(
       for (const type of ORNAMENT_TYPES) await addMark(f, 'ornament', type);
       unchanged(f, original, 'Staging all eleven attached marks');
       assert(field<HTMLButtonElement>(f, '#add-event-articulation').disabled && field<HTMLButtonElement>(f, '#add-event-ornament').disabled, 'Exhausted unique families must not silently add duplicates.');
-      const expectedArticulations: Record<ArticulationType, true> = { accent: true, staccato: true, tenuto: true, marcato: true, staccatissimo: true, fermata: true };
+      const expectedArticulations: Record<ArticulationType, true> = { accent: true, staccato: true, tenuto: true, marcato: true, staccatissimo: true, fermata: true, breath: true };
       const expectedOrnaments: Record<OrnamentType, true> = { trill: true, turn: true, 'inverted-turn': true, 'upper-mordent': true, 'lower-mordent': true };
       equal([...ARTICULATION_TYPES].sort(), Object.keys(expectedArticulations).sort(), 'Articulation vocabulary has an explicit Author test decision');
       equal([...ORNAMENT_TYPES].sort(), Object.keys(expectedOrnaments).sort(), 'Ornament vocabulary has an explicit Author test decision');
-      const beforeApply = await applyMarks(f, id, () => event(f, id).markings?.length === 11);
+      const total = ARTICULATION_TYPES.length + ORNAMENT_TYPES.length;
+      const beforeApply = await applyMarks(f, id, () => event(f, id).markings?.length === total);
       equal(musicalTime(event(f, id)), originalTime, 'Attached symbols consume no time');
-      equal(new Set(marks(f).map(mark => mark.id)).size, 11, 'Each attached symbol gets its own stable source ID');
+      equal(new Set(marks(f).map(mark => mark.id)).size, total, 'Each attached symbol gets its own stable source ID');
       const all = snapshot(f); await tools(f, false); await history(f, beforeApply); await history(f, all, true);
       await attached(f, id); const removeId = event(f, id).markings!.find(mark => mark.kind === 'ornament' && mark.type === 'turn')!.id;
       clickElement(f, rowFor(f, removeId).querySelector<HTMLButtonElement>('[data-remove-marking]')!); await frames(f);
-      focusInToolViewport(f, 'Remove attached row'); equal(event(f, id).markings!.length, 11, 'Removing a row is a draft until Apply');
-      const beforeRemove = await applyMarks(f, id, () => event(f, id).markings?.length === 10);
+      focusInToolViewport(f, 'Remove attached row'); equal(event(f, id).markings!.length, total, 'Removing a row is a draft until Apply');
+      const beforeRemove = await applyMarks(f, id, () => event(f, id).markings?.length === total - 1);
       assert(!marks(f).some(mark => mark.id === removeId), 'Apply removes the intended child only.');
       await tools(f, false); await history(f, beforeRemove);
       const permissions: Record<MusicEvent['kind'], { articulation: boolean; ornament: boolean; interval: boolean }> = {

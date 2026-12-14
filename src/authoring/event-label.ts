@@ -13,4 +13,7 @@ export function eventLabel(event: MusicEvent): string {
 }
 
 export const markingLabel = (marking: EventMarking): string => marking.kind === 'interval'
-  ? `Harmony ${harmonyIntervalText(marking.interval)} ${marking.placement}` : marking.type.replaceAll('-', ' ');
+  ? `Harmony ${harmonyIntervalText(marking.interval)} ${marking.placement}`
+  : marking.kind === 'lyric' ? `Lyric ${marking.text}`
+    : marking.kind === 'fingering' ? `Fingering ${marking.text}`
+      : marking.type.replaceAll('-', ' ');

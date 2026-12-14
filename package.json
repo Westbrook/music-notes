@@ -45,6 +45,22 @@
       "types": "./dist-lib/components/index.d.ts",
       "import": "./dist-lib/components/index.js"
     },
+    "./model": {
+      "types": "./dist-lib/model/index.d.ts",
+      "import": "./dist-lib/model/index.js"
+    },
+    "./playback": {
+      "types": "./dist-lib/playback/index.d.ts",
+      "import": "./dist-lib/playback/index.js"
+    },
+    "./define": {
+      "types": "./dist-lib/components/define.d.ts",
+      "import": "./dist-lib/components/define.js"
+    },
+    "./locales/ja": {
+      "types": "./dist-lib/model/locales/ja.d.ts",
+      "import": "./dist-lib/model/locales/ja.js"
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist-lib/components/index.js",

@@ -13,7 +13,7 @@ const durationLabels: Readonly<Record<Duration, string>> = {
   sixteenth: 'Sixteenth', 'thirty-second': '32nd', 'sixty-fourth': '64th', '128th': '128th',
 };
 const articulationLabels: Readonly<Record<ArticulationType, string>> = {
-  accent: 'Accent', staccato: 'Staccato', tenuto: 'Tenuto', marcato: 'Marcato', staccatissimo: 'Staccatissimo', fermata: 'Fermata',
+  accent: 'Accent', staccato: 'Staccato', tenuto: 'Tenuto', marcato: 'Marcato', staccatissimo: 'Staccatissimo', fermata: 'Fermata', breath: 'Breath mark',
 };
 const ornamentLabels: Readonly<Record<OrnamentType, string>> = {
   trill: 'Trill', turn: 'Turn', 'inverted-turn': 'Inverted turn', 'upper-mordent': 'Upper mordent', 'lower-mordent': 'Lower mordent',

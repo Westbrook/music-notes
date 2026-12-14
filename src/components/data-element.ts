@@ -2,8 +2,12 @@ import { MUSIC_ATTRIBUTES } from '../dom/index.js';
 
 type AttributeDefinition = { attribute?: string; type?: 'string' | 'number' | 'boolean' | 'numerator'; default?: string | number | boolean };
 
+const BaseHTMLElement: typeof HTMLElement = typeof HTMLElement === 'undefined'
+  ? (class {} as typeof HTMLElement)
+  : HTMLElement;
+
 /** Attributes are the source of truth for both handwritten HTML and property edits. */
-export class MusicDataElement extends HTMLElement {
+export class MusicDataElement extends BaseHTMLElement {
   static observedAttributes = [...new Set(Object.values(MUSIC_ATTRIBUTES).flat())];
   static reflectedProperties: string[] = [];
 
@@ -47,10 +51,10 @@ export function reflectAttributes(constructor: typeof MusicDataElement, definiti
 }
 
 export function registerElement(name: string, constructor: CustomElementConstructor): void {
-  if (!customElements.get(name)) customElements.define(name, constructor);
+  if (typeof customElements !== 'undefined' && !customElements.get(name)) customElements.define(name, constructor);
 }
 
 export const rhythmAttributes: Record<string, AttributeDefinition> = {
   duration: { default: 'quarter' }, dots: { type: 'number', default: 0 }, dotted: { type: 'boolean' },
-  beam: { default: 'auto' }, stem: { default: 'auto' }, tie: { default: 'none' },
+  beam: { default: 'auto' }, stem: { default: 'auto' }, tie: { default: 'none' }, slur: { default: 'none' },
 };

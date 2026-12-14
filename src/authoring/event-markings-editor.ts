@@ -55,10 +55,12 @@ interface DisplayedTarget {
 interface OpenMarking { documentId: string; eventId: string; markingId: string; kind: EventMarking['kind']; source: Element }
 type Target = DraftTarget<EventMarkingsDraft>;
 const names: Record<ArticulationType | OrnamentType, string> = {
-  accent: 'Accent', staccato: 'Staccato', tenuto: 'Tenuto', marcato: 'Marcato', staccatissimo: 'Staccatissimo', fermata: 'Fermata',
+  accent: 'Accent', staccato: 'Staccato', tenuto: 'Tenuto', marcato: 'Marcato', staccatissimo: 'Staccatissimo', fermata: 'Fermata', breath: 'Breath mark',
   trill: 'Trill', turn: 'Turn', 'inverted-turn': 'Inverted turn', 'upper-mordent': 'Upper mordent', 'lower-mordent': 'Lower mordent',
 };
-const kindNames = { articulation: 'Articulation', ornament: 'Ornament', interval: 'Harmony interval' } as const;
+const kindNames: Readonly<Record<EventMarking['kind'], string>> = {
+  articulation: 'Articulation', ornament: 'Ornament', interval: 'Harmony interval', lyric: 'Lyric', fingering: 'Fingering',
+};
 let editorSequence = 0;
 
 function location(score: Score, id: string | undefined): Location | undefined {
@@ -71,7 +73,7 @@ function location(score: Score, id: string | undefined): Location | undefined {
 }
 
 function rowsFor(event: MusicEvent): EventMarkingRow[] {
-  return (event.markings ?? []).map(marking => ({
+  return (event.markings ?? []).filter(marking => marking.kind === 'articulation' || marking.kind === 'ornament' || marking.kind === 'interval').map(marking => ({
     key: marking.id, markingId: marking.id, kind: marking.kind,
     type: marking.kind === 'interval' ? '' : marking.type,
     value: marking.kind === 'interval' ? harmonyIntervalText(marking.interval) : '',
@@ -361,7 +363,7 @@ export class EventMarkingsEditor {
     this.intervalScope = requested; this.message = ''; this.error = false;
     this.render(); this.notify();
   }
-  private add(kind: EventMarking['kind']): void {
+  private add(kind: 'articulation' | 'ornament' | 'interval'): void {
     const view = this.requireDisplayed();
     const event = this.displayed!.event!;
     if (!supports(kind, event)) throw new Error(kind === 'interval' ? 'Harmony intervals attach only to 3 roads main notes.' : 'Ornaments attach only to single notes or 3 roads main notes.');

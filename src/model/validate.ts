@@ -1,7 +1,10 @@
 import { durationTime } from './duration.js';
 import { meterTime, parseMeter } from './meter.js';
 import { validatePitchDirection } from './notation.js';
-import { harmonyIntervalText, validateArticulationType, validateHarmonyInterval, validateOrnamentType } from './event-markings.js';
+import {
+  harmonyIntervalText, validateArticulationType, validateHarmonyInterval,
+  validateLyricSyllabic, validateLyricVerse, validateOrnamentType, validateStaffTranspose,
+} from './event-markings.js';
 import { isValidRepeatCount, NAVIGATION_JUMPS, NAVIGATION_MARKERS, parseEndingPasses } from './navigation.js';
 import { INSTRUMENT_IDS } from './instruments.js';
 import { pitchText, validateClef, validateKey } from './pitch.js';
@@ -140,7 +143,7 @@ class ScoreValidator {
         continue;
       }
       const id = this.id(marking.id, `${eventId}:marking-${index + 1}`, measureId);
-      this.choice(marking.kind, ['articulation', 'ornament', 'interval'], 'Marking kind', id, measureId);
+      this.choice(marking.kind, ['articulation', 'ornament', 'interval', 'lyric', 'fingering'], 'Marking kind', id, measureId);
       if (['onset', 'time', 'duration', 'dots', 'tupletIds'].some(field => Object.hasOwn(marking, field))) {
         this.issue('invalid-event-marking', 'Attached markings share their event\'s onset and written duration; they cannot declare time or tuplet membership.', id, measureId);
       }
@@ -167,9 +170,27 @@ class ScoreValidator {
           signature = `interval:${marking.placement}:${harmonyIntervalText(interval)}`;
           intervals.push(signature);
         }
+      } else if (marking.kind === 'lyric') {
+        if (typeof marking.text !== 'string' || !marking.text.trim()) {
+          this.issue('invalid-lyric', 'A lyric marking must contain nonempty text.', id, measureId);
+        }
+        const verse = this.attempt(() => validateLyricVerse(marking.verse), 'invalid-lyric', id, measureId);
+        this.attempt(() => validateLyricSyllabic(marking.syllabic), 'invalid-lyric', id, measureId);
+        if (event.kind === 'rest' || (event.kind === 'slash' && !event.rhythmic)) {
+          this.issue('invalid-marking-context', 'Lyrics attach to sounding notes, chords, rhythm notes, road events, or rhythmic slashes, not rests or open slashes.', id, measureId);
+        }
+        if (verse !== undefined) signature = `lyric:${verse}`;
+      } else if (marking.kind === 'fingering') {
+        if (typeof marking.text !== 'string' || !marking.text.trim()) {
+          this.issue('invalid-fingering', 'A fingering marking must contain nonempty text.', id, measureId);
+        }
+        this.choice(marking.placement, ['above', 'below'], 'Fingering placement', id, measureId);
+        if (event.kind === 'rest' || event.kind === 'slash') {
+          this.issue('invalid-marking-context', 'Fingerings attach to notes, chords, rhythm notes, or road events, not rests or improvisation slashes.', id, measureId);
+        }
       }
       if (signature) {
-        if (signatures.has(signature)) this.issue('duplicate-event-marking', 'Do not repeat an articulation or ornament type, or the same written harmony interval on the same side of an event.', id, measureId);
+        if (signatures.has(signature)) this.issue('duplicate-event-marking', 'Do not repeat an articulation, ornament, lyric verse, or the same written harmony interval on the same side of an event.', id, measureId);
         signatures.add(signature);
       }
     }
@@ -186,6 +207,7 @@ class ScoreValidator {
     this.choice(event.beam, ['auto', 'start', 'continue', 'end', 'none'], 'Beam policy', id, measureId);
     this.choice(event.stem, ['auto', 'up', 'down'], 'Stem direction', id, measureId);
     this.choice(event.tie, ['none', 'start', 'continue', 'end'], 'Tie policy', id, measureId);
+    if (event.slur !== undefined) this.choice(event.slur, ['none', 'start', 'continue', 'end'], 'Slur policy', id, measureId);
     this.boolean(event.measureRest, 'measureRest', id, measureId);
     this.boolean(event.rhythmic, 'rhythmic', id, measureId);
     if (event.rhythmic && event.kind !== 'slash') this.issue('invalid-rhythmic-flag', 'Only slash events can have the rhythmic flag; pitched, rhythm, and road notes already carry their written rhythm.', id, measureId);
@@ -532,6 +554,33 @@ class ScoreValidator {
     for (const previous of pending.values()) this.issue('unclosed-tie', 'The score ends before this tie is closed.', previous.event.id, previous.measureId);
   }
 
+  slurs(measures: readonly MeasureInfo[]): void {
+    const pending = new Map<number, { event: EventInfo; measureId: string }>();
+    for (const measure of measures) {
+      measure.voices.forEach((voice, voiceIndex) => {
+        for (const event of voice.events) {
+          const policy = event.event.slur ?? 'none';
+          const slurable = event.event.kind === 'note' || event.event.kind === 'chord' || event.event.kind === 'road';
+          if (policy !== 'none' && !slurable) {
+            this.issue('invalid-slur', 'Slurs attach to pitched notes, chords, or 3 roads events; rest, rhythm, and slash slurs are not supported.', event.id, measure.id);
+          }
+          const previous = pending.get(voiceIndex);
+          if (policy === 'end') {
+            if (!previous) this.issue('orphan-slur', 'slur="end" needs a preceding slur start in the same voice.', event.id, measure.id);
+            pending.delete(voiceIndex);
+          } else if (policy === 'continue') {
+            if (!previous) this.issue('orphan-slur', 'slur="continue" needs a preceding slur start in the same voice.', event.id, measure.id);
+            else if (slurable) pending.set(voiceIndex, { event, measureId: measure.id });
+          } else if (policy === 'start') {
+            if (previous) this.issue('unclosed-slur', 'A slur must close before starting another slur in the same voice.', previous.event.id, previous.measureId);
+            if (slurable) pending.set(voiceIndex, { event, measureId: measure.id });
+          }
+        }
+      });
+    }
+    for (const previous of pending.values()) this.issue('unclosed-slur', 'The score ends before this slur is closed.', previous.event.id, previous.measureId);
+  }
+
   alignment(staves: readonly { id: string; measures: MeasureInfo[] }[]): void {
     const first = staves[0];
     if (!first) return;
@@ -576,6 +625,7 @@ class ScoreValidator {
       this.string(staff.label, 'Staff label', staffId);
       if (staff.notation !== undefined) this.choice(staff.notation, ['pitched', 'rhythm', 'three-roads'], 'Staff notation', staffId);
       if (staff.instrument !== undefined) this.choice(staff.instrument, INSTRUMENT_IDS, 'Staff instrument', staffId);
+      if (staff.transpose !== undefined) this.attempt(() => validateStaffTranspose(staff.transpose!), 'invalid-transpose', staffId);
       this.clefAndKey(staff.clef, staff.key, staffId);
       const rhythm = staff.notation === 'rhythm';
       const roads = staff.notation === 'three-roads';
@@ -604,6 +654,7 @@ class ScoreValidator {
       });
       if (measures.length === 0) this.issue('empty-staff', 'A staff must contain at least one measure.', staffId);
       this.ties(measures);
+      this.slurs(measures);
       staves.push({ id: staffId, measures });
     }
     if (staves.length === 0) this.issue('empty-score', 'A score must contain at least one staff.', id);

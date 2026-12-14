@@ -1,12 +1,12 @@
 /** Shared by the DOM reader and custom-element attribute observers. */
 const layout = ['max-measures', 'justify-last', 'measure-numbers', 'print-width', 'print-preview'];
 const context = ['clef', 'key', 'meter', 'groups'];
-const rhythm = ['duration', 'dots', 'dotted', 'beam', 'stem', 'tie', 'triplet'];
+const rhythm = ['duration', 'dots', 'dotted', 'beam', 'stem', 'tie', 'slur', 'triplet'];
 const annotation = ['text', 'placement', 'at'];
 
 export const MUSIC_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   'music-system': ['label', 'bracket', ...context, ...layout],
-  'music-staff': ['label', 'notation', 'instrument', ...context, ...layout],
+  'music-staff': ['label', 'notation', 'instrument', 'transpose', ...context, ...layout],
   'music-measure': ['label', 'number', ...context, 'break-before', 'keep-with-next', 'end-bar', 'repeat-start', 'repeat-count', 'ending', 'nav-marker', 'nav-jump', 'pickup', 'incomplete', ...layout],
   'music-voice': [],
   'music-tuplet': ['actual', 'normal', 'bracket', 'ratio'],
@@ -19,6 +19,8 @@ export const MUSIC_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   'music-articulation': ['type', 'placement'],
   'music-ornament': ['type', 'placement'],
   'music-interval': ['value', 'placement'],
+  'music-lyric': ['text', 'verse', 'syllabic'],
+  'music-fingering': ['text', 'placement'],
   'music-meter': ['top', 'bottom', 'groups'],
   'music-tempo': ['marking', 'bpm', 'beat', 'dots', 'dotted', ...annotation],
   'music-dynamics': ['level', ...annotation],

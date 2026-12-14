@@ -38,7 +38,10 @@ const manifest = JSON.parse(await readFile(resolve(directory, '.vite/manifest.js
 // about 1.6 kB gzip to Author (about 678.0 kB total).
 // Separate /author/{write,read,listen,pages}/ URLs, View Transitions router,
 // and bottom-left canvas toast region (<music-toast-region>) add about 2.8 kB gzip to Author.
-const budgets = { 'index.html': 54_000, 'author.html': 684_000 };
+// SSR-safe model/component guards, staff transposition, non-destructive event state hooks,
+// phrase slurs, breath marks, <music-lyric>/<music-fingering>, and locale/customizer hooks
+// add about 1.8 kB gzip to the workbook (about 55.8 kB) and about 1.4 kB gzip to Author (about 685.4 kB).
+const budgets = { 'index.html': 57_000, 'author.html': 688_000 };
 
 function graph(entry, includeDynamic = false, visited = new Set()) {
   if (visited.has(entry)) return visited;

@@ -46,6 +46,7 @@ import {
   bravuraRestDoubleWholeLegerLine,
   bravuraRestHalfLegerLine,
   bravuraRestQuarter,
+  bravuraBreathMarkComma,
   bravuraRestWholeLegerLine,
 } from './icons/bravura.js';
 
@@ -68,6 +69,7 @@ const alterations: Readonly<Record<number, IconDefinition>> = {
 const articulations: Record<ArticulationType, IconDefinition> = {
   accent: bravuraArticAccentAbove, staccato: bravuraArticStaccatoAbove, tenuto: bravuraArticTenutoAbove,
   marcato: bravuraArticMarcatoAbove, staccatissimo: bravuraArticStaccatissimoAbove, fermata: bravuraFermataAbove,
+  breath: bravuraBreathMarkComma,
 };
 const ornaments: Record<OrnamentType, IconDefinition> = {
   trill: bravuraOrnamentTrill, turn: bravuraOrnamentTurn, 'inverted-turn': bravuraOrnamentTurnInverted,

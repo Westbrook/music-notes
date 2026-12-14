@@ -30,6 +30,15 @@ export const surfaceStyles = `
   .transcript summary { cursor: pointer; width: fit-content; }
   .transcript pre { white-space: pre-wrap; font: inherit; }
   .loading { color: #6b6359; font: 13px system-ui, sans-serif; padding: 16px 0; }
+  g.vf-music-event[data-event-state] { color: var(--music-event-state-color, currentColor); }
+  g.vf-music-event[data-event-state] :is(path, text, line) { fill: currentColor; stroke: currentColor; }
+  g.vf-music-event[data-event-state="active"] { color: var(--music-event-active-color, #1d5fa7); }
+  g.vf-music-event[data-event-state="correct"] { color: var(--music-event-correct-color, #1e7a44); }
+  g.vf-music-event[data-event-state="sharp"] { color: var(--music-event-sharp-color, #b85d19); }
+  g.vf-music-event[data-event-state="flat"] { color: var(--music-event-flat-color, #8f4ba8); }
+  g.vf-music-event[data-event-state="incorrect"], g.vf-music-event[data-event-state="missed"] { color: var(--music-event-incorrect-color, #b3261e); }
+  g.music-lyric { display: var(--music-lyric-display, inline); }
+  g.music-fingering { display: var(--music-fingering-display, inline); }
   @media print {
     :host { display: block; break-inside: auto; }
     .screen, :host([print-preview]) .screen { display: none !important; }

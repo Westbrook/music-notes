@@ -25,9 +25,15 @@ export function assertEventMarkingsCompatible(event: MusicEvent, next: Pick<Even
   for (const marking of event.markings ?? []) {
     const allowed = marking.kind === 'interval' ? next.kind === 'road'
       : marking.kind === 'ornament' ? next.kind === 'note' || next.kind === 'road'
-        : marking.type === 'fermata' || next.kind !== 'rest' && (next.kind !== 'slash' || next.rhythmic);
+        : marking.kind === 'lyric' ? next.kind !== 'rest' && (next.kind !== 'slash' || next.rhythmic)
+          : marking.kind === 'fingering' ? next.kind !== 'rest' && next.kind !== 'slash'
+            : marking.type === 'fermata' || next.kind !== 'rest' && (next.kind !== 'slash' || next.rhythmic);
+    const label = marking.kind === 'interval' ? 'harmony interval'
+      : marking.kind === 'lyric' ? 'lyric'
+        : marking.kind === 'fingering' ? 'fingering'
+          : marking.type;
     if (!allowed) throw new EventMarkingCompatibilityError(event.id, marking.id,
-      `The attached ${marking.kind === 'interval' ? 'harmony interval' : marking.type} cannot be kept on this event kind. Remove the incompatible marking explicitly before converting the event.`);
+      `The attached ${label} cannot be kept on this event kind. Remove the incompatible marking explicitly before converting the event.`);
   }
 }
 
