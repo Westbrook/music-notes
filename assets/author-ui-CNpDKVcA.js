@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/view-router-fpUureOg.js","assets/button-content-DzF5bifq.js","assets/ui-runtime-CKSTW9tP.js","assets/button-content-CB62cQHJ.css"])))=>i.map(i=>d[i]);
-import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js";import{_ as Le,b as e,p as ie,a as Oe,f as me,S as He}from"./button-content-DzF5bifq.js";import{p as We,a as qe,b as Ae,c as Be,d as je,e as p,f as Qe,g as Ke,h as Ge,i as r,j as se,k as u,l as Ve,m as h,n as f,o as c,q as Te,r as Re,s as fe,t as _e,u as Ye,v as Ze,w as Pe,x as d,y as N,z as Je,A as Xe,B as y,C as et,D as t,E as $,F as k,G as x,H as S,I as C,J as q,K as A,L as T,M as w,N as R,O as B,P as tt,Q as Ne,R as le,S as at,T as ot,U as nt,V as it,W as De,X as v,Y as re,Z as Ee,_ as F,$ as st,a0 as ce,a1 as M,a2 as lt,a3 as rt,a4 as ct,a5 as dt,a6 as ut,a7 as Me,a8 as z,a9 as I,aa as pt,ab as ht,ac as bt,ad as ge,ae as vt,af as mt,ag as ft,ah as gt,ai as yt,aj as Z,ak as J,al as ze,am as Y,an as j,ao as Q,ap as D,aq as K,ar as E,as as G,at as V,au as _,av as wt,aw as $t,ax as kt,ay as xt,az as St,aA as Ct}from"./offline-status-DbthRPKx.js";const O=class O extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return o`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};O.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},O.styles=g`
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/view-router-BPTXKc0C.js","assets/button-content-8g0n30W-.js","assets/ui-runtime-CKSTW9tP.js","assets/button-content-CB62cQHJ.css"])))=>i.map(i=>d[i]);
+import{i as m,a as g,b as o,A as Ce,c as N,D as qe}from"./ui-runtime-CKSTW9tP.js";import{_ as Oe,b as e,p as se,a as He,f as me,S as We}from"./button-content-8g0n30W-.js";import{p as Be,a as Ae,b as Te,c as je,d as Qe,e as p,f as Ke,g as Ge,h as Ve,i as r,j as le,k as u,l as _e,m as h,n as f,o as c,q as Re,r as Pe,s as fe,t as Ye,u as Ze,v as Je,w as Ne,x as d,y as D,z as Xe,A as et,B as y,C as tt,D as t,E as $,F as k,G as x,H as S,I as C,J as q,K as A,L as T,M as w,N as R,O as j,P as at,Q as De,R as b,S as P,T as F,U as ge,V as ot,W as nt,X as it,Y as Ee,Z as re,_ as Me,$ as U,a0 as st,a1 as ce,a2 as lt,a3 as rt,a4 as ct,a5 as dt,a6 as ut,a7 as ze,a8 as z,a9 as I,aa as pt,ab as ht,ac as bt,ad as ye,ae as vt,af as mt,ag as ft,ah as gt,ai as yt,aj as J,ak as X,al as Ie,am as Z,an as Q,ao as K,ap as E,aq as G,ar as M,as as V,at as _,au as Y,av as wt,aw as $t,ax as kt,ay as xt,az as St,aA as Ct}from"./offline-status-CCU3eCVM.js";const H=class H extends m{constructor(){super(...arguments),this.mode="write",this.toolsPresentation="closed"}render(){return o`<slot name="score"></slot><slot name="tools"></slot><slot name="palette"></slot><slot name="listen"></slot><slot name="read"></slot>`}mount(){this.performUpdate()}};H.properties={mode:{reflect:!0},toolsPresentation:{attribute:"tools-presentation",reflect:!0}},H.styles=g`
     :host {
       box-sizing: border-box;
       display: grid;
@@ -61,7 +61,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       ::slotted([slot="score"]) { border-color: CanvasText; }
     }
     @media print { :host { display: none !important; } }
-  `;let X=O;customElements.get("music-workspace-frame")||customElements.define("music-workspace-frame",X);const ue=class ue extends m{render(){return o`<slot name="header" part="header"></slot><slot name="body" part="body"></slot><slot name="footer" part="footer"></slot>`}mount(){this.performUpdate()}};ue.styles=g`
+  `;let ee=H;customElements.get("music-workspace-frame")||customElements.define("music-workspace-frame",ee);const ue=class ue extends m{render(){return o`<slot name="header" part="header"></slot><slot name="body" part="body"></slot><slot name="footer" part="footer"></slot>`}mount(){this.performUpdate()}};ue.styles=g`
     :host {
       display: flex;
       flex: 1;
@@ -78,14 +78,14 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
     ::slotted([slot="footer"]) { padding: 0 14px 12px; }
     @media (max-width: 760px) { ::slotted([slot="footer"]) { padding: 0 11px 12px; } }
     @media (max-height: 480px) { ::slotted([slot="footer"]) { padding-bottom: 7px; } }
-  `;let ee=ue;customElements.get("music-panel-frame")||customElements.define("music-panel-frame",ee);const H=class H extends m{constructor(){super(...arguments),this.mode="write",this.requestWrite=()=>this.requestMode("write"),this.requestRead=()=>this.requestMode("read"),this.requestListen=()=>this.requestMode("listen"),this.requestPages=()=>this.requestMode("pages"),this.preloadListen=()=>{Le(async()=>{const{preloadViewAssets:a}=await import("./view-router-fpUureOg.js").then(n=>n.f);return{preloadViewAssets:a}},__vite__mapDeps([0,1,2,3])).then(({preloadViewAssets:a})=>a("listen"))}}requestMode(a){this.dispatchEvent(new CustomEvent("view-request",{detail:{mode:a},bubbles:!0,composed:!0}))}render(){return o`
+  `;let te=ue;customElements.get("music-panel-frame")||customElements.define("music-panel-frame",te);const W=class W extends m{constructor(){super(...arguments),this.mode="write",this.requestWrite=()=>this.requestMode("write"),this.requestRead=()=>this.requestMode("read"),this.requestListen=()=>this.requestMode("listen"),this.requestPages=()=>this.requestMode("pages"),this.preloadListen=()=>{Oe(async()=>{const{preloadViewAssets:a}=await import("./view-router-BPTXKc0C.js").then(n=>n.f);return{preloadViewAssets:a}},__vite__mapDeps([0,1,2,3])).then(({preloadViewAssets:a})=>a("listen"))}}requestMode(a){this.dispatchEvent(new CustomEvent("view-request",{detail:{mode:a},bubbles:!0,composed:!0}))}render(){return o`
       <nav part="group" aria-label="Workspace view">
-        <en-button part="button" id="view-write" variant="ghost" aria-pressed=${this.mode==="write"} @click=${this.requestWrite}>${e(We,"Write")}</en-button>
-        <en-button part="button" id="view-read" variant="ghost" aria-pressed=${this.mode==="read"} @click=${this.requestRead}>${e(qe,"Read")}</en-button>
-        <en-button part="button" id="view-listen" variant="ghost" aria-pressed=${this.mode==="listen"} @pointerenter=${this.preloadListen} @focus=${this.preloadListen} @click=${this.requestListen}>${e(Ae,"Listen")}</en-button>
-        <en-button part="button" id="view-pages" variant="ghost" aria-pressed=${this.mode==="pages"} @click=${this.requestPages}>${e(Be,"Pages")}</en-button>
+        <en-button part="button" id="view-write" variant="ghost" aria-pressed=${this.mode==="write"} @click=${this.requestWrite}>${e(Be,"Write")}</en-button>
+        <en-button part="button" id="view-read" variant="ghost" aria-pressed=${this.mode==="read"} @click=${this.requestRead}>${e(Ae,"Read")}</en-button>
+        <en-button part="button" id="view-listen" variant="ghost" aria-pressed=${this.mode==="listen"} @pointerenter=${this.preloadListen} @focus=${this.preloadListen} @click=${this.requestListen}>${e(Te,"Listen")}</en-button>
+        <en-button part="button" id="view-pages" variant="ghost" aria-pressed=${this.mode==="pages"} @click=${this.requestPages}>${e(je,"Pages")}</en-button>
       </nav>
-    `}mount(){this.performUpdate();for(const a of this.renderRoot.querySelectorAll("en-button"))a.performUpdate?.()}};H.properties={mode:{attribute:!1}},H.styles=g`
+    `}mount(){this.performUpdate();for(const a of this.renderRoot.querySelectorAll("en-button"))a.performUpdate?.()}};W.properties={mode:{attribute:!1}},W.styles=g`
     :host {
       display: inline-flex;
       min-width: 0;
@@ -151,7 +151,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       en-button::part(control):focus-visible { outline: var(--music-ui-focus-width) dashed Highlight; }
     }
     @media print { :host { display: none !important; } }
-  `;let te=H;customElements.get("music-view-switch")||customElements.define("music-view-switch",te);function qt(i="write"){return o`
+  `;let ae=W;customElements.get("music-view-switch")||customElements.define("music-view-switch",ae);function qt(i="write"){return o`
     <a id="skip-to-score" class="skip-link nonprinting" href="#score-editor">Skip to the score</a>
     <header class="app-header nonprinting">
       <div class="header-document"><a class="brand" href=${"/music-notes/index.html"} aria-label="Music Notes notation workbook">Music Notes</a>
@@ -162,7 +162,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
             <span id="workspace-feedback-label" class="workspace-feedback-label" role="status" aria-live="polite" aria-atomic="true"></span>
           </div>
         </div>
-        <en-button id="active-part-label" class="part-navigation" variant="secondary" popovertarget="location-panel" aria-describedby="part-navigation-help" title="Choose part and location">${e(je,o`<span data-control-label>Full score</span>`,{layout:"inline"})}</en-button>
+        <en-button id="active-part-label" class="part-navigation" variant="secondary" popovertarget="location-panel" aria-describedby="part-navigation-help" title="Choose part and location">${e(Qe,o`<span data-control-label>Full score</span>`,{layout:"inline"})}</en-button>
         <span id="part-navigation-help" class="visually-hidden">Choose the part or musical location to view.</span>
         <label id="header-part-focus" class="header-part-focus" for="header-part-select" hidden>
           <span class="visually-hidden">Focus instrument</span>
@@ -181,14 +181,14 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </div>
         <div class="history-actions" aria-label="Edit history">
           <en-button id="undo" class="quiet-button" title="Undo (Command or Control + Z)" disabled="" variant="ghost">${e(p,"Undo")}</en-button>
-          <en-button id="redo" class="quiet-button" title="Redo (Command or Control + Shift + Z)" disabled="" variant="ghost">${e(Qe,"Redo")}</en-button>
+          <en-button id="redo" class="quiet-button" title="Redo (Command or Control + Shift + Z)" disabled="" variant="ghost">${e(Ke,"Redo")}</en-button>
           <div id="workspace-review-slot" class="workspace-review-slot">
-            <en-button id="workspace-review-trigger" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(Ke,o`<span data-control-label>Review</span>`)}</en-button>
+            <en-button id="workspace-review-trigger" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(Ge,o`<span data-control-label>Review</span>`)}</en-button>
           </div>
         </div>
         <div class="document-actions">
-          <en-button id="source-trigger" class="quiet-button" variant="ghost" popovertarget="source-panel">${e(ie,"Source")}</en-button>
-          <en-button id="document-menu-trigger" class="document-menu-trigger" variant="secondary" popovertarget="document-menu">${e(Ge,"Document")}</en-button>
+          <en-button id="source-trigger" class="quiet-button" variant="ghost" popovertarget="source-panel">${e(se,"Source")}</en-button>
+          <en-button id="document-menu-trigger" class="document-menu-trigger" variant="secondary" popovertarget="document-menu">${e(Ve,"Document")}</en-button>
         </div>
       </div>
     </header>
@@ -243,7 +243,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <p id="read-location" class="field-help" role="status">Reading at authored pitch.</p>
       </div>
       <div class="read-navigation">
-        <en-button id="read-previous" variant="secondary">${e(se,"Previous")}</en-button>
+        <en-button id="read-previous" variant="secondary">${e(le,"Previous")}</en-button>
         <label class="field" for="read-measure">Go to measure<select id="read-measure" name="read-measure" class="author-select">
             <button type="button"><selectedcontent></selectedcontent></button>
             <option value="">Choose a measure</option>
@@ -251,13 +251,13 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </label>
         <en-button id="read-go" variant="secondary">${e(u,"Go")}</en-button>
         <en-button id="read-next" variant="secondary">${e(u,"Next")}</en-button>
-        <en-button id="read-refit" class="quiet-button" variant="ghost">${e(Ve,"Refit this window")}</en-button>
+        <en-button id="read-refit" class="quiet-button" variant="ghost">${e(_e,"Refit this window")}</en-button>
       </div>
     </section>
   `}function Rt(){return o`
     <section id="pages-tools" class="pages-tools nonprinting" aria-label="Paper and publishing" hidden="">
       <div class="page-controls">
-        <en-button id="print-score" class="primary-button" variant="primary">${e(Oe,"Print / Save as PDF")}</en-button>
+        <en-button id="print-score" class="primary-button" variant="primary">${e(He,"Print / Save as PDF")}</en-button>
         <div class="page-zoom-group" role="group" aria-label="Printed notation zoom">
           <en-button id="page-zoom-out" class="quiet-button page-zoom-step" variant="ghost" title="Smaller notation on paper" aria-label="Decrease printed notation size">−</en-button>
           <span id="page-zoom-value" class="page-zoom-value" aria-live="polite">100%</span>
@@ -382,8 +382,8 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <div id="turn-preview" class="turn-preview"></div>
           <p class="field-help">Check both sides of the turn for the whole part. Open improvisation and one resting voice do not establish time to turn.</p>
           <div class="button-row">
-            <en-button id="mark-turn-reviewed" variant="secondary">${e(Te,"Mark reviewed")}</en-button>
-            <en-button id="clear-turn-review" class="quiet-button" variant="ghost">${e(Re,"Clear review")}</en-button>
+            <en-button id="mark-turn-reviewed" variant="secondary">${e(Re,"Mark reviewed")}</en-button>
+            <en-button id="clear-turn-review" class="quiet-button" variant="ghost">${e(Pe,"Clear review")}</en-button>
           </div>
         </div>
       </section>
@@ -402,26 +402,26 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </div>
       </section>
     </section>
-  `}const ye="Staff, measure, voice, and event navigation";function Ie(i){const a=new Set(i.selectedIds);return o`
-    ${P(i.measure.voices,n=>n.id,(n,s)=>o`
+  `}const we="Staff, measure, voice, and event navigation";function Fe(i){const a=new Set(i.selectedIds);return o`
+    ${N(i.measure.voices,n=>n.id,(n,s)=>o`
       <div class="event-voice-group">
         <p class="field-help">Voice ${s+1}</p>
-        ${P(n.events,l=>l.id,l=>o`
+        ${N(n.events,l=>l.id,l=>o`
           <en-button variant="secondary" data-source-id=${l.id}
             aria-pressed=${String(a.has(l.id))}
-            class=${s===i.voiceIndex?"active-voice":""}>${e(_e(l),`${fe(l)} · at ${me(l.onset)}`,{layout:"inline"})}</en-button>
-          ${P(l.markings??[],b=>b.id,b=>o`
-            <en-button variant="secondary" class="event-marking-link" data-source-id=${b.id}
-              aria-current=${i.activeMarkingId===b.id?"true":Se}>${e(Ze(b),`${Ye(b)} · attached to ${fe(l)}`,{layout:"inline"})}</en-button>
+            class=${s===i.voiceIndex?"active-voice":""}>${e(Ye(l),`${fe(l)} · at ${me(l.onset)}`,{layout:"inline"})}</en-button>
+          ${N(l.markings??[],v=>v.id,v=>o`
+            <en-button variant="secondary" class="event-marking-link" data-source-id=${v.id}
+              aria-current=${i.activeMarkingId===v.id?"true":Ce}>${e(Je(v),`${Ze(v)} · attached to ${fe(l)}`,{layout:"inline"})}</en-button>
           `)}
         `)}
       </div>
     `)}
-    ${P(i.measure.annotations,n=>n.id,n=>o`
-      <en-button variant="secondary" data-source-id=${n.id}>${e(n.kind==="dynamics"?Pe:n.kind==="tempo"?d:N,`${n.kind}: ${n.text||n.bpm} · at ${me(n.onset)}`,{layout:"inline"})}</en-button>
+    ${N(i.measure.annotations,n=>n.id,n=>o`
+      <en-button variant="secondary" data-source-id=${n.id}>${e(n.kind==="dynamics"?Ne:n.kind==="tempo"?d:D,`${n.kind}: ${n.text||n.bpm} · at ${me(n.onset)}`,{layout:"inline"})}</en-button>
     `)}
-  `}function de(i){if(!i.isConnected)return null;const a=i.getRootNode();return"host"in a&&de(a.host)!==a.host?null:a.activeElement??null}function Fe(i){const a=de(i);return a&&i.contains(a)&&a.dataset.sourceId?{element:a,sourceId:a.dataset.sourceId}:void 0}function Ue(i,a,n){if(!a||!i.isConnected)return;if(i.contains(a.element)){de(i)!==a.element&&a.element.focus({preventScroll:!0});return}([...i.querySelectorAll("en-button[data-source-id], button[data-source-id]")].find(l=>l.dataset.sourceId===a.sourceId)??i.querySelector("en-button, button")??n)?.focus({preventScroll:!0})}const W=class W extends m{constructor(){super(...arguments),this.navigationLabel=ye,this.navigate=a=>{const s=a.composedPath().find(l=>l instanceof Element&&(l.localName==="en-button"||l.localName==="button")&&this.renderRoot.contains(l))?.dataset.sourceId;s&&this.dispatchEvent(new CustomEvent("navigate-request",{bubbles:!0,composed:!0,detail:{sourceId:s,shiftKey:a.shiftKey===!0,metaKey:a.metaKey===!0,ctrlKey:a.ctrlKey===!0,altKey:a.altKey===!0}}))}}renderState(a,n){this.fallbackFocus=n,this.state=a,this.requestUpdate(),this.performUpdate()}willUpdate(){this.focused=Fe(this.renderRoot)}updated(){for(const a of this.renderRoot.querySelectorAll("en-button"))a.performUpdate?.();Ue(this.renderRoot,this.focused,this.fallbackFocus??this.renderRoot.querySelector("nav")??void 0),this.focused=void 0}render(){return o`<nav role="navigation" aria-label=${this.navigationLabel||ye}
-      tabindex="-1" @click=${this.navigate}>${this.state?Ie(this.state):Se}</nav>`}};W.properties={state:{attribute:!1},navigationLabel:{attribute:"aria-label"}},W.styles=g`
+  `}function de(i){if(!i.isConnected)return null;const a=i.getRootNode();return"host"in a&&de(a.host)!==a.host?null:a.activeElement??null}function Ue(i){const a=de(i);return a&&i.contains(a)&&a.dataset.sourceId?{element:a,sourceId:a.dataset.sourceId}:void 0}function Le(i,a,n){if(!a||!i.isConnected)return;if(i.contains(a.element)){de(i)!==a.element&&a.element.focus({preventScroll:!0});return}([...i.querySelectorAll("en-button[data-source-id], button[data-source-id]")].find(l=>l.dataset.sourceId===a.sourceId)??i.querySelector("en-button, button")??n)?.focus({preventScroll:!0})}const B=class B extends m{constructor(){super(...arguments),this.navigationLabel=we,this.navigate=a=>{const s=a.composedPath().find(l=>l instanceof Element&&(l.localName==="en-button"||l.localName==="button")&&this.renderRoot.contains(l))?.dataset.sourceId;s&&this.dispatchEvent(new CustomEvent("navigate-request",{bubbles:!0,composed:!0,detail:{sourceId:s,shiftKey:a.shiftKey===!0,metaKey:a.metaKey===!0,ctrlKey:a.ctrlKey===!0,altKey:a.altKey===!0}}))}}renderState(a,n){this.fallbackFocus=n,this.state=a,this.requestUpdate(),this.performUpdate()}willUpdate(){this.focused=Ue(this.renderRoot)}updated(){for(const a of this.renderRoot.querySelectorAll("en-button"))a.performUpdate?.();Le(this.renderRoot,this.focused,this.fallbackFocus??this.renderRoot.querySelector("nav")??void 0),this.focused=void 0}render(){return o`<nav role="navigation" aria-label=${this.navigationLabel||we}
+      tabindex="-1" @click=${this.navigate}>${this.state?Fe(this.state):Ce}</nav>`}};B.properties={state:{attribute:!1},navigationLabel:{attribute:"aria-label"}},B.styles=g`
     :host {
       display: block;
       min-width: 0;
@@ -496,7 +496,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         outline: var(--music-ui-focus-width) dashed Highlight;
       }
     }
-  `;let U=W;customElements.get("music-event-navigator")||customElements.define("music-event-navigator",U);const we=new WeakSet;function oa(i,a,n){if(i instanceof U){i.renderState(a,n);return}const s=Fe(i);we.has(i)||(i.replaceChildren(),we.add(i)),Ce(Ie(a),i);for(const l of i.querySelectorAll("en-button"))l.performUpdate?.();Ue(i,s,n)}const pe=class pe extends m{constructor(){super(...arguments),this.onScroll=a=>{const n=a.composedPath()[0];!this.isConnected||!(n instanceof HTMLElement)||this.dispatchEvent(new CustomEvent("notation-viewport-change",{bubbles:!0,composed:!0,detail:{scroller:n,layout:this.surface?.getLayoutGeometry()}}))}}mount(){this.performUpdate()}get scoreMount(){return this.mount(),this.renderRoot.querySelector(".score-mount")}get overlayMount(){return this.mount(),this.renderRoot.querySelector(".author-overlays")}get previewMount(){return this.mount(),this.renderRoot.querySelector(".gesture-overlays")}get surface(){return this.scoreMount.querySelector("music-system,music-staff,music-measure")??void 0}getNativeControlBounds(){return this.isConnected?(this.mount(),[...this.renderRoot.querySelectorAll("slot")].flatMap(a=>a.assignedElements({flatten:!0})).filter(a=>a instanceof HTMLElement&&a.getClientRects().length>0).map(a=>a.getBoundingClientRect()).filter(a=>a.width>0&&a.height>0)):[]}render(){return o`
+  `;let L=B;customElements.get("music-event-navigator")||customElements.define("music-event-navigator",L);const $e=new WeakSet;function oa(i,a,n){if(i instanceof L){i.renderState(a,n);return}const s=Ue(i);$e.has(i)||(i.replaceChildren(),$e.add(i)),qe(Fe(a),i);for(const l of i.querySelectorAll("en-button"))l.performUpdate?.();Le(i,s,n)}const pe=class pe extends m{constructor(){super(...arguments),this.onScroll=a=>{const n=a.composedPath()[0];!this.isConnected||!(n instanceof HTMLElement)||this.dispatchEvent(new CustomEvent("notation-viewport-change",{bubbles:!0,composed:!0,detail:{scroller:n,layout:this.surface?.getLayoutGeometry()}}))}}mount(){this.performUpdate()}get scoreMount(){return this.mount(),this.renderRoot.querySelector(".score-mount")}get overlayMount(){return this.mount(),this.renderRoot.querySelector(".author-overlays")}get previewMount(){return this.mount(),this.renderRoot.querySelector(".gesture-overlays")}get surface(){return this.scoreMount.querySelector("music-system,music-staff,music-measure")??void 0}getNativeControlBounds(){return this.isConnected?(this.mount(),[...this.renderRoot.querySelectorAll("slot")].flatMap(a=>a.assignedElements({flatten:!0})).filter(a=>a instanceof HTMLElement&&a.getClientRects().length>0).map(a=>a.getBoundingClientRect()).filter(a=>a.width>0&&a.height>0)):[]}render(){return o`
       <slot name="actions" part="actions" data-author-input="native"></slot>
       <div class="score-mount" part="score" @scroll=${this.onScroll}></div>
       <div class="author-overlays" part="selection" aria-hidden="true"></div>
@@ -523,17 +523,17 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       .author-event-focus { border-color: CanvasText; box-shadow: none; }
     }
     @media print { :host { display: none !important; } }
-  `;let ae=pe;customElements.get("music-score-viewport")||customElements.define("music-score-viewport",ae);function Pt(){return o`
+  `;let oe=pe;customElements.get("music-score-viewport")||customElements.define("music-score-viewport",oe);function Pt(){return o`
     <section slot="score" id="score-editor" class="score-editor" tabindex="0" aria-label="Music score editor" aria-describedby="keyboard-help">
       <div id="score-scroll" class="score-scroll" tabindex="0" aria-label="Notation viewport">
         <music-score-viewport id="score-host" class="score-host"></music-score-viewport>
-        <details id="navigator-panel" class="navigator-panel nonprinting"><summary>${e(Je,"Navigate the score as a list",{layout:"inline"})}</summary>
+        <details id="navigator-panel" class="navigator-panel nonprinting"><summary>${e(Xe,"Navigate the score as a list",{layout:"inline"})}</summary>
           <music-event-navigator id="event-navigator" class="event-navigator" aria-label="Staff, measure, voice, and event navigation"></music-event-navigator>
         </details>
-        <details id="keyboard-shortcuts" class="keyboard-shortcuts nonprinting"><summary id="keyboard-shortcuts-summary">${e(Xe,"Keyboard shortcuts",{layout:"inline"})}</summary>
+        <details id="keyboard-shortcuts" class="keyboard-shortcuts nonprinting"><summary id="keyboard-shortcuts-summary">${e(et,"Keyboard shortcuts",{layout:"inline"})}</summary>
           <p id="keyboard-help" class="keyboard-help">With the score focused: in Write notes, N/R chooses a note or rest without inserting, Left/Right moves the writing point through existing music and bars, and Enter inserts the current recipe. A–G writes natural pitches in the configured octave on pitched staves. In Select, Left/Right selects music, Shift extends a range, Enter opens Properties, and Delete or Backspace removes the selection. Tap Select more in the palette, then tap notes to add or remove them. Tap Select more again to keep the selection and finish collecting. Relate opens From/Through selectors for a continuous passage. Escape cancels an active gesture or collection; when idle, it keeps the current mode. Command or Control + C copies selected notes; switch to Write notes and use Command or Control + V to paste at the writing cursor. Insertions continue through later bars as needed. Command or Control + Z undoes. Native fields and readable text keep their usual keys.</p>
         </details>
-        <footer class="workspace-footer nonprinting"><a href=${"/music-notes/index.html"}>${e(qe,"Notation workbook",{layout:"inline"})}</a>
+        <footer class="workspace-footer nonprinting"><a href=${"/music-notes/index.html"}>${e(Ae,"Notation workbook",{layout:"inline"})}</a>
           <span>Written in musical HTML</span>
         </footer>
       </div>
@@ -551,7 +551,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       </div>
       <div class="properties-actions">
         <en-button id="properties-pitch" variant="secondary" popovertarget="selection-pitch-chooser" aria-label="Pitch spelling and quarter-tone alterations" disabled>${e(y,"Spelling…")}</en-button>
-        <en-button id="selection-prepare-drag" disabled variant="secondary">${e(et,"Prepare pitch drag")}</en-button>
+        <en-button id="selection-prepare-drag" disabled variant="secondary">${e(tt,"Prepare pitch drag")}</en-button>
       </div>
       ${Dt()}
       <details id="event-details" class="sub-disclosure event-details"><summary>Event details</summary>
@@ -669,9 +669,11 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       <p id="event-markings-empty" class="field-help">No marks attached to this event.</p>
       <div id="event-markings-rows"></div>
       <div class="button-row">
-        <en-button id="add-event-articulation" variant="secondary">${e(B,"Add articulation")}</en-button>
-        <en-button id="add-event-ornament" variant="secondary">${e(tt,"Add ornament")}</en-button>
-        <en-button id="add-event-interval" variant="secondary">${e(Ne,"Add harmony interval")}</en-button>
+        <en-button id="add-event-articulation" variant="secondary">${e(j,"Add articulation")}</en-button>
+        <en-button id="add-event-ornament" variant="secondary">${e(at,"Add ornament")}</en-button>
+        <en-button id="add-event-interval" variant="secondary">${e(De,"Add harmony interval")}</en-button>
+        <en-button id="add-event-lyric" variant="secondary">${e(b,"Add lyric")}</en-button>
+        <en-button id="add-event-fingering" variant="secondary">${e(P,"Add fingering")}</en-button>
       </div>
       <p id="event-markings-availability" class="field-help"></p>
       <p id="event-markings-placement-help" class="field-help">Articulations and ornaments are placed automatically opposite the drawn stem, or above when there is no stem. Harmony direction stays above or below the main pitch.</p>
@@ -701,8 +703,12 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       </div>
       <p id="range-status" class="field-help" role="status" tabindex="-1">Select events from one voice for ties, tuplets, or conversion.</p>
       <div class="button-row">
-        <en-button id="tie-events" variant="secondary">${e(le,"Tie selected notes")}</en-button>
-        <en-button id="clear-ties" variant="secondary">${e(at,o`<span id="clear-ties-label" data-control-label>Clear connected ties</span>`)}</en-button>
+        <en-button id="tie-events" variant="secondary">${e(F,"Tie selected notes")}</en-button>
+        <en-button id="clear-ties" variant="secondary">${e(ge,o`<span id="clear-ties-label" data-control-label>Clear connected ties</span>`)}</en-button>
+      </div>
+      <div class="button-row">
+        <en-button id="slur-events" variant="secondary">${e(F,"Slur selected notes")}</en-button>
+        <en-button id="clear-slurs" variant="secondary">${e(ge,o`<span id="clear-slurs-label" data-control-label>Remove slurs</span>`)}</en-button>
       </div>
       <section id="tuplet-inspector" class="subsection tuplet-section" aria-label="Tuplets">
         <div class="panel-heading">
@@ -828,7 +834,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       <div class="field-grid annotation-position-fields">
         <div class="onset-actions">
           <en-button id="annotation-at-start" class="quiet-button" variant="ghost">${e(it,"At bar start")}</en-button>
-          <en-button id="annotation-at-selection" class="quiet-button" variant="ghost">${e(De,"Use selected position")}</en-button>
+          <en-button id="annotation-at-selection" class="quiet-button" variant="ghost">${e(Ee,"Use selected position")}</en-button>
         </div>
         <label class="field" for="annotation-at">Position in whole notes<input id="annotation-at" name="annotation-at" type="text" value="0" placeholder="0, 1/4, 1/2…" aria-describedby="annotation-position-help">
         </label>
@@ -873,11 +879,11 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </div>
       </details>
       <div class="button-row panel-actions annotation-actions">
-        <en-button id="add-annotation" class="primary-button" variant="primary">${e(v,"Add instruction")}</en-button>
+        <en-button id="add-annotation" class="primary-button" variant="primary">${e(b,"Add instruction")}</en-button>
         <en-button id="add-annotation-next" variant="secondary">${e(u,"Add & next bar")}</en-button>
         <en-button id="update-annotation" hidden="" variant="secondary">${e(c,"Apply changes")}</en-button>
         <en-button id="update-annotation-next" hidden="" variant="secondary">${e(u,"Apply & next bar")}</en-button>
-        <en-button id="new-annotation" class="quiet-button" hidden="" variant="ghost">${e(v,o`<span id="new-annotation-label" data-control-label>New instruction</span>`)}</en-button>
+        <en-button id="new-annotation" class="quiet-button" hidden="" variant="ghost">${e(b,o`<span id="new-annotation-label" data-control-label>New instruction</span>`)}</en-button>
         <en-button id="remove-annotation" class="danger-button" hidden="" variant="danger">${e(R,"Remove instruction")}</en-button>
       </div>
     </section>
@@ -905,9 +911,9 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <label class="field" for="measure-clef">Clef<select id="measure-clef" name="measure-clef" class="author-select">
             <button type="button"><selectedcontent></selectedcontent></button>
             ${t({value:"treble",label:"Treble",icon:re})}
-            ${t({value:"bass",label:"Bass",icon:Ee})}
-            ${t({value:"alto",label:"Alto",icon:F})}
-            ${t({value:"tenor",label:"Tenor",icon:F})}
+            ${t({value:"bass",label:"Bass",icon:Me})}
+            ${t({value:"alto",label:"Alto",icon:U})}
+            ${t({value:"tenor",label:"Tenor",icon:U})}
           </select>
         </label>
       </div>
@@ -971,18 +977,18 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       </div>
       <div class="button-row">
         <en-button id="apply-measure" class="primary-button" variant="primary">${e(c,"Apply measure settings")}</en-button>
-        <en-button id="add-voice" variant="secondary">${e(v,"Add voice")}</en-button>
+        <en-button id="add-voice" variant="secondary">${e(b,"Add voice")}</en-button>
       </div>
       <div class="subsection">
         <p id="short-ending-help" class="field-help">A deliberate short ending must be reviewed before publishing; marking a draft does not approve it.</p>
         <p id="short-ending-empty-help" class="field-help" hidden>This measure has unwritten voices. Write each empty voice or use Fill remainder with rests below before approving a short ending.</p>
         <div class="button-row">
-          <en-button id="review-short-measure" aria-describedby="measure-draft-status short-ending-help" variant="secondary">${e(Te,"Approve intentional short ending",{layout:"inline"})}</en-button>
-          <en-button id="clear-short-review" class="quiet-button" variant="ghost">${e(Re,"Clear approval")}</en-button>
+          <en-button id="review-short-measure" aria-describedby="measure-draft-status short-ending-help" variant="secondary">${e(Re,"Approve intentional short ending",{layout:"inline"})}</en-button>
+          <en-button id="clear-short-review" class="quiet-button" variant="ghost">${e(Pe,"Clear approval")}</en-button>
         </div>
       </div>
       <div class="subsection button-row">
-        <en-button id="move-measure-earlier" variant="secondary">${e(se,"Move measure earlier")}</en-button>
+        <en-button id="move-measure-earlier" variant="secondary">${e(le,"Move measure earlier")}</en-button>
         <en-button id="move-measure-later" variant="secondary">${e(u,"Move measure later")}</en-button>
         <en-button id="remove-measure" class="danger-button" variant="danger">${e(R,"Remove measure")}</en-button>
       </div>
@@ -1014,13 +1020,13 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       <div class="tools-header">
         <h2 id="workspace-tools-heading" class="visually-hidden">Writing tools</h2>
         <h2 id="properties-heading">Properties</h2>
-        <en-button id="other-tools" class="quiet-button" variant="ghost">${e(M,"Other tools")}</en-button>
-        <en-button id="back-to-properties" class="quiet-button" variant="ghost" hidden>${e(se,"Back to properties")}</en-button>
+        <en-button id="other-tools" class="quiet-button" variant="ghost">${e(P,"Other tools")}</en-button>
+        <en-button id="back-to-properties" class="quiet-button" variant="ghost" hidden>${e(le,"Back to properties")}</en-button>
         <en-button id="tools-hide" class="quiet-button" variant="ghost" aria-label="Close writing tools">${e(r,"Close",{layout:"inline"})}</en-button>
       </div>
       <div id="tools-tablist" class="tools-tablist" role="tablist" aria-label="Other writing tools" hidden>
-        <button id="tool-tab-rhythm" type="button" role="tab" aria-controls="passage-inspector" aria-selected="true" tabindex="0">${e(le,"Relationships")}</button>
-        <button id="tool-tab-markings" type="button" role="tab" aria-controls="annotation-inspector" aria-selected="false" tabindex="-1">${e(Pe,"Instructions")}</button>
+        <button id="tool-tab-rhythm" type="button" role="tab" aria-controls="passage-inspector" aria-selected="true" tabindex="0">${e(F,"Relationships")}</button>
+        <button id="tool-tab-markings" type="button" role="tab" aria-controls="annotation-inspector" aria-selected="false" tabindex="-1">${e(Ne,"Instructions")}</button>
         <button id="tool-tab-measure" type="button" role="tab" aria-controls="measure-inspector" aria-selected="false" tabindex="-1">${e(lt,"Measure")}</button>
       </div>
       ${Nt()}
@@ -1050,8 +1056,8 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
               <en-button id="cancel-entry-drag" class="quiet-button palette-action" variant="ghost" aria-label="Cancel prepared note drag" hidden>${e(c,"Done")}</en-button>
             </div>
             <div id="entry-slot-action" class="palette-slot">
-              <en-button id="insert-event" class="quiet-button palette-action" variant="ghost" aria-describedby="entry-destination">${e(v,o`<span id="insert-event-label">Insert here</span><span id="insert-event-destination" class="control-caption" hidden></span>`,{layout:"inline"})}</en-button>
-              <en-button id="drag-entry" variant="secondary" hidden class="gesture-handle entry-drag-handle palette-action" aria-label="Drag the configured note to the staff" aria-describedby="pointer-help pitch-help position-help" title="Drag the next note to the staff">${e(Me,o`<span data-control-label>Drag note</span><span id="drag-entry-value" class="visually-hidden">C4 quarter note</span>`)}</en-button>
+              <en-button id="insert-event" class="quiet-button palette-action" variant="ghost" aria-describedby="entry-destination">${e(b,o`<span id="insert-event-label">Insert here</span><span id="insert-event-destination" class="control-caption" hidden></span>`,{layout:"inline"})}</en-button>
+              <en-button id="drag-entry" variant="secondary" hidden class="gesture-handle entry-drag-handle palette-action" aria-label="Drag the configured note to the staff" aria-describedby="pointer-help pitch-help position-help" title="Drag the next note to the staff">${e(ze,o`<span data-control-label>Drag note</span><span id="drag-entry-value" class="visually-hidden">C4 quarter note</span>`)}</en-button>
             </div>
           </section>
         </div>
@@ -1069,8 +1075,8 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
               <div id="selection-actions" class="selection-actions">
                 <div id="selection-slot-1" class="palette-slot selection-pitch-slot">
                   <en-button id="selection-pitch" class="selection-action selection-pitch-action" variant="secondary" popovertarget="selection-pitch-chooser" hidden>${e(re,o`<span data-control-label>Pitch</span>`)}</en-button>
-                  <en-button id="selection-shared" class="selection-action" variant="secondary" popovertarget="selection-shared-chooser" hidden>${e(M,o`<span data-control-label>Shared properties</span>`)}</en-button>
-                  <en-button id="selection-mark-edit" class="selection-action" variant="secondary" hidden>${e(N,o`<span data-control-label>Edit mark</span>`)}</en-button>
+                  <en-button id="selection-shared" class="selection-action" variant="secondary" popovertarget="selection-shared-chooser" hidden>${e(P,o`<span data-control-label>Shared properties</span>`)}</en-button>
+                  <en-button id="selection-mark-edit" class="selection-action" variant="secondary" hidden>${e(D,o`<span data-control-label>Edit mark</span>`)}</en-button>
                   <div class="selection-direct-choices">
                     <div id="selection-road-directions" class="selection-shortcuts" role="radiogroup" aria-label="Relative pitch direction" hidden>
                       <button id="selection-higher" type="button" role="radio" aria-checked="false" tabindex="-1">${e(z,"Higher")}</button>
@@ -1083,8 +1089,8 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
                   <en-button id="selection-value" class="selection-action" variant="secondary" popovertarget="selection-value-chooser" disabled>${e(d,o`<span data-control-label>Value</span>`)}</en-button>
                 </div>
                 <div id="selection-slot-3" class="palette-slot">
-                  <en-button id="selection-attached-marks" class="selection-action" variant="secondary" aria-label="Attached marks for selected event" disabled>${e(B,"Marks")}</en-button>
-                  <en-button id="selection-relationships" class="selection-action" variant="secondary" aria-label="Relationships for the selected events" hidden>${e(le,o`<span data-control-label>Relate</span>`)}</en-button>
+                  <en-button id="selection-attached-marks" class="selection-action" variant="secondary" aria-label="Attached marks for selected event" disabled>${e(j,"Marks")}</en-button>
+                  <en-button id="selection-relationships" class="selection-action" variant="secondary" aria-label="Relationships for the selected events" hidden>${e(F,o`<span data-control-label>Relate</span>`)}</en-button>
                   <en-button id="drag-pitch" class="gesture-handle footer-drag-handle" variant="secondary" aria-label="Drag selected pitch" aria-describedby="drag-pitch-help pointer-help" title="Drag vertically to change the selected pitch" disabled hidden>${e(pt,"Drag pitch")}</en-button>
                 </div>
                 <div id="selection-collection" class="palette-slot selection-collection" role="group" aria-label="Build a selection">
@@ -1101,11 +1107,11 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       </div>
       <div id="workspace-mode-slot" class="workspace-mode-slot" role="group" aria-label="Editing mode">
         <en-button id="toggle-entry" variant="secondary" aria-pressed="false" aria-describedby="entry-destination">${e(bt,o`<span id="entry-mode-label">Write notes</span>`)}</en-button>
-        <en-button id="select-mode" aria-pressed="true" variant="secondary">${e(De,"Select")}</en-button>
+        <en-button id="select-mode" aria-pressed="true" variant="secondary">${e(Ee,"Select")}</en-button>
       </div>
       <div id="palette-more-slot" class="palette-more-slot">
-        <en-button id="edit-selected-event" class="selection-action selection-more" variant="secondary" aria-controls="workspace-tools" aria-expanded="false" aria-describedby="edit-selected-help">${e(ge,o`<span id="edit-selected-label">More</span><span id="edit-selected-value" hidden></span>`)}</en-button>
-        <en-button id="tools-toggle" class="tools-toggle" variant="secondary" aria-controls="workspace-tools" aria-expanded="false">${e(ge,o`<span data-tools-toggle-label>More</span>`)}</en-button>
+        <en-button id="edit-selected-event" class="selection-action selection-more" variant="secondary" aria-controls="workspace-tools" aria-expanded="false" aria-describedby="edit-selected-help">${e(ye,o`<span id="edit-selected-label">More</span><span id="edit-selected-value" hidden></span>`)}</en-button>
+        <en-button id="tools-toggle" class="tools-toggle" variant="secondary" aria-controls="workspace-tools" aria-expanded="false">${e(ye,o`<span data-tools-toggle-label>More</span>`)}</en-button>
       </div>
       <en-button id="location-trigger" class="location-trigger" variant="secondary" popovertarget="location-panel" aria-label="Location and musical actions" aria-describedby="selection-controls-context entry-destination">${e(vt,o`<span id="palette-owner-label" class="control-caption">Selected</span><span id="selection-context" class="visually-hidden">Choose a musical location</span><span id="selection-controls-context" class="visually-hidden">Choose music on the staff.</span><span class="location-compact" aria-hidden="true"><span id="selection-compact-staff" class="visually-hidden">Staff</span><span id="selection-compact-context">Bar 1 · V1</span></span>`,{layout:"inline"})}</en-button>
       <span id="drag-pitch-help" class="visually-hidden">Prepare an untied single note for dragging in Properties.</span>
@@ -1217,7 +1223,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       textarea:focus-visible, [tabindex]:focus-visible { outline-color: Highlight; }
     }
     @media print { :host { display: none !important; } }
-  `;let oe=he;customElements.get("music-source-editor")||customElements.define("music-source-editor",oe);const $e=o`
+  `;let ne=he;customElements.get("music-source-editor")||customElements.define("music-source-editor",ne);const ke=o`
   <button type="button"><selectedcontent></selectedcontent></button>
   <option value="">Default (neutral)</option>
   <option value="piano">Piano</option>
@@ -1239,7 +1245,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </label>
         <label class="field" for="project-subtitle">Subtitle<input id="project-subtitle" name="project-subtitle" type="text" maxlength="240" placeholder="Optional performance note">
         </label>
-        <en-button id="score-setup-trigger" variant="secondary" popovertarget="score-setup">${e(M,"Score setup…",{layout:"inline"})}</en-button>
+        <en-button id="score-setup-trigger" variant="secondary" popovertarget="score-setup">${e(P,"Score setup…",{layout:"inline"})}</en-button>
         <div class="menu-divider"></div>
         <label class="field" for="new-template">Start with
           <select id="new-template" name="new-template" class="author-select">
@@ -1256,9 +1262,9 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <en-button id="open-project" variant="secondary">${e(yt,"Open project or musical HTML…",{layout:"inline"})}</en-button>
         <input id="project-file" type="file" accept=".json,.html,.htm,application/json,text/html" hidden="">
         <en-button id="save-project" variant="secondary" hidden="">${e(c,o`<span id="save-project-label">Save project</span>`,{layout:"inline"})}</en-button>
-        <en-button id="save-project-as" variant="secondary" hidden="">${e(Z,"Save project as…",{layout:"inline"})}</en-button>
-        <en-button id="download-project" variant="secondary">${e(Z,"Download project",{layout:"inline"})}</en-button>
-        <en-button id="export-html" variant="secondary">${e(ie,"Export musical HTML",{layout:"inline"})}</en-button>
+        <en-button id="save-project-as" variant="secondary" hidden="">${e(J,"Save project as…",{layout:"inline"})}</en-button>
+        <en-button id="download-project" variant="secondary">${e(J,"Download project",{layout:"inline"})}</en-button>
+        <en-button id="export-html" variant="secondary">${e(se,"Export musical HTML",{layout:"inline"})}</en-button>
         <p class="field-help">Local recovery stays on this device. Download a project for a portable copy.</p>
         <details class="install-help">
           <summary>Install Music Notes</summary>
@@ -1286,15 +1292,17 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
             <div class="draft-actions">
               <en-button id="discard-staff-draft" class="quiet-button" hidden="" variant="ghost">${e(h,o`<span id="discard-staff-draft-label" data-control-label>Discard &amp; reload</span>`)}</en-button>
               <en-button id="return-staff-draft" class="quiet-button" hidden="" variant="ghost">${e(p,o`<span id="return-staff-draft-label" data-control-label>Return to target</span>`)}</en-button>
-              <en-button id="review-staff-draft" class="quiet-button" hidden="" variant="ghost">${e(J,"Review current changes")}</en-button>
+              <en-button id="review-staff-draft" class="quiet-button" hidden="" variant="ghost">${e(X,"Review current changes")}</en-button>
             </div>
           </div>
           <div class="field-grid">
             <label class="field" for="staff-label">Staff label<input id="staff-label" name="staff-label" type="text" placeholder="Flute, piano upper…">
             </label>
             <label class="field" for="staff-instrument">Instrument<select id="staff-instrument" name="staff-instrument" class="author-select">
-                ${$e}
+                ${ke}
               </select>
+            </label>
+            <label class="field" for="staff-transpose">Transpose (semitones)<input id="staff-transpose" name="staff-transpose" type="number" min="-24" max="24" step="1" value="0" placeholder="0 (e.g. -2 for B♭)">
             </label>
             <label class="field" for="staff-notation">Notation<select id="staff-notation" name="staff-notation" class="author-select">
                 <button type="button"><selectedcontent></selectedcontent></button>
@@ -1306,9 +1314,9 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
             <label class="field" for="staff-clef">Initial clef<select id="staff-clef" name="staff-clef" class="author-select">
                 <button type="button"><selectedcontent></selectedcontent></button>
                 ${t({value:"treble",label:"Treble",icon:re})}
-                ${t({value:"bass",label:"Bass",icon:Ee})}
-                ${t({value:"alto",label:"Alto",icon:F})}
-                ${t({value:"tenor",label:"Tenor",icon:F})}
+                ${t({value:"bass",label:"Bass",icon:Me})}
+                ${t({value:"alto",label:"Alto",icon:U})}
+                ${t({value:"tenor",label:"Tenor",icon:U})}
               </select>
             </label>
             <label class="field" for="staff-key">Initial key<input id="staff-key" name="staff-key" type="text" value="C">
@@ -1317,7 +1325,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <p id="staff-notation-help" class="field-help">Rhythm uses one line; 3 roads uses three lines for higher, same, or lower than the previous main pitch. Both omit clef and key. Changing notation does not convert existing events. For pitched ↔ rhythm, use rhythmic slashes to preserve prescribed attacks; remove incompatible attached marks deliberately. 3 roads needs authored directions, not inferred pitches.</p>
           <div class="button-row">
             <en-button id="apply-staff" variant="secondary">${e(c,"Apply to current staff")}</en-button>
-            <en-button id="add-staff" variant="secondary">${e(v,"Add new staff")}</en-button>
+            <en-button id="add-staff" variant="secondary">${e(b,"Add new staff")}</en-button>
           </div>
           <div class="subsection">
             <div class="draft-notice">
@@ -1325,7 +1333,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
               <div class="draft-actions">
                 <en-button id="discard-part-draft" class="quiet-button" hidden="" variant="ghost">${e(h,o`<span id="discard-part-draft-label" data-control-label>Discard &amp; reload</span>`)}</en-button>
                 <en-button id="return-part-draft" class="quiet-button" hidden="" variant="ghost">${e(p,o`<span id="return-part-draft-label" data-control-label>Return to target</span>`)}</en-button>
-                <en-button id="review-part-draft" class="quiet-button" hidden="" variant="ghost">${e(J,"Review current changes")}</en-button>
+                <en-button id="review-part-draft" class="quiet-button" hidden="" variant="ghost">${e(X,"Review current changes")}</en-button>
               </div>
             </div>
             <h3>Parts</h3>
@@ -1333,7 +1341,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
               <label class="field" for="part-label">Part name<input id="part-label" name="part-label" type="text" placeholder="Piano, rhythm section…">
               </label>
               <label class="field" for="part-instrument">Instrument<select id="part-instrument" name="part-instrument" class="author-select">
-                  ${$e}
+                  ${ke}
                 </select>
               </label>
             </div>
@@ -1342,7 +1350,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
               <div id="part-staves" class="check-row"></div>
             </fieldset>
             <div class="button-row">
-              <en-button id="add-part" class="primary-button" variant="primary">${e(v,"Create part")}</en-button>
+              <en-button id="add-part" class="primary-button" variant="primary">${e(b,"Create part")}</en-button>
               <en-button id="update-part" variant="secondary">${e(c,"Update selected part")}</en-button>
               <en-button id="remove-part" class="danger-button" variant="danger">${e(R,"Remove part")}</en-button>
             </div>
@@ -1375,14 +1383,14 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <span id="remaining-time" class="remaining-time" role="status"></span>
         <div class="local-action-grid">
           <en-button id="next-measure"  variant="secondary">${e(u,"Next measure")}</en-button>
-          <en-button id="add-measure" class="quiet-button" variant="ghost">${e(v,o`<span id="add-measure-label" data-control-label>Add measure</span>`)}</en-button>
-          <en-button id="add-chord-symbol" class="primary-button" variant="primary">${e(Ne,"Add chord symbol")}</en-button>
-          <en-button id="start-entry-here"  variant="secondary">${e(N,"Start writing here")}</en-button>
-          <en-button id="resume-entry" class="quiet-button" variant="ghost" hidden>${e(N,o`<span id="resume-entry-label" data-control-label>Resume writing</span>`)}</en-button>
-          <en-button id="selection-review" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(J,"Review")}</en-button>
+          <en-button id="add-measure" class="quiet-button" variant="ghost">${e(b,o`<span id="add-measure-label" data-control-label>Add measure</span>`)}</en-button>
+          <en-button id="add-chord-symbol" class="primary-button" variant="primary">${e(De,"Add chord symbol")}</en-button>
+          <en-button id="start-entry-here"  variant="secondary">${e(D,"Start writing here")}</en-button>
+          <en-button id="resume-entry" class="quiet-button" variant="ghost" hidden>${e(D,o`<span id="resume-entry-label" data-control-label>Resume writing</span>`)}</en-button>
+          <en-button id="selection-review" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(X,"Review")}</en-button>
           <en-button id="continue-piece" hidden variant="secondary">${e(u,"Continue this piece…")}</en-button>
           <en-button id="return-to-selection" class="quiet-button" hidden variant="ghost">${e(p,"Return to selection")}</en-button>
-          <en-button id="selection-review-history" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(ze,"Review last editing problem")}</en-button>
+          <en-button id="selection-review-history" class="quiet-button" variant="ghost" popovertarget="workspace-review" hidden>${e(Ie,"Review last editing problem")}</en-button>
         </div>
         <label class="field part-picker" for="part-select">Viewing
           <select id="part-select" name="part-select" class="author-select">
@@ -1424,12 +1432,12 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <label class="field" for="event-kind">Event type<select id="event-kind" name="event-kind" class="author-select" >
             <button type="button"><selectedcontent></selectedcontent></button>
             ${t({value:"note",label:"Note",icon:d})}
-            ${t({value:"chord",label:"Chord",icon:Ae})}
+            ${t({value:"chord",label:"Chord",icon:Te})}
             ${t({value:"rhythm",label:"Rhythm note (no pitch)",icon:d})}
-            ${t({value:"road",label:"3 roads note",icon:Y})}
+            ${t({value:"road",label:"3 roads note",icon:Z})}
             ${t({value:"rest",label:"Rest",icon:ce})}
-            ${t({value:"rhythmic-slash",label:"Rhythmic slash",icon:Y})}
-            ${t({value:"slash",label:"Open slash",icon:Y})}
+            ${t({value:"rhythmic-slash",label:"Rhythmic slash",icon:Z})}
+            ${t({value:"slash",label:"Open slash",icon:Z})}
           </select>
         </label>
         <p id="entry-placement-help" class="field-help">Choose a value, then point at the staff to place a note, rest, or (in Chord mode) stack chord tones. Rest placement also works on rhythm and 3 roads staves. Insert or Enter uses the exact writing destination.</p>
@@ -1448,15 +1456,15 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           </label>
           <label id="event-alteration-field" class="field" for="event-alteration">Pitch alteration<select id="event-alteration" name="event-alteration" class="author-select" aria-describedby="pitch-help event-alteration-status">
               <button type="button"><selectedcontent></selectedcontent></button>
-              ${t({value:"-2",label:"Double flat · −2 semitones",icon:j})}
-              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:Q})}
-              ${t({value:"-1",label:"Flat · −1 semitone",icon:D})}
-              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:K})}
-              ${t({value:"0",label:"Natural · 0 semitones",icon:E,selected:!0})}
-              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:G})}
+              ${t({value:"-2",label:"Double flat · −2 semitones",icon:Q})}
+              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:K})}
+              ${t({value:"-1",label:"Flat · −1 semitone",icon:E})}
+              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:G})}
+              ${t({value:"0",label:"Natural · 0 semitones",icon:M,selected:!0})}
+              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:V})}
               ${t({value:"1",label:"Sharp · +1 semitone",icon:y})}
-              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:V})}
-              ${t({value:"2",label:"Double sharp · +2 semitones",icon:_})}
+              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:_})}
+              ${t({value:"2",label:"Double sharp · +2 semitones",icon:Y})}
               ${w("0")}
             </select>
           </label>
@@ -1510,7 +1518,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <h3 id="entry-drag-heading">Another way to place a note</h3>
           <p id="entry-drag-help" class="field-help">Prepare the drag handle, then drag it to a staff. It does not change the written value or infer an alteration. Escape or Done returns to ordinary writing.</p>
           <div class="button-row">
-            <en-button id="prepare-entry-drag" aria-describedby="entry-drag-help" variant="secondary">${e(Me,o`<span data-control-label>Prepare note drag</span>`)}</en-button>
+            <en-button id="prepare-entry-drag" aria-describedby="entry-drag-help" variant="secondary">${e(ze,o`<span data-control-label>Prepare note drag</span>`)}</en-button>
           </div>
         </section>
         <div class="subsection">
@@ -1568,7 +1576,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <en-button id="entry-direction-lower" aria-pressed="false" data-direction="lower" variant="secondary">${e(I,"Lower (bottom)")}</en-button>
         </div>
         <p class="field-help">Relative to the previous main pitch in this voice, including across rests and barlines. A tied continuation stays Same.</p>
-        <en-button id="entry-direction-options" class="quiet-button" variant="ghost" popovertarget="entry-settings">${e(M,"Other note options…")}</en-button>
+        <en-button id="entry-direction-options" class="quiet-button" variant="ghost" popovertarget="entry-settings">${e(P,"Other note options…")}</en-button>
       </div>
     </section>
   `}function Qt(){return o`
@@ -1644,23 +1652,23 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           </label>
         </div>
         <div id="selection-chooser-accidentals" role="group" aria-label="Set absolute accidental" aria-describedby="selection-pitch-help" hidden>
-          <en-button id="selection-chooser-flat" aria-pressed="false" variant="secondary">${e(D,"Flat")}</en-button>
-          <en-button id="selection-chooser-natural" aria-pressed="false" variant="secondary">${e(E,"Natural")}</en-button>
+          <en-button id="selection-chooser-flat" aria-pressed="false" variant="secondary">${e(E,"Flat")}</en-button>
+          <en-button id="selection-chooser-natural" aria-pressed="false" variant="secondary">${e(M,"Natural")}</en-button>
           <en-button id="selection-chooser-sharp" aria-pressed="false" variant="secondary">${e(y,"Sharp")}</en-button>
         </div>
         <div class="field-grid">
           <label id="selection-alteration-field" class="field" for="selection-alteration">Absolute alteration<select id="selection-alteration" name="selection-alteration" class="author-select" aria-describedby="selection-pitch-help">
               <button type="button"><selectedcontent></selectedcontent></button>
               <option value="">Mixed</option>
-              ${t({value:"-2",label:"Double flat · −2 semitones",icon:j})}
-              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:Q})}
-              ${t({value:"-1",label:"Flat · −1 semitone",icon:D})}
-              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:K})}
-              ${t({value:"0",label:"Natural · 0 semitones",icon:E})}
-              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:G})}
+              ${t({value:"-2",label:"Double flat · −2 semitones",icon:Q})}
+              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:K})}
+              ${t({value:"-1",label:"Flat · −1 semitone",icon:E})}
+              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:G})}
+              ${t({value:"0",label:"Natural · 0 semitones",icon:M})}
+              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:V})}
               ${t({value:"1",label:"Sharp · +1 semitone",icon:y})}
-              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:V})}
-              ${t({value:"2",label:"Double sharp · +2 semitones",icon:_})}
+              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:_})}
+              ${t({value:"2",label:"Double sharp · +2 semitones",icon:Y})}
             </select>
           </label>
           <div id="selection-direction-field" class="field">
@@ -1742,15 +1750,15 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <label class="field" for="selection-shared-alteration">Absolute alteration<select id="selection-shared-alteration" name="selection-shared-alteration" class="author-select" aria-describedby="selection-shared-help">
               <button type="button"><selectedcontent></selectedcontent></button>
               <option value="">Mixed</option>
-              ${t({value:"-2",label:"Double flat · −2 semitones",icon:j})}
-              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:Q})}
-              ${t({value:"-1",label:"Flat · −1 semitone",icon:D})}
-              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:K})}
-              ${t({value:"0",label:"Natural · 0 semitones",icon:E})}
-              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:G})}
+              ${t({value:"-2",label:"Double flat · −2 semitones",icon:Q})}
+              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:K})}
+              ${t({value:"-1",label:"Flat · −1 semitone",icon:E})}
+              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:G})}
+              ${t({value:"0",label:"Natural · 0 semitones",icon:M})}
+              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:V})}
               ${t({value:"1",label:"Sharp · +1 semitone",icon:y})}
-              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:V})}
-              ${t({value:"2",label:"Double sharp · +2 semitones",icon:_})}
+              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:_})}
+              ${t({value:"2",label:"Double sharp · +2 semitones",icon:Y})}
             </select>
           </label>
         </div>
@@ -1759,7 +1767,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <h3>Articulation presence</h3>
           <label class="field" for="selection-articulation">Articulation<select id="selection-articulation" name="selection-articulation" class="author-select" aria-describedby="selection-shared-help">
               <button type="button"><selectedcontent></selectedcontent></button>
-              ${t({value:"accent",label:"Accent",icon:B})}
+              ${t({value:"accent",label:"Accent",icon:j})}
               ${t({value:"staccato",label:"Staccato",icon:wt})}
               ${t({value:"tenuto",label:"Tenuto",icon:$t})}
               ${t({value:"marcato",label:"Marcato",icon:kt})}
@@ -1768,7 +1776,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
             </select>
           </label>
           <div class="button-row">
-            <en-button id="selection-add-articulation" variant="secondary">${e(v,o`<span data-control-label>Add to selection</span>`)}</en-button>
+            <en-button id="selection-add-articulation" variant="secondary">${e(b,o`<span data-control-label>Add to selection</span>`)}</en-button>
             <en-button id="selection-remove-articulation" variant="secondary">${e(Ct,o`<span data-control-label>Remove from selection</span>`)}</en-button>
           </div>
           <p class="field-help">Add only missing marks; preserve existing identities. Placement follows the drawn stem automatically.</p>
@@ -1820,20 +1828,20 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
           <fieldset class="note-accidentals" aria-describedby="note-accidental-help">
             <legend>Set accidental</legend>
             <div class="accidental-choices">
-              <en-button id="note-double-flat" aria-pressed="false" variant="secondary">${e(j,o`<span>Double flat</span>`)}</en-button>
-              <en-button id="note-flat" aria-pressed="false" variant="secondary">${e(D,o`<span>Flat</span>`)}</en-button>
-              <en-button id="note-natural" aria-pressed="false" variant="secondary">${e(E,o`<span>Natural</span>`)}</en-button>
+              <en-button id="note-double-flat" aria-pressed="false" variant="secondary">${e(Q,o`<span>Double flat</span>`)}</en-button>
+              <en-button id="note-flat" aria-pressed="false" variant="secondary">${e(E,o`<span>Flat</span>`)}</en-button>
+              <en-button id="note-natural" aria-pressed="false" variant="secondary">${e(M,o`<span>Natural</span>`)}</en-button>
               <en-button id="note-sharp" aria-pressed="false" variant="secondary">${e(y,o`<span>Sharp</span>`)}</en-button>
-              <en-button id="note-double-sharp" aria-pressed="false" variant="secondary">${e(_,o`<span>Double sharp</span>`)}</en-button>
+              <en-button id="note-double-sharp" aria-pressed="false" variant="secondary">${e(Y,o`<span>Double sharp</span>`)}</en-button>
             </div>
           </fieldset>
           <label class="field" for="note-microtone">Quarter-tone accidental<select id="note-microtone" name="note-microtone" class="author-select" aria-describedby="note-accidental-help">
               <button type="button"><selectedcontent></selectedcontent></button>
               <option value="">Choose a quarter-tone alteration…</option>
-              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:Q})}
-              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:K})}
-              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:G})}
-              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:V})}
+              ${t({value:"-1.5",label:"Three-quarter flat · −1.5 semitones",icon:K})}
+              ${t({value:"-0.5",label:"Quarter flat · −0.5 semitone",icon:G})}
+              ${t({value:"0.5",label:"Quarter sharp · +0.5 semitone",icon:V})}
+              ${t({value:"1.5",label:"Three-quarter sharp · +1.5 semitones",icon:_})}
             </select>
           </label>
           <p id="note-accidental-help" class="field-help">Sets the spelling; the printed sign follows the key and engraving settings.</p>
@@ -1841,8 +1849,8 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <p id="note-editor-error" class="note-editor-error" role="alert" hidden=""></p>
         <p id="note-editor-feedback" class="note-editor-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         <div class="note-editor-routes">
-          <en-button id="note-attached-marks" variant="secondary">${e(B,o`<span data-control-label>Attached marks…</span>`)}</en-button>
-          <en-button id="note-advanced-edit" class="quiet-button" variant="ghost">${e(M,o`<span data-control-label>Advanced properties…</span>`)}</en-button>
+          <en-button id="note-attached-marks" variant="secondary">${e(j,o`<span data-control-label>Attached marks…</span>`)}</en-button>
+          <en-button id="note-advanced-edit" class="quiet-button" variant="ghost">${e(P,o`<span data-control-label>Advanced properties…</span>`)}</en-button>
         </div>
         <p id="note-direction-help" class="field-help" hidden>Higher, same, and lower refer to this voice’s previous main pitch. Tied continuations stay on Same. Direction changes preserve written rhythm and attached marks.</p>
         <p id="note-rhythm-help" class="field-help">Written values move following notes within this voice. No rests are added automatically.</p>
@@ -1882,7 +1890,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         </div>
         <div id="author-status" class="author-status nonprinting"></div>
         <p id="workspace-recovery-detail" class="workspace-recovery-detail" hidden></p>
-        <en-button id="review-download-project" class="primary-button" hidden variant="primary">${e(Z,"Download project")}</en-button>
+        <en-button id="review-download-project" class="primary-button" hidden variant="primary">${e(J,"Download project")}</en-button>
         <section id="notation-review" aria-labelledby="notation-review-heading" hidden>
           <h3 id="notation-review-heading">Notation notices</h3>
           <ul id="notation-review-list"></ul>
@@ -1892,9 +1900,9 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
         <p id="selection-controls-error" class="selection-feedback selection-error" hidden></p>
         <div id="author-errors" class="author-errors" tabindex="0" aria-label="Editing problem" hidden></div>
         <div class="button-row review-actions">
-          <en-button id="review-source" variant="secondary" popovertarget="source-panel" hidden>${e(ie,"Review Source")}</en-button>
-          <en-button id="review-drafts" hidden variant="secondary">${e(ze,o`<span id="review-drafts-label" data-control-label>Review unsaved forms</span>`)}</en-button>
-          <en-button id="review-incompatible-mark" hidden variant="secondary">${e(N,o`<span id="review-incompatible-mark-label" data-control-label>Edit attached mark…</span>`)}</en-button>
+          <en-button id="review-source" variant="secondary" popovertarget="source-panel" hidden>${e(se,"Review Source")}</en-button>
+          <en-button id="review-drafts" hidden variant="secondary">${e(Ie,o`<span id="review-drafts-label" data-control-label>Review unsaved forms</span>`)}</en-button>
+          <en-button id="review-incompatible-mark" hidden variant="secondary">${e(D,o`<span id="review-incompatible-mark-label" data-control-label>Edit attached mark…</span>`)}</en-button>
         </div>
       </div>
     </section>
@@ -1919,10 +1927,10 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       <div class="popover-body">
         <p id="pointer-recovery-context" class="target-context"></p>
         <p class="field-help">The earlier gesture changed nothing. This confirms a new destination.</p>
-        <en-button id="confirm-pointer-recovery" class="primary-button" variant="primary">${e(v,o`<span id="confirm-pointer-recovery-label" data-control-label>Add measure and place note</span>`)}</en-button>
+        <en-button id="confirm-pointer-recovery" class="primary-button" variant="primary">${e(b,o`<span id="confirm-pointer-recovery-label" data-control-label>Add measure and place note</span>`)}</en-button>
       </div>
     </section>
-  `}const be=class be extends m{constructor(){super(...arguments),this.toasts=new Map,this.timers=new Map}connectedCallback(){super.connectedCallback(),this.hidden=this.toasts.size===0}show(a){const n=this.timers.get(a.id);n!==void 0&&(clearTimeout(n),this.timers.delete(a.id));const s={...a,variant:a.variant??"info",announcement:a.announcement??(a.variant==="danger"?"assertive":"polite"),dismissible:a.dismissible??!0};this.toasts.set(a.id,s),this.hidden=!1,a.autoDismissMs&&a.autoDismissMs>0&&this.timers.set(a.id,setTimeout(()=>this.dismiss(a.id),a.autoDismissMs)),this.requestUpdate()}dismiss(a){const n=this.timers.get(a);n!==void 0&&(clearTimeout(n),this.timers.delete(a)),this.toasts.delete(a)&&(this.hidden=this.toasts.size===0,this.requestUpdate())}clearScope(a){let n=!1;for(const[s,l]of this.toasts)if(l.scope===a){const b=this.timers.get(s);b!==void 0&&(clearTimeout(b),this.timers.delete(s)),this.toasts.delete(s),n=!0}n&&(this.hidden=this.toasts.size===0,this.requestUpdate())}has(a){return this.toasts.has(a)}disconnectedCallback(){super.disconnectedCallback();for(const a of this.timers.values())clearTimeout(a);this.timers.clear()}render(){const a=[...this.toasts.values()];return a.length?o`
+  `}const be=class be extends m{constructor(){super(...arguments),this.toasts=new Map,this.timers=new Map}connectedCallback(){super.connectedCallback(),this.hidden=this.toasts.size===0}show(a){const n=this.timers.get(a.id);n!==void 0&&(clearTimeout(n),this.timers.delete(a.id));const s={...a,variant:a.variant??"info",announcement:a.announcement??(a.variant==="danger"?"assertive":"polite"),dismissible:a.dismissible??!0};this.toasts.set(a.id,s),this.hidden=!1,a.autoDismissMs&&a.autoDismissMs>0&&this.timers.set(a.id,setTimeout(()=>this.dismiss(a.id),a.autoDismissMs)),this.requestUpdate()}dismiss(a){const n=this.timers.get(a);n!==void 0&&(clearTimeout(n),this.timers.delete(a)),this.toasts.delete(a)&&(this.hidden=this.toasts.size===0,this.requestUpdate())}clearScope(a){let n=!1;for(const[s,l]of this.toasts)if(l.scope===a){const v=this.timers.get(s);v!==void 0&&(clearTimeout(v),this.timers.delete(s)),this.toasts.delete(s),n=!0}n&&(this.hidden=this.toasts.size===0,this.requestUpdate())}has(a){return this.toasts.has(a)}disconnectedCallback(){super.disconnectedCallback();for(const a of this.timers.values())clearTimeout(a);this.timers.clear()}render(){const a=[...this.toasts.values()];return a.length?o`
       ${a.map(n=>o`
         <en-alert
           data-toast-id=${n.id}
@@ -2014,7 +2022,7 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
       min-height: 30px;
     }
     @media print { :host { display: none !important; } }
-  `;let ne=be;customElements.get("music-toast-region")||customElements.define("music-toast-region",ne);function na(i=document){return i.getElementById("author-toast-region")}const ke="music-workspace-frame, music-panel-frame, music-view-switch, music-score-viewport, music-source-editor, music-toggle-button-group";function Xt(i="write"){return o`
+  `;let ie=be;customElements.get("music-toast-region")||customElements.define("music-toast-region",ie);function na(i=document){return i.getElementById("author-toast-region")}const xe="music-workspace-frame, music-panel-frame, music-view-switch, music-score-viewport, music-source-editor, music-toggle-button-group";function Xt(i="write"){return o`
     ${qt(i)}
     <music-update-banner class="nonprinting"></music-update-banner>
     <main class="author-workspace">
@@ -2044,6 +2052,6 @@ import{i as m,a as g,b as o,A as Se,c as P,D as Ce}from"./ui-runtime-CKSTW9tP.js
     ${Vt()}
     ${Zt()}
     ${Jt()}
-  `}const ve=class ve extends m{constructor(){super(...arguments),this.mode=new He(this,()=>this.viewState?.signals.mode.get()??"write")}createRenderRoot(){return this}willUpdate(a){a.has("viewState")&&this.mode.refresh()}render(){return Xt(this.mode.value)}async getUpdateComplete(){const a=await super.getUpdateComplete();return await Promise.all([...this.querySelectorAll(ke)].map(n=>n.updateComplete)),a}mount(){this.performUpdate();for(const a of this.querySelectorAll(ke))a.mount();for(const a of this.querySelectorAll("en-button"))a.performUpdate()}};ve.properties={viewState:{attribute:!1}};let L=ve;function ia(i=document.body){customElements.get("music-author-shell")||customElements.define("music-author-shell",L);const a=i.querySelector("music-author-shell");let n;return a instanceof L?n=a:(n=document.createElement("music-author-shell"),a?a.replaceWith(n):i.prepend(n)),n.mount(),n}const xe=new WeakSet;function sa(i,a){xe.has(i)||(i.replaceChildren(),xe.add(i)),Ce(P(a,n=>JSON.stringify([n.code,n.sourceId,n.measureId,n.message]),n=>o`
+  `}const ve=class ve extends m{constructor(){super(...arguments),this.mode=new We(this,()=>this.viewState?.signals.mode.get()??"write")}createRenderRoot(){return this}willUpdate(a){a.has("viewState")&&this.mode.refresh()}render(){return Xt(this.mode.value)}async getUpdateComplete(){const a=await super.getUpdateComplete();return await Promise.all([...this.querySelectorAll(xe)].map(n=>n.updateComplete)),a}mount(){this.performUpdate();for(const a of this.querySelectorAll(xe))a.mount();for(const a of this.querySelectorAll("en-button"))a.performUpdate()}};ve.properties={viewState:{attribute:!1}};let O=ve;function ia(i=document.body){customElements.get("music-author-shell")||customElements.define("music-author-shell",O);const a=i.querySelector("music-author-shell");let n;return a instanceof O?n=a:(n=document.createElement("music-author-shell"),a?a.replaceWith(n):i.prepend(n)),n.mount(),n}const Se=new WeakSet;function sa(i,a){Se.has(i)||(i.replaceChildren(),Se.add(i)),qe(N(a,n=>JSON.stringify([n.code,n.sourceId,n.measureId,n.message]),n=>o`
     <li data-source-id=${n.sourceId} data-diagnostic-code=${n.code}>${n.message} [${n.sourceId}]</li>
   `),i)}export{oa as a,na as g,ia as m,sa as r};
